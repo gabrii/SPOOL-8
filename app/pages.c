@@ -718,7 +718,7 @@ static char *upcase(char *s)
     return s;
 }
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-static const char *chord_shape_name(const uint8_t *notes, int n);
+static char *chord_put(char *e, int root, int sh, int brief);
 #include "bt.c"                                      /* Bluetooth audio and MIDI devices: their state, their words */
 static char *note_name(int n, char *b)               /* "C4" (60), "Eb3" */
 {
@@ -3169,11 +3169,12 @@ static void page_knobs(knob_t *k)
         if (p == P_PLAYERS && pl_type(trk) == PL_STRUM && proj.trk[trk].par[TP_P3] == CH_HELD) {   /* KNOB 4, chord, on held:
                                                       * the held chord's name ("m9"), or how many notes it has */
             const player_t *pl = &seq.player[trk];
-            const char *nm = pl->nchord ? chord_shape_name(pl->chord, pl->nchord) : 0;
             static char hn[12];
-            hn[0] = 0;
-            if (nm)
-                s_cat(hn, nm);
+            int root, sh = chord_find(pl->chord, pl->nchord, &root);
+            if (sh == CQ_MAJ)
+                s_cat(hn, T(maj));
+            else if (sh)
+                chord_put(hn, -1, sh, 0);
             else if (pl->nchord)
                 s_cat(num_s((uint32_t)pl->nchord, hn), T(_notes));
             else
@@ -5872,21 +5873,21 @@ static int chord_shape(const uint8_t *notes, int n, int *root)
     sh = chord_find(notes, n, root);
     return chord_full(sh) ? sh : 0;                  /* a fifth, even doubled, stays pitches; 9 and m9 are named */
 }
-/* a held chord's knob name ("m9", "dim7"): the same shapes, quality alone; 0 none */
-static const char *chord_shape_name(const uint8_t *notes, int n)
-{
-    int root = 0, sh = chord_find(notes, n, &root);
-    return !sh ? 0 : sh == CQ_MAJ ? "maj" : nm_at(CH_SUF, sh - 1);
-}
 /* a chord's name ("Cm7", "Bdim7") after "chord: " and before its notes, or nothing when its notes make no shape */
-static __attribute__((noinline)) char *chord_sym(const uint8_t *notes, int n, char *e, names_t suf)   /* "Am7", by CH_SUF or CH_SHORT */
+static __attribute__((noinline)) char *chord_put(char *e, int root, int sh, int brief)   /* "Cmaj7", brief "CM7"; root -1: "maj7" */
+{
+    if (root >= 0)
+        e = s_cat(e, nm_at(NOTE_NAME, root));
+    return s_cat(e, nm_at(brief ? CH_SHORT : CH_SUF, sh - 1));
+}
+static __attribute__((noinline)) char *chord_sym(const uint8_t *notes, int n, char *e, int brief)   /* or nothing */
 {
     int root = 0, sh = chord_shape(notes, n, &root);
-    return sh ? s_cat(s_cat(e, nm_at(NOTE_NAME, root)), nm_at(suf, sh - 1)) : e;
+    return sh ? chord_put(e, root, sh, brief) : e;
 }
 static char *chord_name(const uint8_t *notes, int n, char *e)
 {
-    char *z = chord_sym(notes, n, e, CH_SUF);
+    char *z = chord_sym(notes, n, e, 0);
     return z > e ? s_cat(z, "  ") : e;
 }
 /* whole note names after what is already in t; leftover notes as " +N" out of nall. Fits maxw in font ft and cap-1 bytes */
@@ -5939,10 +5940,15 @@ static void chord_notes(char *t, const uint8_t *notes, int nn, int nall, uint32_
 }
 /* COND's headline names a chord unless it is the scene's home triad. 0: that scale has no major or minor home */
 static const uint8_t HOME_SH[NBS] = {CQ_MAJ, CQ_MIN, CQ_MIN, CQ_MAJ, CQ_MAJ, CQ_MIN, CQ_MIN, 0, 0, 0};
-static int brain_headline_shape(const uint8_t *nt, int n, int *root)
+static __attribute__((noinline)) char *brain_headline(char *t, const uint8_t *nt, int n)   /* "Am7", or nothing; the screen's and the reader's */
 {
-    int sh = chord_shape(nt, n, root);
-    return sh && *root == seq.brain_key % 12 && sh == HOME_SH[seq.brain_scale % NBS] ? 0 : sh;
+    int root = 0, sh = chord_shape(nt, n, &root);
+    t[0] = 0;
+    return !sh || (root == seq.brain_key % 12 && sh == HOME_SH[seq.brain_scale % NBS]) ? t : chord_put(t, root, sh, 0);
+}
+static __attribute__((noinline)) char *brain_scale_put(char *e)   /* "C major" */
+{
+    return s_cat(s_cat2(e, nm_at(NOTE_NAME, seq.brain_key % 12), " "), nm_at(BS_NAME, seq.brain_scale % NBS));
 }
 static void cell_note(int n, char *b)               /* a note's name in a cell; the octave -1's "C#-1" too wide: "C#" */
 {
@@ -6278,19 +6284,17 @@ static __attribute__((noinline)) void draw_steps_as(void)
                      * the quality has no descender (it would touch the line under it), else short ("CM7", "C+", "Co",
                      * "Ds2"); when even that is too wide ("C#M7", "Ebm7", "F#s4"), the root over its quality (in full
                      * when it fits: "sus4"), the bass left out */
-                    char sb[TXT_MAX];
-                    const char *suf = txt(nm_at(CH_SUF, sh - 1), sb), *q;
-                    for (q = suf; *q; q++)
-                        if (*q == 'g' || *q == 'j' || *q == 'p' || *q == 'q' || *q == 'y')
-                            suf = nm_at(CH_SHORT, sh - 1);
-                    s_cat2(l1, nm_at(NOTE_NAME, root), suf);
-                    if (ui_tw(FT_XS, l1) > ST_TW)
-                        s_cat2(l1, nm_at(NOTE_NAME, root), nm_at(CH_SHORT, sh - 1));
+                    int brief = 0;
+                    chord_put(l1, root, sh, 0);
+                    for (const char *q = l1; *q; q++)
+                        brief |= *q == 'g' || *q == 'j';   /* (maj, aug) */
+                    if (brief || ui_tw(FT_XS, l1) > ST_TW)
+                        chord_put(l1, root, sh, 1);
                     if (ui_tw(FT_XS, l1) > ST_TW) {
                         s_cat(l1, nm_at(NOTE_NAME, root));
-                        s_cat(l2, suf);
+                        chord_put(l2, -1, sh, brief);
                         if (ui_tw(FT_XS, l2) > ST_TW)
-                            s_cat(l2, nm_at(CH_SHORT, sh - 1));
+                            chord_put(l2, -1, sh, 1);
                     } else
                         cell_note(nts[lo], l2), c2 = dim;
                 } else {                             /* the first note; under it the second, or "+3": three more */
@@ -7669,16 +7673,13 @@ static void draw_brain(void)
                                                       * "in C major" smaller), else, or on the scene's home triad, the
                                                       * key and scale */
         uint8_t nt[SNOTES];
-        int n = notes_unpack(chord, nt), root = 0, sh;
-        sh = brain_headline_shape(nt, n, &root);
-        named = sh;
-        e = sh ? s_cat(s_cat(t, nm_at(NOTE_NAME, root)), nm_at(CH_SUF, sh - 1)) : t;
-        if (sh) {
+        named = brain_headline(t, nt, notes_unpack(chord, nt)) > t;
+        if (named) {
             const int32_t x = ui_t(1, LY(4, 0), t, LARGE ? FCAP(FT_B, AL_L, CK_TEXT, 26) : FSPEC(FT_L, AL_L, CK_TEXT));
-            s_cat(s_cat2(s_cat(t, T(in_)), nm_at(NOTE_NAME, key), " "), nm_at(BS_NAME, sc));
+            brain_scale_put(s_cat(t, T(in_)));
             ui_t(x + 8, LY(14, 8), t, LARGE ? FSPEC(FT_LS, AL_L, CK_DIM) : FSPEC(FT_LXS, AL_L, CK_DIM));
         } else {
-            s_cat(s_cat2(e, nm_at(NOTE_NAME, key), " "), nm_at(BS_NAME, sc));
+            brain_scale_put(t);
             ui_t(1, LY(4, 0), t, LARGE ? FCAP(FT_B, AL_L, CK_TEXT, 26) : FSPEC(FT_L, AL_L, CK_TEXT));
         }
     }
@@ -8808,10 +8809,10 @@ static void play_notes_take(void)
         return;
     engine_trk_held(trk, play_m);
 }
-static __attribute__((noinline)) char *pad_name(char *t, int w, names_t suf)   /* pad w's chord: "Am7" */
+static __attribute__((noinline)) char *pad_name(char *t, int w, int brief)   /* pad w's chord: "Am7" */
 {
     uint8_t nt[SNOTES];
-    return chord_sym(nt, pad_get(w, nt), t, suf);
+    return chord_sym(nt, pad_get(w, nt), t, brief);
 }
 /* what track trk holds or, a MIDI track, has sent (play_m): "Held Am7 A3 C4 E4 G4", into t[64], w px wide at most */
 static void play_text(char *t, int trk, int32_t w)
@@ -8833,6 +8834,12 @@ static void play_text(char *t, int trk, int32_t w)
             e[-1] = 0;                               /* single space before the first pitch */
     }
     chord_notes(t, nt, nn, nall, LARGE ? FT_XS : FT_S, w, 64);
+}
+/* t[64], whose text ends at e: a chord's name and its notes, "-" for none, w px wide at most */
+static __attribute__((noinline)) void chord_line(char *t, char *e, const uint8_t *nt, int n, uint32_t ft, int32_t w)
+{
+    s_cat(chord_name(nt, n, e), n ? "" : "-");
+    chord_notes(t, nt, n, n, ft, w, 64);
 }
 static int chord_first(void) { return ui.chord_held ? __builtin_ctz(ui.chord_held) : 0; }   /* the chord editor's first step held */
 static __attribute__((noinline)) uint32_t keys_of(const uint8_t *nt, int n)   /* notes: the keys they are on now, a bit each */
@@ -8931,10 +8938,9 @@ static void draw_players(int trk)
             cv_text(231, LY(48, ty), &FONT_XS, ">", trk_ink(trk));
     }
 }
-static __attribute__((noinline)) void pads_line(char *t, const char *of, int i, const uint8_t *nt, int n)   /* "Pad 3  Am  A3 C4 E4" */
+static void pads_line(char *t, const char *of, int i, const uint8_t *nt, int n)   /* "Pad 3  Am  A3 C4 E4" */
 {
-    s_cat(chord_name(nt, n, s_cat(s_num(t, of, (uint32_t)i + 1u), "  ")), n ? "" : "-");
-    chord_notes(t, nt, n, n, LARGE ? FT_XS : FT_S, 238, 64);
+    chord_line(t, s_cat(s_num(t, of, (uint32_t)i + 1u), "  "), nt, n, LARGE ? FT_XS : FT_S, 238);
 }
 static __attribute__((noinline)) int pads_lead(char *t)   /* COND's pads: "T2 leads the chords" if one does (FOLLOW) */
 {
@@ -8958,7 +8964,7 @@ static __attribute__((noinline)) void pad_cell(int i, int st)   /* pad i's: st 1
         ui_fr(x, y, 58, HFR(ch, 4, CK_SEL, bg));
     do {                                             /* (a long name: a size down, its short form, the small face) */
         f = big && k < 3 ? FT_XS : FACE[k];
-        pad_name(t, i, k == 2 ? CH_SHORT : CH_SUF);
+        pad_name(t, i, k == 2);
     } while (ui_tw(f, t) > 52 && ++k < 4);
     ui_t(x + 29, big ? y : y + 11, t, FCAP(f, AL_C, st > 1 ? CK_BG : CK_TEXT, big ? 17 : 20));
     if (!big) {
@@ -9081,15 +9087,12 @@ static void draw_step_chord(int trk)
     st = chord_step(trk, first);
     h = step_chord_hash(hash_bytes(hash_tag2(0xC2u, (uint32_t)trk | (uint32_t)s << 5 | (uint32_t)ui.oct << 13),
                                    st->note, SN));
-    char t[48], *e;
+    char t[64];
     uint8_t nt[SNOTES];
     const int nn = step_notes(st, nt);
     if (!begin_main(h))
         return;
-    e = chord_name(nt, nn, bpe_cat(t, S_CHORD));
-    if (!nn)
-        s_cat(e, "-");
-    chord_notes(t, nt, nn, nn, FT_S, 216, sizeof t);
+    chord_line(t, bpe_cat(t, S_CHORD), nt, nn, FT_S, 216);
     step_chord_draw(T(STEP_), (uint32_t)s + 1u, t, keys_of(nt, nn), 0u, (uint32_t)trk | (2u << 4));
 }
 /* the Mix page: a strip a track, its meter (after the fader, eng_peak) and its fader on one scale in dB, +6 at the
