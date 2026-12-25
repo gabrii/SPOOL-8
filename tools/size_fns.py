@@ -214,7 +214,10 @@ NOINLINE = """
 # Per-chunk functions compiled at -Os (optsize + nooutline, NOT minsize): keeps tiny hot helpers
 # (PL, pfl, glide_to, v_sounding) inlined and loops fast while avoiding -O2 code bloat and XIP pressure.
 OPTSIZE = {
-    "dsp/synth.c": ["voice_chunk"],
+    # (cane's and tartan's loops: no slower on the FM-1 2026-12-25, on v0.43, five dense songs and a chord on every
+    #  engine. Slower there, so left at -O2: voice_samples and the loops with it, tulle's, the 303, the kits' models, the
+    #  effects)
+    "dsp/synth.c": ["voice_chunk", "cn_run", "tt_run"],
     "dsp/efx.c": ["spu_tick_m"],
 }
 NOINLINE_FM = re.compile(
