@@ -57,7 +57,9 @@ COLD = {
     "dsp/drumline.c": ["start", "control", "knob", "drumline_filter", "drumline_hit", "reso_set", "drumline_init",
                        # (2026-11-26: the x models' and sophie's set-up at a hit, a choke: once a hit)
                        "x_start", "sophie_start", "drumline_choke",
-                       "drumline_release", "drumline_cs"],
+                       "drumline_release", "drumline_cs",
+                       # (once a note, a block, a setting or a key: never a sample)
+                       "slot_leave", "key_secs", "drumline_sounding"],
     "dsp/fx.c": ["fx_derive", "eq_coefs", "fx_filter", "master_set", "master_init", "comp_coefs",
                  "fx_set", "fx_init", "fx_delay_halves", "slot_set", "master_room", "biq_shelf",
                  "fx_clear", "master_clear", "coef_ms", "master_pump_ms", "fx_pick_slot",
@@ -65,7 +67,9 @@ COLD = {
                  "biq_peak", "fx_need",   # (2026-12-13: an EQ band's numbers, as a knob moves; the memory an effect needs, once a block)
                  "mf_plan", "mf_coefs", "master_filters_block",
                  "master_key", "fx_tempo", "fx_room", "fx_regrow",
-                 "master_regrow", "master_max", "master_tempo", "master_effect", "master_gr_db"],
+                 "master_regrow", "master_max", "master_tempo", "master_effect", "master_gr_db",
+                 # (once a note, a block, a setting or a key: never a sample)
+                 "fx_fading", "slot_mode"],
     "dsp/sample.c": ["smp_user_scan", "fact_init", "smp_bank_crc", "smp_name",
                      "smp_entry", "smp_user_bytes", "smp_user_attach", "cuts_ok",
                      "cuts_edit", "smp_from", "cuts_valid", "smp_get", "smp_cut_at",
@@ -112,7 +116,9 @@ COLD = {
                     "synth_voices_used", "synth_choke_all", "synth_slot_nb",
                     "dfe_defaults", "wt_missing", "synth_sound_new", "preset_nm",
                     "synth_lock", "synth_tempo", "synth_acid_lite", "synth_limit",
-                    "synth_trk_held", "synth_bend", "synth_sounding"],
+                    "synth_trk_held", "synth_bend", "synth_sounding",
+                    # (once a note, a block, a setting or a key: never a sample)
+                    "synth_bus_joins", "smp_xf_free", "synth_lock_value", "acid_note"],
     # (the effects' coefficients, when a knob moves; the pages' pictures and texts)
     "dsp/efx.c": ["efx_gate_levels", "lu_moving", "efx_char_coefs", "efx_char_picture", "efx_char_hz", "efx_knob_name", "efx_list_name", "ch_lp_hz",
                   "ch_pivot_hz", "ch_alpha", "ch_tape_hz", "ch_smp_hz", "ch_smp_rate", "efx_send_nums", "efx_nums",
@@ -122,7 +128,9 @@ COLD = {
                   "slot_moving", "efx_slot_run", "rb_gate",
                   # (and the memory's and the lines' bookkeeping, a block's or a change's at most)
                   "rv_reset", "efx_rumble_secs", "efx_meets", "efx_send_reset", "efx_delay_width", "efx_mark", "efx_need",
-                  "spu_top", "spu_derive", "efx_send_awake", "efx_big_awake", "efx_fit"],
+                  "spu_top", "spu_derive", "efx_send_awake", "efx_big_awake", "efx_fit",
+                  # (once a note, a block, a setting or a key: never a sample)
+                  "dl_reset", "lu_places"],
     "seq/pattern.c": ["pattern_init", "patterns_init", "lane_alloc", "lane_clear", "lane_count", "lane_pool_set",
                       "lane_pool_free", "step_clear_locks", "pattern_clear_locks", "step_set_notes",
                       "step_toggle_note", "kit_set", "kit_toggle", "kit_add", "pattern_woven", "weave_step",
