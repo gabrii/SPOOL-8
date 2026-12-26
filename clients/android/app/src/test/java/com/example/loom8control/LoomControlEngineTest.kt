@@ -853,7 +853,7 @@ class LoomControlEngineTest {
         engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 71, 127), 1310L)
         assertEquals(LcpConstants.UI_NAV_ENV, transport.drainLcpCommands()[0][7].toInt() and 0xFF)
 
-        // ENV Amp env (page 10) -> DEVICE (71) blinking; pressing DEVICE again returns to EDIT (6)
+        // ENV Amp Env (page 10) -> DEVICE (71) blinking; pressing DEVICE again returns to EDIT (6)
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 7, 0, 0, 0, 10), 1320L)
         assertEquals(LcpConstants.BTN_BLINK, transport.apcBtns[71])
         engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 71, 127), 1330L)
@@ -1315,7 +1315,7 @@ class LoomControlEngineTest {
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 40, 1, 1, 0, 29), 1200L)
         assertEquals("GLO Master EQ", engine.buildUiState().run { "$headerSectionText $headerPageText" })
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 41, 1, 1, 0, 10), 1210L)
-        assertEquals("ENV Amp env", engine.buildUiState().run { "$headerSectionText $headerPageText" })
+        assertEquals("ENV Amp Env", engine.buildUiState().run { "$headerSectionText $headerPageText" })
 
         // 2. Throws section tag is EDIT on AUX_PUNCH and FX on instrument tracks
         assertEquals("EDIT", LcpConstants.sectionFor(21, uiTrack1 = LcpConstants.AUX_PUNCH + 1))
@@ -1325,7 +1325,7 @@ class LoomControlEngineTest {
         assertEquals("Sound", LcpConstants.pageNameFor(5, uiTrack1 = 1, eng = LcpConstants.EG_KIT))
         assertEquals("Levels", LcpConstants.pageNameFor(7, uiTrack1 = 2, eng = 0)) // knit
         assertEquals("Envelope", LcpConstants.pageNameFor(10, uiTrack1 = 4, eng = 10)) // acid
-        assertEquals("Amp env", LcpConstants.pageNameFor(10, uiTrack1 = 2))
+        assertEquals("Amp Env", LcpConstants.pageNameFor(10, uiTrack1 = 2))
         assertEquals("Engine", LcpConstants.pageNameFor(4, uiTrack1 = LcpConstants.AUX_BRAIN + 1))
         assertEquals("Routing", LcpConstants.pageNameFor(5, uiTrack1 = LcpConstants.AUX_BRAIN + 1))
         assertEquals("Follow", LcpConstants.pageNameFor(7, uiTrack1 = LcpConstants.AUX_BRAIN + 1))

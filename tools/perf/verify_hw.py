@@ -126,7 +126,7 @@ REC_DEVICE = os.environ.get("FM1_AUDIO", "LOOM-8 FM-1")
 
 GLO_ALL = [
     "Mix", "FX I", "FX II", "Master EQ", "Master FX",
-    "Master filter", "Master out", "LFO", "Debug",
+    "Master Filter", "Master Out", "LFO", "Debug",
 ]
 EG_STD = [
     "knit", "rayon", "jacquard", "bellows", "cane", "voile", "sample",
@@ -1059,7 +1059,7 @@ def ui_and_mirror_checks(out_dir: Path, do_mirror: bool = True, preset_steps: in
             h = mirror_grab(out_dir / "lcd_filter_curve.png")
             if h:
                 shots["filter_curve"] = h
-    for gp in ("Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO"):
+    for gp in ("Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master Filter", "Master Out", "LFO"):
         screens[f"glo_{gp}"] = glo(gp)
 
     # All 14 engines + preset stepping (tests PRESET_TPL unpacking)

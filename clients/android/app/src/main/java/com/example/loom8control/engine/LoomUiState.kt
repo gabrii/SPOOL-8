@@ -132,7 +132,7 @@ data class LoomDashboardState(
     val headerTrackText: String = "T1",
     val headerTrackBgRgb: Rgb8 = LcpConstants.FM_THEMES[2].ink[0],
     val headerSectionText: String = "ENV",
-    val headerPageText: String = "Amp env",
+    val headerPageText: String = "Amp Env",
     val headerSoundText: String = "kit",
     val headerEngineText: String = "kit",
     val modePill: HeaderPillUi = HeaderPillUi("SCNS 1", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].dim),
