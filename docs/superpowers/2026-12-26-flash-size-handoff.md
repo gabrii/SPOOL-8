@@ -237,7 +237,7 @@ On this branch, in `tools/perf/` (its README has the details):
 | `../pr_size_delta.py` | the size table for a pull request |
 | `size_lab/` | the experiments: `inline_search.py`, `text_floor.py`, models of other text and font formats, finders of plain texts and of who reads a packed one. As they were used, not polished |
 
-How checkpoints 1 to 5 were checked, in order: `compare_trees.sh --quick` after each change (a minute); all of it for a version
+How to check a version, in order: `compare_trees.sh --quick` after each change (a minute); all of it for a version
 that is to stay; an agent of its own for an independent review; then one run on the FM-1:
 
 ```
