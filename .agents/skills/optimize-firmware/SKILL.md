@@ -15,6 +15,7 @@ This skill defines the end-to-end loop for shrinking Flash/SRAM or improving CPU
 > - **Main / stronger model** *(Antigravity main model; Claude Code **Opus**)* plans, diagnoses, authors complex C/IR optimizations, reviews & signs off on all diffs/waivers/metrics, and owns all PR authoring/opening.
 > - **Cheaper subagents** *(Antigravity: `flash`; Claude Code: **Haiku** for builds, `verify_opt.py`, `verify_hw.py`, `release-qa`, and unattended backup/restore; **Sonnet** for routine code edits)* execute mechanical verification and build runs in fresh single-use workers.
 > - **Never ask the user to press physical `SEL` on the FM-1** — always use `verify_hw.py`'s cached `build/hw_qa/loom-restorer.fwsc` (`FM1B_AUTO_RESTORE=1`) so factory pack loads and user backup restores run unattended while tested stock, candidate, and release firmwares stay 100% unmodified. Never pass `--no-auto-restorer` unless explicitly requested.
+> - **Never let a test be heard** (campaigns run overnight): `verify_hw.py` keeps MASTER at 0 from the moment it connects, after every flash too, and leaves it there; anything else that drives the FM-1 starts with `master 0`. `restore-user` (or `verify_hw.py unmute`) gives the knob back at the end; `verify_hw.py silence` after a test stopped half way.
 
 ## Environment Defaults
 
