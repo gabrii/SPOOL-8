@@ -708,7 +708,7 @@ def test_ui_nav_global_arp():
 
 
 def test_v038_adaptations():
-    """Verify upstream 0.38 adaptations: kit FIRST NOTE, kit Amp env + MIDI LFO + P_EUC wire ID, scene '-' PAT_NONE."""
+    """Verify upstream 0.38 adaptations: kit FIRST NOTE, kit Amp Env + MIDI LFO + P_EUC wire ID, scene '-' PAT_NONE."""
     sx = lambda cmd, req, *a: f"sysex {lcp_hex(cmd, req, *a)}"
     # 1. Adaptation 1: Kit FIRST NOTE (60 = C4) reflected in HELLO_REPLY and ctl_ext_keys_mask LED mirror
     out1, msgs1 = run_scenario([
@@ -733,7 +733,7 @@ def test_v038_adaptations():
     # black key 0 (selected dsound=0) AND black key 1 (held MIDI note 61 = 60+1) must both be lit ('#')
     assert "black ##" in out1, f"expected black key 1 lit for kit FIRST NOTE 60+1, got:\n{out1}"
 
-    # 2. Adaptation 2: Always-mirrored Arrange (wire 0), Kit Amp env (wire 10), MIDI LFO (wire 22), P_EUC=wire 38
+    # 2. Adaptation 2: Always-mirrored Arrange (wire 0), Kit Amp Env (wire 10), MIDI LFO (wire 22), P_EUC=wire 38
     _, msgs2 = run_scenario([
         "wait 100",
         sx(CMD_HELLO, 1, 0x1F, 0x00, 50),
@@ -741,7 +741,7 @@ def test_v038_adaptations():
         # On Arrange (HOME): wire page 0 is mirrored directly (TEMPO, GROOVE, AMOUNT, T1 PAT)
         "tap HOME",
         "wait 60",
-        # Jump to ENV (UI_NAV 16 -> wire 10) and tweak Kit Amp env attack (pid 4)
+        # Jump to ENV (UI_NAV 16 -> wire 10) and tweak Kit Amp Env attack (pid 4)
         sx(CMD_UI_NAV, 10, 16),
         "wait 60",
         sx(CMD_PARAM_DELTA, 2, 0, 4, s7(10)),
@@ -809,7 +809,7 @@ def test_v038_adaptations():
     assert any(d["len"] == 0 and all(mk == 0 for mk in d["masks"]) for d in dsteps3), f"expected empty len=0 DRUM_STEPS on '-': {dsteps3}"
     phs3 = [m for m in msgs3 if m.get("msg") == MSG_PLAYHEAD]
     assert all(p["step_lo"] == 0x7F and p["step_hi"] == 0x7F for p in phs3), f"expected no running playhead while T1 is '-': {phs3}"
-    print("  ok   0.38 adaptations: kit FIRST NOTE, kit Amp env + MIDI LFO + P_EUC(38), scene '-' (PAT_NONE)")
+    print("  ok   0.38 adaptations: kit FIRST NOTE, kit Amp Env + MIDI LFO + P_EUC(38), scene '-' (PAT_NONE)")
 
 
 def test_sequencer_step_pad_and_rec_hold():

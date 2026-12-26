@@ -70,12 +70,12 @@ local AUX_NAMES = {
 local PAGE_NAMES = {
   [0] = "Arrange", [1] = "Song", [2] = "Steps", [3] = "Feel",
   [4] = "Engine", [5] = "Notes", [6] = "Output", [7] = "Sub", [8] = "Osc 2", [9] = "Mod",
-  [10] = "Envelope", [11] = "Filter", [12] = "Filter env", [13] = "Kit filter",
-  [14] = "Mod env 1", [15] = "Mod env 2", [16] = "Insert 1", [17] = "Insert 2",
+  [10] = "Envelope", [11] = "Filter", [12] = "Filter Env", [13] = "Kit Filter",
+  [14] = "Mod Env 1", [15] = "Mod Env 2", [16] = "Insert 1", [17] = "Insert 2",
   [18] = "Sends", [19] = "FX I", [20] = "FX II", [21] = "Throws",
   [22] = "LFO", [23] = "LFO 2", [24] = "Players", [25] = "Players 2", [26] = "Hold",
   [27] = "Weave", [28] = "Mix", [29] = "Master EQ", [30] = "Master FX",
-  [31] = "Master filter", [32] = "Master out", [33] = "LFO",
+  [31] = "Master Filter", [32] = "Master Out", [33] = "LFO",
   [34] = "Setup", [35] = "Voices", [36] = "Debug", [37] = "Lanes"
 }
 

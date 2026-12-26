@@ -239,7 +239,7 @@ object LcpConstants {
         uiTrack1 in 1..8 && eng == 12 && wirePage == 7 -> "Exciter"
         uiTrack1 in 1..8 && eng == 13 && wirePage == 7 -> "Voices"
         uiTrack1 in 1..8 && eng == 13 && wirePage == 9 -> "Morph"
-        else -> PAGE_NAMES[wirePage] ?: "Amp env"
+        else -> PAGE_NAMES[wirePage] ?: "Amp Env"
     }
 
     /** Exact FM-1 header section button tag (`BTN_LABEL[PAGE_BTN[page_group(p)].btn]`). */
@@ -260,12 +260,12 @@ object LcpConstants {
     val PAGE_NAMES: Map<Int, String> = mapOf(
         0 to "Arrange", 1 to "Song", 2 to "Steps", 3 to "Feel",
         4 to "Engine", 5 to "Notes", 6 to "Output", 7 to "Sub", 8 to "Osc 2", 9 to "Mod",
-        10 to "Amp env", 11 to "Filter", 12 to "Filter env", 13 to "Kit filter",
-        14 to "Mod env 1", 15 to "Mod env 2", 16 to "Insert 1", 17 to "Insert 2",
+        10 to "Amp Env", 11 to "Filter", 12 to "Filter Env", 13 to "Kit Filter",
+        14 to "Mod Env 1", 15 to "Mod Env 2", 16 to "Insert 1", 17 to "Insert 2",
         18 to "Sends", 19 to "FX I", 20 to "FX II", 21 to "Throws",
         22 to "LFO", 23 to "LFO 2", 24 to "Players", 25 to "Players 2", 26 to "Hold",
         27 to "Weave", 28 to "Mix", 29 to "Master EQ", 30 to "Master FX",
-        31 to "Master filter", 32 to "Master out", 33 to "LFO",
+        31 to "Master Filter", 32 to "Master Out", 33 to "LFO",
         34 to "Setup", 35 to "Voices", 36 to "Debug", 37 to "Lanes", 38 to "Euclid",
         39 to "Record Settings", 40 to "Step Edit", 41 to "Effects",
     )
