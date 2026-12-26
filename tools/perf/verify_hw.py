@@ -833,7 +833,9 @@ def record_start(wav_path: Path):
     wav_path.parent.mkdir(parents=True, exist_ok=True)
     driver = "coreaudio" if sys.platform == "darwin" else "alsa"
     p = subprocess.Popen(
-        ["sox", "-q", "-t", driver, REC_DEVICE, "-b", "16", str(wav_path)],
+        # (sox's own buffer holds 5 ms of the 10 channels: under a build's load it loses samples and stops; this one 150 ms,
+        # and four of them in its CoreAudio driver)
+        ["sox", "-q", "--buffer", "262144", "-t", driver, REC_DEVICE, "-b", "16", str(wav_path)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
     )
