@@ -10,12 +10,11 @@ import itertools
 import json
 import re
 import struct
-import subprocess
 import tempfile
 import time
 from pathlib import Path
 
-from vary import BIN, CC, flags
+from vary import BIN, CC, Stopped, flags, run
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("ll", type=Path)
@@ -67,8 +66,15 @@ def size(change):
     p = tmp / f"t{next(count)}"
     src, obj = p.with_suffix(".ll"), p.with_suffix(".o")
     src.write_text(text(change))
-    r = subprocess.run(["nice", str(BIN / "clang"), *OPT, "-c", str(src), "-o", str(obj)], capture_output=True, text=True)
-    src.unlink()
+    try:
+        r = run(["nice", BIN / "clang", *OPT, "-c", src, "-o", obj])
+    except Stopped as e:
+        if not change:                            # (the options alone: nothing to compare with)
+            raise SystemExit(str(e))
+        print("  {}:{} {}".format(*list(change.items())[-1], e), flush=True)
+        return None
+    finally:
+        src.unlink()
     if r.returncode:
         return None
     d = obj.read_bytes()

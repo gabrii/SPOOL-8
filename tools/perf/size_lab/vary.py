@@ -4,12 +4,17 @@ A line is one trial:  [WHERE] flags        "M-name=value" is short for "-mllvm -
   WHERE   U the unity build (the default), D the sound's units, Q the sequencer's, O both of these, L the linker
 EXTRA=FILE.json (combo.py's): options given to every trial, the present state among them. JOBS: compiles at once (4).
 Prints the change of .text, of the code and data in RAM (raw: the image has it packed to two thirds) and of .bss, the
-best first. Only a size: whether the sound got slower only the FM-1 says."""
+best first. Only a size: whether the sound got slower only the FM-1 says.
+A few options make the compiler run for ever, or take memory without end: two such compiles at 127 GB each froze the Mac.
+So run() ends any that passes SECONDS or MEMORY, for the other scripts here too (macOS only: it asks libproc)."""
 import concurrent.futures as cf
+import ctypes
+import errno
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -21,6 +26,42 @@ JOBS = int(os.environ.get("JOBS", 4))
 CC = "-target pi32v2 -%s -ffunction-sections -fno-builtin -mcpu=r3 -ffp-contract=off -faddrsig -mllvm -enable-machine-outliner"
 LD = "-O2 --icf=safe".split()
 ORDER = "dsp_synth dsp_drumline dsp_digisophie dsp_sample dsp_fx dsp_efx dsp_bass303 dsp_d909 dsp_bench".split()
+SECONDS, MEMORY = 120, 4 << 30          # of one compile, which needs some 5 s and 0.2 GB
+LIBPROC = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+
+
+class Stopped(RuntimeError):
+    """a compile that passed a limit"""
+
+
+def memory(pid):
+    """a process's memory in bytes, what is compressed or swapped out too (ps's RSS leaves that out); 0 once it has ended"""
+    info = ctypes.create_string_buffer(96)                               # struct rusage_info_v0
+    if LIBPROC.proc_pid_rusage(pid, 0, info):
+        if ctypes.get_errno() == errno.ESRCH:
+            return 0
+        raise OSError(ctypes.get_errno(), "proc_pid_rusage: no memory limit without it")
+    return struct.unpack_from("<Q", info, 72)[0]                         # ri_phys_footprint
+
+
+def run(cmd, **kw):
+    """subprocess.run with the output captured, and the two limits: Stopped if cmd passes one"""
+    end = time.monotonic() + SECONDS
+    p = subprocess.Popen(list(map(str, cmd)), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kw)
+    try:
+        while True:
+            try:
+                out, err = p.communicate(timeout=.1)
+                return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+            except subprocess.TimeoutExpired:
+                if memory(p.pid) > MEMORY:
+                    raise Stopped(f"stopped: over {MEMORY / (1 << 30):g} GB of memory") from None
+                if time.monotonic() > end:
+                    raise Stopped(f"stopped: no end after {SECONDS} s") from None
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.communicate()
 
 
 class Tree:
@@ -32,11 +73,7 @@ class Tree:
         self.o2 = [n for n in ORDER if n in o2] + [n for n in o2 if n not in ORDER]
 
     def compile(self, src, dst, level, flags):
-        try:                                     # (a few options make the compiler run for ever)
-            r = subprocess.run(["nice", str(BIN / "clang"), *(CC % level).split(), *flags, "-c", str(src), "-o", str(dst)],
-                               capture_output=True, text=True, timeout=120)
-        except subprocess.TimeoutExpired:
-            raise RuntimeError("no end after 120 s")
+        r = run(["nice", BIN / "clang", *(CC % level).split(), *flags, "-c", src, "-o", dst])
         if r.returncode:
             raise RuntimeError((r.stderr.strip().splitlines() or ["?"])[0][:110])
 
@@ -56,9 +93,8 @@ class Tree:
             objs = [unit(n, "Os" if n.startswith("seq") else "O2", q if n.startswith("seq") else d,
                          self.out / "o2" / (n + ".pass.ll"), self.out / "o2" / (n + ".o")) for n in self.o2]
             first = [self.out / (n + ".o") for n in ("crt0", "fm1_vec", "fm1_isr")]
-            r = subprocess.run([str(BIN / "ld.lld"), *ld, "--gc-sections", "-e", "_start", "-T", str(self.out / "app_packed.ld"),
-                                *map(str, [*first, uo, self.out / "fm1_cpu1.o", *objs]), "-o", str(t / "e.elf")],
-                               capture_output=True, text=True, cwd=self.root)
+            r = run([BIN / "ld.lld", *ld, "--gc-sections", "-e", "_start", "-T", self.out / "app_packed.ld",
+                     *first, uo, self.out / "fm1_cpu1.o", *objs, "-o", t / "e.elf"], cwd=self.root)
             if r.returncode:
                 raise RuntimeError("link: " + (r.stderr.strip().splitlines() or ["?"])[0][-110:])
             if keep:
@@ -109,7 +145,7 @@ def main():
             m = re.match(r"^([UDQOL]) (.*)$", ln)
             todo.append((m[1], m[2]) if m else ("U", ln))
 
-    def run(t):
+    def attempt(t):
         try:
             r = (*(x - y for x, y in zip(one(*t), b)), *t)
             if os.environ.get("LIVE") and score(r) < -8:     # (a long list: what helps, as it is found)
@@ -118,7 +154,7 @@ def main():
         except RuntimeError as e:
             return (None, str(e), 0, *t)
     with cf.ThreadPoolExecutor(JOBS) as ex:
-        res = list(ex.map(run, todo))
+        res = list(ex.map(attempt, todo))
     ok = sorted((r for r in res if r[0] is not None), key=score)
     for r in ok:
         if any(r[:3]):

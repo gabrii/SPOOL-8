@@ -8,10 +8,9 @@ import argparse
 import concurrent.futures as cf
 import json
 import re
-import subprocess
 from pathlib import Path
 
-from vary import BIN, CC, flags
+from vary import BIN, CC, Stopped, flags, run
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("ll", type=Path)
@@ -30,8 +29,10 @@ want = {m[1] for m in re.finditer(r"^define [^\n]*?@([\w.]+)\([^\n]*?\) [^\n]*?(
 
 
 def cost(o):
-    r = subprocess.run(["nice", str(BIN / "clang"), *(CC % a.level).split(), *flags(o), "-fverbose-asm", "-S", str(a.ll), "-o", "-"],
-                       capture_output=True, text=True)
+    try:
+        r = run(["nice", BIN / "clang", *(CC % a.level).split(), *flags(o), "-fverbose-asm", "-S", a.ll, "-o", "-"])
+    except Stopped as e:
+        raise SystemExit(f"{' '.join(f'{k}={v}' for k, v in o.items()) or 'no option'}: {e}")
     if r.returncode:
         raise SystemExit(r.stderr[:300])
     out, f, d = {}, None, 0

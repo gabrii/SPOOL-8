@@ -44,8 +44,9 @@ The numbers of each step, less `main`'s (the brackets: not the same work, as abo
 | and `voice_chunk` | -6.92 | (+3.54) | -4.13 | 12.3 KB |
 | **checkpoint 10**: without the 2.5 KB of the fourth row | **-6.78** | (+3.58) | **-3.48** | |
 
-Kept for the next one, on this computer: `/Users/gab/side/fm1-cpu-lab/` (`measure.sh` measures any `builds/n_NAME.fwsc` with
-the three dense songs in 3 minutes; `builds/`, `results/` with `main-deep.json` and `cp10-deep.json`, `pc/`).
+To measure a trial in 3 minutes: `cpu_lab/dense3.sh` (the three dense songs). For the same work on both sides:
+`cpu_lab/patch_guards.py` on copies of both trees. Every build and result of checkpoint 10 is on this computer only, in
+`/Users/gab/side/fm1-cpu-lab/`.
 
 **Not tried:** sound to Bluetooth headphones and pairing (gabrii has to be there); `ld.lld --symbol-ordering-file`, to put
 the busy code that is still in flash side by side. That works with this toolchain through `FM1B_OPEN_LDFLAGS`, for symbols
@@ -323,8 +324,8 @@ $HP tools/perf/verify_hw.py save OUT.json --pkg app/build/loom-usb.fwsc --out AR
 $HP tools/perf/verify_hw.py compare MAIN.json OUT.json
 ```
 
-or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run (`8abaf54`) is kept in
-`size_lab/fm1-main-8abaf54.json`, so it need not be made again. Then `bt_scan.sh` with the release builds. gabrii's projects as of the start are in
+or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run (`66297831`) is kept in
+`size_lab/fm1-main-66297831.json`, so it need not be made again. Then `bt_scan.sh` with the release builds. gabrii's projects as of the start are in
 `build/hw_qa/user_backup_pack_names.loom8` of the main checkout; do not overwrite it.
 
 ## Traps
@@ -336,8 +337,8 @@ or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run 
 - **An FM-1 that does not start**: gabrii's has m-bootloader. Hold **PLAY** at power-on, choose **MIDI mode**, then
   `base/tools/fm1_install.py build/hw_qa/loom-restorer.fwsc --yes`; it needs no other tool (done on 2026-12-27). Its
   **Download mode** (or REC at power-on) is the chip's own (`WL80UBOOT1.00`), which `fm1_install.py` can't reach.
-- **Trials of compiler options need limits on memory and time**: two `clang` processes once grew to 127 GB each. Use `run()`
-  in `size_lab/vary.py` (4 GB, 120 s; not committed yet, in the worktree `/Users/gab/side/fm1-size-tools`), at most 7 at a time.
+- **Trials of compiler options need limits on memory and time**: two `clang` processes once grew to 127 GB each. The
+  scripts in `size_lab/` stop a compile at 4 GB or 120 s (`run()` in `vary.py`); use it in new ones too, at most 7 at a time.
 - **What `.noinit` keeps must not move.** The crash record, the boot guard and others are read after a reset, and after an
   update by the next version, at the same address. A setting of the compiler moved them unseen by every test; a review
   found it. `compare_trees.sh` compares the places now.
@@ -361,7 +362,7 @@ or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run 
   holds other parts together. Look at several songs, not at one.
 - **Always include `/opt/homebrew/bin` in `PATH` when running `verify_hw.py`!** Without `sox` on `PATH`, `verify_hw.py`
   skips opening USB audio, dropping `stress` CPU by ~7% (`77.1%` vs `84.1%`) and making results incomparable with
-  `fm1-main-8abaf54.json`!
+  `fm1-main-66297831.json`!
 - **Never run `git checkout` inside a `cp -Rc` copy of a git worktree without removing `.git` first!** A worktree's `.git`
   is a file pointing back to the main repo's worktree metadata, so `git checkout` in the copy detaches `HEAD` of the real
   worktree. Always `rm -f /tmp/copy/.git` right after `cp -Rc`.

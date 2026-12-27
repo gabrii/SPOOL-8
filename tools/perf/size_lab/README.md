@@ -31,6 +31,7 @@ on the compiler's own files in its `app/build`, so a trial takes a second or fiv
 | Script | What it does |
 | --- | --- |
 | `vary.py TREE < LINES` | the size under other compiler options: one trial a line, for the unity build, the sound's units, the sequencer's or the linker |
+| | (each compile of these scripts is stopped at 4 GB or 120 s: some options never end) |
 | `all_options.py` | prints every hidden option of LLVM's as lines for `vary.py`: with `LIVE=1`, what helps is printed as it is found. Some 1,900, 40 minutes at 6 jobs |
 | `combo.py TREE unity_options.txt STATE.json [SECONDS]` | the best options together: adds, changes or drops one at a time; goes on from `STATE.json` |
 | `loop_cost.py UNIT.pass.ll LEVEL OPTIONS.json [--each] [--all]` | whether options make loops longer, from the assembly: a guess at the CPU without an FM-1. **It adds up all the ways through a loop**, so it sees a loop that got more instructions, not one that takes more jumps: it called `sink-common-insts` 10 % faster for the synth, and an FM-1 measured it 3.6 points slower |
@@ -43,5 +44,5 @@ on the compiler's own files in its `app/build`, so a trial takes a second or fiv
 `unity_flags.json` is what `build.sh` has now; `unity_options.txt` what `combo.py` chose from. An option may be given once
 only: not in both lists.
 
-`fm1-main-8abaf54.json` is upstream `main`'s run on the FM-1 (`verify_hw.py save --tier deep`) with the songs in
+`fm1-main-66297831.json` is upstream `main`'s run on the FM-1 (`verify_hw.py save --tier deep`) with the songs in
 `fm1-packs/`, for `verify_hw.py compare`. Pass `--packs tools/perf/size_lab/fm1-packs` to compare with it.
