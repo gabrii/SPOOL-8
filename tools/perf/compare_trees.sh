@@ -10,7 +10,8 @@
 #
 # Needs the toolchain of BUILDING.md: PYTHON (with Pillow and libraqm; default python3), AC79_SDK (else a tree's
 # base/.toolchain/ac79-sdk), upkr, node; mtools for the card tests (on macOS without them: stand-ins made here, run by
-# /usr/bin/python3: files another Python writes may get ._ twins on the card, and tests/card/bg.xy then fails).
+# /usr/bin/python3. Newer macOS versions may still write ._ twins on the card, and tests/card/bg.xy then fails: MAIN's card
+# tests are run too in that case, and compared).
 # VER: the version the releases are built as (default 0.44). At most 4 processes at once, under nice.
 set -u
 usage() { echo "usage: $0 MAIN CAND OUT [--quick]" >&2; exit 2; }
@@ -26,7 +27,7 @@ for t in "$MAIN" "$CAND"; do
 done
 # (only a folder of our own, or an empty one, is ever emptied)
 [ -f "$OUT/.compare_trees" ] || [ -z "$(ls -A "$OUT")" ] || { echo "$OUT: not empty, and not made by this script" >&2; exit 2; }
-rm -rf "$OUT/main" "$OUT/cand" "$OUT/card" "$OUT/shots" "$OUT/log" "$OUT/bin" "$OUT/tmp" "$OUT/problems"
+rm -rf "$OUT/main" "$OUT/cand" "$OUT/card" "$OUT/mcard" "$OUT/shots" "$OUT/log" "$OUT/bin" "$OUT/tmp" "$OUT/problems"
 mkdir -p "$OUT/log" "$OUT/tmp" "$OUT/shots"; touch "$OUT/.compare_trees" "$OUT/problems"
 renice 10 $$ >/dev/null 2>&1
 T0=$(date +%s); say() { echo "[$(( $(date +%s) - T0 )) s] $*"; }
@@ -161,10 +162,21 @@ P
         sh tests/run_tests.sh > "$OUT/log/$1.tests.log" 2>&1 </dev/null; echo $? > "$OUT/log/$1.tests.rc"
         grep -E '^  (ok|FAIL|skip) ' "$OUT/log/$1.tests.log" | sed 's/ (.*//' | sort > "$OUT/log/$1.names"
     }
+    card_all() {    # card_all SIDE: every check's result, without what a run decides (hashes, room left, times)
+        cd "$OUT/$1" || return
+        sed 's/exit 1/:/g; s/^set -e/set +e/' tests/card/run.sh > tests/card/run_all.sh; rm -f build/card/*.txt
+        sh tests/card/run_all.sh > "$OUT/log/$1.all.log" 2>&1 </dev/null
+        for f in build/card/*.txt; do echo "== $(basename "$f")"; grep -E '^ +ok |^FAIL' "$f"; done |
+            sed -E 's/_[0-9A-F]{8}\././; s/[0-9]+ sectors free//; s/[0-9]+ ms//' > "$OUT/log/$1.all"
+    }
     card() {
         cd "$OUT/card" || return
         build card.release.log --card --release "$VER"
-        sh tests/card/run.sh > "$OUT/log/card.tests.log" 2>&1 </dev/null; echo $? > "$OUT/log/card.tests.rc"
+        sh tests/card/run.sh > "$OUT/log/card.tests.log" 2>&1 </dev/null; r=$?; echo $r > "$OUT/log/card.tests.rc"
+        if [ $r != 0 ]; then      # does MAIN fail too? Both to the end, whatever fails
+            say "a card test failed: all of them, on both"
+            copy "$MAIN" "$OUT/mcard"; ( card_all card ) & ( card_all mcard ) & wait
+        fi
         build std.release.log --release "$VER"
     }
     say "release builds and test suites (several minutes)"
@@ -201,6 +213,8 @@ d = p(open(sys.argv[2]).read()); print("  %s: image %d B, free SRAM %d B" % (sys
     for k in "tests/run_tests.sh cand" "tests/card/run.sh card"; do
         set -- $k
         if [ "$(cat log/$2.tests.rc 2>/dev/null)" = 0 ]; then echo "$1: passed"
+        elif [ "$2" = card ] && [ "$(grep -c '^ *ok ' log/card.all 2>/dev/null || echo 0)" -gt 0 ] && cmp -s log/card.all log/mcard.all; then
+            echo "$1: fails on MAIN too, with the same results: $(grep -c '^ *ok ' log/card.all) checks ok, $(grep -c '^FAIL' log/card.all) not"
         else problem "$1: FAILED (log/$2.tests.log): $(grep -E 'FAIL|rror' log/$2.tests.log | sort -u | head -3 | tr '\n' ' ')"; fi
     done
     grep -E '^ +skip ' log/cand.tests.log | sed 's/^ */  not run: /'

@@ -50,6 +50,16 @@ The sections, the bytes of code and of constants, the largest of each with how s
 what packing could save), and with `--dis` the instruction kinds that take the most bytes and the 6-byte loads of
 addresses and constants. Symbols that share their bytes are each counted in full; it says how many do.
 
+## Does the radio work? (`bt_scan.sh`, needs the FM-1)
+
+```sh
+tools/perf/bt_scan.sh /tmp/bt mine=CAND_RELEASE.fwsc main=MAIN_RELEASE.fwsc
+```
+
+`verify_hw.py` runs `--dev` builds, which have no Bluetooth. This installs each release, puts MASTER at 0, lets the FM-1 look for
+MIDI devices, headphones and speakers, and prints what it found with its log. It connects to nothing. About a minute each.
+Give MASTER back with `verify_hw.py unmute`. Sound over Bluetooth is not covered: that needs headphones.
+
 ## The time to draw (`ui_time.py`, needs the FM-1)
 
 ```sh
