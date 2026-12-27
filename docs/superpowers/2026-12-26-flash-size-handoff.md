@@ -84,8 +84,8 @@ sides: the `n_*` builds. Expect the deep run's +1.0 limit to complain about that
 1. The FM-1 off and on. If it does not come up: REC held at power-on.
 2. `/Users/gab/side/fm1-cpu-lab/measure.sh` (30 minutes, silent): `main`, `t5`, `t4`, `t6` and others, without lite mode.
    `builds/`, `results/` and `pc/` there have everything so far.
-3. The best into `tools/ram_far.py` (and `RAM_SETS` in `tools/size_fns.py`, if `synth_note_on` leaves the RAM: look at the
-   worst block, `main`'s comment says blocks with a new note took twice the others when it was in flash).
+3. The best into the source: `cpu_lab/ram_choice.py TREE t5` (`t5` has the same size as the version tested above; look at the
+   worst block too, `main`'s comment says blocks with a new note took twice the others when it was in flash).
 4. `--tier deep` on that `--dev` build, then the list below.
 5. The fork: the branch `feat/merge-pack-names` has the merge, tested (Branches, below). Merge the final version into it.
 
@@ -148,6 +148,7 @@ latest `upstream/main` (`66297831`)**, and `origin/main` is also fast-forwarded 
 | https://github.com/charlesvestal/fm1-loom/pull/163 | the packing, the fonts and the smaller code | draft; Charles was told to ignore it until it is marked ready |
 | https://github.com/charlesvestal/fm1-loom/pull/161 | one wording on every screen, written out where it fits | open, in review, he takes the words one by one. Conflicts with 163 in 8 files, about 25 places; whichever comes second gets rebased |
 | https://github.com/charlesvestal/fm1-loom/pull/162 | four screen texts longer than their buffers | open; no conflict |
+| https://github.com/gabrii/fm1-loom-control/pull/56 | all of it merged into the fork, tested on the computer; to merge once an FM-1 has run the final version | draft |
 | https://github.com/gabrii/fm1-loom-control/pull/55 | this document, the tools, silent tests | open |
 | https://github.com/gabrii/fm1-loom-control/issues/6 | ThinLTO: measured, with a plan to ship it | open, not started |
 | https://github.com/charlesvestal/fm1-loom/pull/82 | the size campaign before this one: how 20 KB came out of the code | merged |
