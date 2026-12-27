@@ -8,8 +8,8 @@ the screen, in the screen reader and in the sound. **It is reached:** checkpoint
 | Standard | 582,100 B | 559,592 B | 546,716 B | **35,384 B** |
 | SD Card | 670,700 B | 648,236 B | 632,812 B | **37,888 B** |
 
-Free SRAM: 5,392 B (+1,416) and 4,648 B (+1,384). On an FM-1 it takes 0.5 points of CPU more than `main` on average in eight
-songs, 0.9 at most; 0.3 of it came with the texts and fonts. No dropout, no crash, the screens the same to the pixel.
+Free SRAM: 5,392 B (+1,416) and 4,648 B (+1,384). On an FM-1 it takes 0.4 points of CPU more than `main` on average in eight
+songs, 0.9 at most; 0.3 of it came with the texts and fonts. The worst block of the densest song: 2.2 more, over five runs. No dropout, no crash, the screens the same to the pixel.
 **Not tried: sound to Bluetooth headphones, and pairing** (gabrii has to be there for it).
 
 What is left to win without a loss is small. Texts and fonts are nearly squeezed out, the compiler's settings have been
@@ -229,6 +229,7 @@ On this branch, in `tools/perf/` (its README has the details):
 | `flash_map.py ELF [--dis OBJDUMP]` | where the image goes (the tables above) |
 | `verify_hw.py` | the run on the FM-1 against `main`'s: CPU, dropouts, screens, stacks, crashes. Silent. `--tier deep` takes 13 minutes, `--tier quick` 3: three songs, no screens, no sweep |
 | `bt_scan.sh OUT NAME=PKG...` | does a release's radio work? Two minutes, silent, connects to nothing: what the FM-1 finds, beside `main`'s |
+| `size_lab/fm1_repeat.sh N OUT NAME=PKG...` | the three densest songs N times on each version. The worst block differs by up to 3.6 points between runs of one firmware: settle a failure of that limit so. 5 times take 7 minutes a version |
 | `ui_time.py NAME PKG` | how long the FM-1 takes to draw |
 | `../pr_size_delta.py` | the size table for a pull request |
 | `size_lab/` | the experiments: `vary.py`, `combo.py`, `attr_search.py`, `text_floor.py`, models of other text and font formats, finders of plain texts and of who reads a packed one. As they were used, not polished |

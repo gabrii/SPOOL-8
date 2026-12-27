@@ -38,6 +38,7 @@ on the compiler's own files in its `app/build`, so a trial takes a second or fiv
 | `attr_search.py UNIT.pass.ll LEVEL OPTIONS.json OUT.json` | functions better kept apart, inlined, or built at -Os, each tried on top of what helped before; goes on from `OUT.json`. The unity build's 782 take 10 minutes at 6 jobs |
 | `build_flags.py OPTIONS.json [NAMES]` | the options as `./build.sh` takes them, to try a list without changing it: `eval "$(python3 build_flags.py unity_flags.json NAMES)"`, NAMES those for every unit |
 | `fm1_batch.sh TIER OUT NAME=PKG...` | FM-1 runs one after the other, silent, each compared with `main`'s |
+| `fm1_repeat.sh N OUT NAME=PKG...` | the three densest songs N times on each version, for a number that one run cannot settle (the worst block) |
 
 `unity_flags.json` is what `build.sh` has now; `unity_options.txt` what `combo.py` chose from. An option may be given once
 only: not in both lists.
