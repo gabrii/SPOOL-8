@@ -5,13 +5,10 @@ the screen, in the screen reader and in the sound. **It is now at -45.7 KB on St
 (checkpoint 9, rebased onto latest `upstream/main` `66297831`, pushed as `pack-names-9-cold-code` and `feat/pack-names`
 in Draft PR 163).
 
-**NEW GOAL FOR THE NEXT AGENT (gabrii's directive):**
-Flash optimization is at natural diminishing returns (`-45.7 KB` Std / `-51.0 KB` Card, `+2.1 KB` free SRAM). **Your
-mission now is to turn the slight CPU increase into a NET CPU SPEEDUP (faster than `main` across the 8 songs and
-13-engine sweep on real FM-1 hardware!) while keeping our flash and SRAM gains** (keep flash savings strong — around
-~44–46 KB Std / ~49–51 KB Card — and keep free SRAM `>= main`'s `3,976 B` Std / `3,264 B` Card, ideally still well
-above `main`). Once it beats `main` on real FM-1 `--tier deep` + `bt_scan.sh`, push checkpoint 10, update Draft PR 163
-and this handoff, and leave the FM-1 as-is (do **not** restore firmware/user backup).
+**The goal since checkpoint 9 (gabrii's):** faster than `main` on a real FM-1, across the 8 songs and the 13-engine sweep,
+with the flash and SRAM gains kept (some 44 to 46 KB on Standard, 49 to 51 on SD Card, free SRAM at least `main`'s 3,976 B
+and 3,264 B). Then: checkpoint 10, Draft PR 163, this handoff, the explainer page, the merge into the fork's
+`loom-control`, the fork's firmware on the FM-1, and gabrii's projects restored.
 
 | Image (`--release 0.44`) | `main` (`66297831`) | Texts & fonts (ckpt 5)* | Smaller code (ckpt 7)* | Data & code (ckpt 8)* | Cold code (ckpt 9, rebased) | Saved vs `main` (`66297831`) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -39,85 +36,61 @@ and **35,312 B (-1,484 B)**; `.cache_ram` app free: **1,672 B (-432 B)** and **1
     and `stress` / `stress_new` sat at **`84.10%` (+1.27%)** / **`81.60%` (+1.12%)** (exceeding the `+1.00%` gate).
   - **Not tried: sound to Bluetooth headphones, and pairing** (gabrii has to be there for it).
 
-## PRIORITY NEXT PLAN: Make LOOM-8 Faster Than `main` While Keeping Flash & SRAM Wins
+## Checkpoint 10: where it stands (2026-12-27, 13:30)
 
-We already diagnosed why PR 163 sits `+0.3..+1.3%` above `main` on `stress`/`stress_new` and profiled the exact levers.
-Start from `pack-names-9-cold-code` (worktree `/Users/gab/side/fm1-size-next`, branch `size-next`, synced on
-`upstream/main` `66297831`). Remember: **always check fast `--tier quick` (3 min, 3 stress songs) first, and when a
-candidate passes `quick`, escalate on the SAME flash with `--no-flash --resume --tier deep`**.
+**The faster code is written and passes every check on the computer. Its last runs on the FM-1 are missing**: a profiling
+build of ours hung the device at 13:04 (Traps, "start-up code"). It is not on USB until somebody switches it off and on.
+Nothing was lost: gabrii's projects are in the backup, and no version meant for release did this.
 
-### Lever 1 (Highest certainty — ZERO SRAM cost): Move the 4 non-outliner `-mllvm` flags out of `o2/` DSP (`build.sh`)
+On the branch `wip/pack-names-10` (worktree `/Users/gab/side/fm1-size-next`, branch `size-next`), on checkpoint 9:
 
-In Checkpoint 7, `FM1B_OPEN_CFLAGS` added 4 non-outliner size flags to **all units** (including hot `-O2` `dsp/*.c` and
-`seq/*.c`). In particular, `split-spill-mode=size` explicitly places register spills where code is smallest rather than
-outside hot loops, and `aggressive-machine-cse=true` raises register pressure inside inner loops. Between `main` and
-Checkpoint 9, `voice_chunk` shrank by only `52 B` (`6,006 -> 5,954 B`) while `engines.chunk` regressed `+0.60%` on
-`stress`, and `dl_full` actually **grew** `+92 B` (`2,688 -> 2,780 B`)!
+1. **Four LLVM settings no longer apply to the sound** (`build.sh`; Lever 1 of the last plan, all four).
+2. **`out_voice()` and `organ_run()` in fewer passes**, exact: 1,603 of 1,603 `dsp_hash` cases, 10 of 10 songs to the bit,
+   and an independent review with 12,000 random songs found no difference.
+3. **`voice_pages()` split from `voice_chunk()`**, so that what every voice runs can be in RAM for 4.7 KB instead of 6.
+4. **Three scratch tables in `.cache_ram`**: 1,140 B of SRAM. 532 B are left there for the app.
 
-Already ablated on host (moving each flag from `FM1B_OPEN_CFLAGS` into `FM1B_OPEN_UNITY_CFLAGS`, Standard `--release 0.44`
-baseline `536,392 B`):
-- Move `aggressive-machine-cse=true` to unity: **`+284 B`** (`536,676 B`; restores `voice_chunk` `5954->6016`, shrinks
-  `dl_full` `2780->2716`, restores `six_tick` `2490->2566`)
-- Move `split-spill-mode=size` to unity: **`+348 B`** (`536,740 B`; `render_voice` `3708->3790`)
-- Move `two-entry-phi-node-folding-threshold=2` to unity: **`+364 B`** (`536,756 B`; `dl_full` `2780->2712`)
-- Move `optsize-jump-table-density=80` to unity: **`+96 B`** (`536,488 B`)
-- **Move all 4 to unity together:** only **`+1,212 B`** (`537,604 B`, still **`-44.5 KB` Std / `-49.8 KB` Card**!),
-  restoring `voice_chunk` (`6,006 B`), `render_voice` (`3,838 B`), `dl_full` (`2,688 B`), `vo_run` (`2,850 B`), and
-  `d909_render` (`4,264 B`) to exact `main` sizes!
-- **Action:** Test moving `split-spill-mode=size` + `aggressive-machine-cse=true` (or all 4) to `FM1B_OPEN_UNITY_CFLAGS`
-  on real FM-1 `--tier quick`.
+**Not committed yet: which functions run from RAM**, because an FM-1 has to say. The three to choose from, as lines for
+`tools/ramx.txt` (`cpu_lab/patch_ram.py`):
 
-### Lever 2 (Biggest speedup AND saves MORE flash via UPKR!): Optimize `RAM_FAR` (`.ram_text`) placement
+| | In RAM | Standard: image, free SRAM | SD Card |
+| --- | --- | ---: | ---: |
+| `t4` | `voice_samples`, `voice_render`, `synth_render_on`, `bus_out`; not `synth_note_on` | 537,672 B, 8,904 B | 620,852 B, 8,304 B |
+| **`t5`** | the same and `voice_chunk` | **536,392 B, 4,168 B** | **619,576 B, 3,504 B** |
+| `t6` | as `t4`, with `synth_note_on` still in RAM | 536,560 B, 4,648 B | 619,824 B, 3,920 B |
 
-Read `tools/ram_far.py`: *"The two cores share a 32 KB instruction cache over the flash, and a busy block runs about 55 KB
-of code on the first core alone, so most of it is fetched again every block: about 1.7 us for each 32 bytes, a third of
-the render's time."* Moving hot code from XIP `.text` into `RAM_FAR` (`.c1_text.dsp` inside `.ram_text`):
-1. Eliminates XIP flash fetch stalls completely for that function AND frees its icache ways for every other engine.
-2. **Saves ~31% of the function's flash size** because `.ram_text` is UPKR-compressed (`~68.8%`)!
-3. We currently have **`+2,080 B` Std / `+2,096 B` Card MORE free SRAM than `main`** (`.ram_text` is `35,096 B`, `-1,484 B`
-   smaller than `main`'s `36,580 B`).
+All three put these out of RAM: `dsp/fx.c` `biq_shelf`, `mf_pair`, `master_group_on`, `master_pump_db`, `mf_k`, `fx_effect`;
+`dsp/efx.c` `efx_delay_len`; `dsp/synth.c` `lfo_hz`, `synth_glfo_restart`, `synth_split`; `seq/seq.c` `is_slice`, `midi`,
+`plp_index`, `seq_bar_six`. They never showed up in 10,000 samples a second. `t5` passed all of `compare_trees.sh`.
 
-**Even better — we audited all 139 functions currently in `.ram_text` (`35,094 B`) and found ~2.2 KB of once-per-change /
-low-frequency bookkeeping sitting in precious zero-wait-state SRAM:**
-- `ins_alloc` (`444 B`), `biq_shelf` (`246 B`), `master_memory` (`222 B`), `players_follow_par` (`218 B`),
-  `brain_follow_par` (`160 B`), `efx_need` (`132 B`), `slots_clear` (`126 B`), `ins_tail_set` (`106 B`),
-  `slot_need` (`98 B`), `master_need` (`90 B`), `efx_slot_want` (`90 B`), `efx_delay_blocks` (`78 B`),
-  `bar_len_update` (`66 B`), `fx_need` (`64 B`), `master_room` (`60 B`), `fx_memory` (`60 B`) — ~2.2 KB total!
-  (Double-check none of these are called while flash is off — `.c1_text.dsp` is audio-interrupt/Core-2 only, never flash-busy.)
+**What was measured on the FM-1**, points of a block's time less `main`'s:
 
-**Meanwhile, these universal per-sample / per-voice hot loops are STILL sitting out in XIP flash:**
-- `flt_channel` (`dsp/synth.c`, **`694 B`**): per-sample filter loop run by **every filtered voice of all 13 engines**!
-- `out_voice` (`dsp/synth.c`, **`1,358 B`**): per-subblock amp + pan + sends on **every voice**!
-- `voice_samples` (`dsp/synth.c`, **`1,886 B`**): per-chunk voice inner driver!
-- `bus_out` (`dsp/synth.c`, **`776 B`**): per-block track bus mix!
-- `synth_render_on` (`dsp/synth.c`, **`448 B`**): per-block voice dispatch!
-- `knit_run` (`dsp/synth.c`, **`1,314 B`**): per-sample KNIT driver (`41.5%` of `stress`!)
-- `spu_tick_m` (`dsp/efx.c`, **`876 B`**): per-sample PSX/SPU reverb inner loop!
-- `wow_run` (`dsp/efx.c`, **`666 B`**) / `char_ramp` (`1,336 B`)
-- All 10 hot `.o2` math functions (`fm_expf.o2` 86 B, `fm_exp2f.o2` 62 B, `fm_sin_turns.o2` 14 B, `fm_cosf.o2` 18 B,
-  `fm_sinf.o2` 88 B, `fm_log2f.o2` 50 B, `fm_rsqrtf.o2` 56 B, `fm_tanhf.o2` 252 B, `fm_sqrtf.o2` 24 B,
-  `tp_level_gain.o2` 24 B — **`674 B` total**!). Note: `ram_far.py` must rewrite calls to them across units or only move
-  unit-local static hot loops (`flt_channel`, `out_voice`, `voice_samples`, `bus_out`, `knit_run`, `spu_tick_m`) first.
-- **Action:** Swapping ~1.5–2 KB of cold `RAM_FAR` bookkeeping out AND/OR spending ~1.0–1.5 KB of our +2.1 KB freed SRAM
-  to promote `flt_channel` + `out_voice` (+ `bus_out` / `knit_run` / `voice_samples` / `spu_tick_m`) into `RAM_FAR` can
-  deliver **-2% to -5% CPU across ALL 8 songs and ALL 13 engines**, **save another ~400–600 B of flash**, AND still leave
-  **+600 to +1,500 B MORE free SRAM than `main`**! Watch out for `ram_far.py` register-crossing overhead on tiny helpers
-  called inside per-sample loops (`send_pass`, `low_cut`, `amp_pass` — keep callees with their caller in RAM if promoted).
+| Version | `stress` | `stress_new` | `stress_lace` | SRAM it takes |
+| --- | ---: | ---: | ---: | ---: |
+| checkpoint 9 | +1.16 | +1.00 | +0.40 | |
+| the four settings out of the sound | +0.52 | +0.43 | +0.30 | 0 |
+| and shorter amplitude loops (an earlier form of 2) | -0.45 | -0.10 | -0.13 | 0.2 KB |
+| and `flt_channel`, `out_voice`, `send_pass`, `tap_voice`, `low_cut` in RAM | -0.82 | -0.26 | -1.19 | 2.5 KB |
+| and `voice_samples`, `voice_render`, `synth_render_on`, `bus_out` | **-3.87** | (+5.96) | **-2.17** | 6.3 KB |
+| and `voice_chunk` | **-6.92** | (+3.54) | **-4.13** | 12.3 KB |
 
-### Lever 3 (ZERO SRAM cost, ZERO flash cost): XIP icache grouping with `ld.lld --symbol-ordering-file`
+**The numbers in brackets are not a loss.** `main` goes over 95 % of a block in `stress_new`, so it falls back to the lighter
+303s and grains (`ACID_LITE_ON`, `app/engine.c`). The faster versions do not, and play all the grains: the engine `tulle`
+takes 15 points more and the sound is louder by 1.4 dB. So `stress_new` can only be compared with that switch off on both
+sides: the `n_*` builds. Expect the deep run's +1.0 limit to complain about that song, and show the `n_*` numbers with it.
 
-Verified supported by `~/.pi32v2-llvm/current/bin/ld.lld`! Currently hot `-O2` DSP functions (`voice_chunk`, `vo_run`,
-`knit_run`, `render_voice`, `dl_full`, `lu_still`, `d909_render`) are scattered across ~180 KB of `.text` interleaved with
-cold functions, creating 6-way collisions modulo `8 KB` (`0x2000`, one way of the AC79's 32 KB 4-way icache). Passing a
-generated `--symbol-ordering-file` in `FM1B_OPEN_LDFLAGS` (or grouping hot audio functions contiguously via section order)
-packs active engines into non-colliding 8 KB bands with **0 B flash and 0 B SRAM cost**.
+**What is left:**
 
-### Lever 4 (Check if still needed): Checkpoint 7's `knit_loop()` split & C-level bit-exact DSP wins
+1. The FM-1 off and on. If it does not come up: REC held at power-on.
+2. `/Users/gab/side/fm1-cpu-lab/measure.sh` (30 minutes, silent): `main`, `t5`, `t4`, `t6` and others, without lite mode.
+   `builds/`, `results/` and `pc/` there have everything so far.
+3. The best into `tools/ram_far.py` (and `RAM_SETS` in `tools/size_fns.py`, if `synth_note_on` leaves the RAM: look at the
+   worst block, `main`'s comment says blocks with a new note took twice the others when it was in flash).
+4. `--tier deep` on that `--dev` build, then the list below.
+5. The fork: the branch `feat/merge-pack-names` has the merge, tested (Branches, below). Merge the final version into it.
 
-- Checkpoint 7 split `knit_loop()` into `knit_osc_set_m` / `knit_osc_set_s` (`-800 B`), and `engines.knit` jumped
-  `+0.82%` on `stress` (`41.49 -> 42.31%`). Check whether Lever 1 + Lever 2 already erase that (or even beat `main`'s
-  `41.49%`!); if `knit` still lags `main`, test reverting or tightening `knit_run`.
-- Also check `out_voice` (`app/dsp/synth.c:5538`): notice lines 5541–5545 run a redundant `for (j = 0; j < k; j++) { e += es; sg += sgs; }` loop to advance `amp_cur`/`steal_gain` even though `amp_pass` already stepped them! (Must verify 100% bit-exact `dsp_hash.sh` 1,603/1,603 before touching any float accumulation.)
+Not tried: `ld.lld --symbol-ordering-file` (Lever 3). It works with this toolchain, through `FM1B_OPEN_LDFLAGS`, for symbols
+that are in sections of their own; no run was made.
 
 ### Verification bar for Checkpoint 10 (before calling PR 163 done)
 
@@ -127,10 +100,11 @@ packs active engines into non-colliding 8 KB bands with **0 B flash and 0 B SRAM
 3. Silent real-FM-1 `verify_hw.py --tier deep` against `fm1-main-8abaf54.json` (or fresh `66297831` baseline if desired):
    **PASS all 8 songs, worst-block, 13-engine sweep, 6/6 live LCD screens, stacks, 0 glitches/drops/crashes — ideally
    with NEGATIVE mean CPU delta (faster than `main`) on both songs and sweep!**
-4. Silent `bt_scan.sh` on final `--release 0.44` image (`crashes: none saved`, `MASTER = 0`). Do **NOT** restore user
-   backup or old firmware on the FM-1 at the end (gabrii will merge and flash his fork next).
-5. Push checkpoint branch `pack-names-10-faster-dsp` (or similar) + `feat/pack-names`, update design doc, Draft PR 163
-   body (NEVER comment, zero bare `#N`), and this handoff.
+4. Silent `bt_scan.sh` on final `--release 0.44` image (`crashes: none saved`, `MASTER = 0`).
+5. Push checkpoint branch `pack-names-10-faster-dsp` + `feat/pack-names`, update design doc, Draft PR 163
+   body (NEVER comment, zero bare `#N`), and this handoff; then the explainer page.
+6. Merge into `loom-control` by a pull request, flash the fork's firmware, `verify_hw.py restore-user` with
+   `build/hw_qa/user_backup_pack_names.loom8` (it gives MASTER back too). gabrii asked for this on 2026-12-27.
 
 ## Read first
 
@@ -161,7 +135,9 @@ latest `upstream/main` (`66297831`)**, and `origin/main` is also fast-forwarded 
 | `pack-names-8-data-and-code` | Struct layout + UI statics in `.cache_ram`, `alias_offsets()` IR pass, compact tables, canonical Huffman presets/kits, signed 16-bit `HRC`/BPE offsets + `SHARED_INLINES`, table-driven `sfz.c`, cold `drumline.c`/`pic_*`/`SPU_REG`/`bass303.c`, joint STD+CARD+`-O2` `NOINLINE` re-search, audit hardening (on `8abaf54`) | 538,272 B | 622,032 B |
 | **`pack-names-9-cold-code`** | **Start here (rebased on `upstream/main` `66297831`).** Missed UI/control-plane `o2/` functions in `COLD` (keeping `RAM_FAR`/per-block at `-O2`), `main_blit()` hoisted + `trk` in 20 `draw_*` + `ui_hline`/`list_onoff`, cold `d909`/`drumline`/`synth` helpers, 4-arg `cv_box`/`ui_wrap`/`kname_raw`/`ui_tf` + `ly_c()`, hoisted `sel_trk()`, refreshed `NOINLINE` (+21/-6), audit fixes (`fwcap_w()`, `FT_XS_LS`, `WHR` guard). Intermediate state in Draft PR 163 pending CPU pass | **536,392 B** | **619,728 B** |
 | `fonts-packed`, `fonts-packed-2-region` | the fonts alone on `main`, without the packed texts | 577,496 B, 575,292 B | 666,100 B, 663,904 B |
+| `wip/pack-names-10` | checkpoint 9 and the faster sound, without the RAM placement; not measured yet as it is | | |
 | `feat/pack-names` | what the upstream pull request shows; the same as checkpoint 9 (rebased on `66297831`) | | |
+| `feat/merge-pack-names` | `loom-control` with all of it merged: `controller.c` reads packed names; `size_fns.py` is the pull request's plus `controller.c`, so the sound code that the fork built small for room is fast again. Free flash on Standard: 24 B before, 40.5 KB after | 557,364 B | 641,108 B |
 | `chore/silent-hardware-tests` | this document, the tools below, silent FM-1 tests (from `loom-control`) | | |
 
 ## Pull requests and issues
@@ -376,6 +352,7 @@ On this branch, in `tools/perf/` (its README has the details):
 | `ui_time.py NAME PKG` | how long the FM-1 takes to draw |
 | `../pr_size_delta.py` | the size table for a pull request |
 | `size_lab/` | the experiments: `vary.py`, `combo.py`, `attr_search.py`, `text_floor.py`, models of other text and font formats, finders of plain texts and of who reads a packed one. As they were used, not polished |
+| `cpu_lab/` | where the sound's CPU goes: samples and stall counts by function, `songs.sh` (songs compared to the bit) |
 
 How to check a version, in order: `compare_trees.sh --quick` after each change (a minute); all of it for a version
 that is to stay; an agent of its own for an independent review; then one run on the FM-1:
@@ -389,12 +366,15 @@ $HP tools/perf/verify_hw.py compare MAIN.json OUT.json
 ```
 
 or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run (`8abaf54`) is kept in
-`size_lab/fm1-main-8abaf54.json`, so it need not be made again. Then `bt_scan.sh` with the release builds. The FM-1 has
-checkpoint 9's release (`f0ac2d91`) and test projects on it (MASTER at 0). gabrii's projects as of the start are in
+`size_lab/fm1-main-8abaf54.json`, so it need not be made again. Then `bt_scan.sh` with the release builds. gabrii's projects as of the start are in
 `build/hw_qa/user_backup_pack_names.loom8` of the main checkout; do not overwrite it.
 
 ## Traps
 
+- **Never instrument start-up code.** A profiling build took its "on" flag from RAM before it was cleared, wrote over
+  memory, and hung the FM-1 at start (2026-12-27). `cpu_lab/README.md` has more.
+- **Trials of compiler options need limits on memory and time**: two `clang` processes once grew to 127 GB each. Use `run()`
+  in `size_lab/vary.py` (4 GB, 120 s; not committed here yet), at most 7 at a time.
 - **What `.noinit` keeps must not move.** The crash record, the boot guard and others are read after a reset, and after an
   update by the next version, at the same address. A setting of the compiler moved them unseen by every test; a review
   found it. `compare_trees.sh` compares the places now.
@@ -422,8 +402,8 @@ checkpoint 9's release (`f0ac2d91`) and test projects on it (MASTER at 0). gabri
 - **Never run `git checkout` inside a `cp -Rc` copy of a git worktree without removing `.git` first!** A worktree's `.git`
   is a file pointing back to the main repo's worktree metadata, so `git checkout` in the copy detaches `HEAD` of the real
   worktree. Always `rm -f /tmp/copy/.git` right after `cp -Rc`.
-- **The FM-1 currently has checkpoint 9's `--release 0.44` image (`f0ac2d91`) with `MASTER = 0` and test projects.**
+- **The FM-1 has a profiling build and test projects on it, and hangs** (above).
   gabrii's projects as of the start are untouched in `build/hw_qa/user_backup_pack_names.loom8` of the main checkout; do
-  not overwrite it, and do not restore user backup until gabrii asks.
+  not overwrite it.
 - The audio's code (`-O2`, `.ram_text`) is the only place where smaller may mean slower. Every change there needs the
   FM-1; one in the UI hardly does.
