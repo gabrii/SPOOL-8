@@ -2332,11 +2332,17 @@ class LoomControlEngine(
         }
     }
 
-    private fun drawPatternSelectView() {
-        // Exclusive Rows 3–4 view: Row 3 is cleanly off (no partial meter overlay), Row 4 shows P1–P8
-        for (c in 0 until 8) {
-            setPadLed(indexToPad(16 + c), 0, 0)
+    /** Pattern select's free rows: no meters (they would be cut short by the patterns), but a muted track's column is red. */
+    private fun drawMutesOnly(firstPad: Int, rows: Int) {
+        for (i in 0 until rows * 8) {
+            if (isEffectivelyMuted(i % 8 + 1)) setPadLed(indexToPad(firstPad + i), LcpConstants.PAD_RED, 2)
+            else setPadLed(indexToPad(firstPad + i), 0, 0)
         }
+    }
+
+    private fun drawPatternSelectView() {
+        // Row 3 shows the mutes (Rows 1–2 too when no pad mode has them: drawUpperPads), Row 4 P1–P8
+        drawMutesOnly(firstPad = 16, rows = 1)
         val t0 = activePatternTrack0()
         val col = if (t0 in 0..7) tracks[t0].apc else auxApcColor()
         val curP = patOf(t0)
@@ -2598,9 +2604,11 @@ class LoomControlEngine(
     private fun drawUpperPads(nowMs: Long) {
         when (padMode) {
             PadMode.FREE -> {
-                // In Home + METERS, Rows 1–2 are driven by drawTrackColumn(); clear cleanly in PATTERNS/DRUM_SEQ.
+                // In Home + METERS, Rows 1–2 are driven by drawTrackColumn(); clear cleanly in DRUM_SEQ.
                 if (isBarRowVisible()) {
                     drawBarPads()
+                } else if (middleView == MiddleView.PATTERNS) {
+                    drawMutesOnly(firstPad = 0, rows = 2)
                 } else if (middleView != MiddleView.METERS) {
                     for (i in 0 until 16) setPadLed(indexToPad(i), 0, 0)
                 }

@@ -450,6 +450,53 @@ class LoomControlEngineTest {
     }
 
     @Test
+    fun patternSelectKeepsTheMutedColumnsRedAboveThePatterns() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        var now = 1100L
+        var rev = 2
+        fun press(note: Int) {
+            now += 50
+            engine.onApcControlMessage(byteArrayOf(0x90.toByte(), note.toByte(), 127), now)
+            engine.onApcControlMessage(byteArrayOf(0x80.toByte(), note.toByte(), 0), now + 10)
+        }
+        fun noteMutes(mask: Int) {
+            now += 600
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_MUTE_STATE, rev++, mask, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), now)
+        }
+        fun pad(row: Int, trk: Int) = transport.apcPads[LoomControlEngine.indexToPad((row - 1) * 8 + trk - 1)]
+        val red = 2 to LcpConstants.PAD_RED
+        val off = 0 to 0
+
+        // Pattern select, first with the scene pads on (as at the start): T4 muted is red on Row 3 only
+        noteMutes(1 shl 3)
+        press(86)
+        val pattern4 = pad(4, 4)
+        val scene4 = pad(1, 4)
+        val scene12 = pad(2, 4)
+        assertEquals(red, pad(3, 4))
+        assertEquals(off, pad(3, 5))
+        assertTrue(red != pattern4 && red != scene4 && red != scene12)
+
+        // No pad mode: all three rows above the patterns, the patterns as they were
+        press(82)
+        assertEquals(listOf(red, red, red, pattern4), (1..4).map { pad(it, 4) })
+        assertEquals(listOf(off, off, off), (1..3).map { pad(it, 5) })
+
+        // Mutes that change meanwhile
+        noteMutes(1 shl 4)
+        assertEquals(listOf(off, off, off), (1..3).map { pad(it, 4) })
+        assertEquals(listOf(red, red, red), (1..3).map { pad(it, 5) })
+        noteMutes(1 shl 3)
+
+        // Drum pads: Row 3 again, the drums' own colors above
+        press(83)
+        assertEquals(red, pad(3, 4))
+        assertTrue(red != pad(1, 4) && red != pad(2, 4))
+    }
+
+    @Test
     fun holdMuteTogglesStandardNoteMuteImmediatelyAndClearsStuckMixMute() {
         val transport = FakeTransport()
         val engine = LoomControlEngine(transport)
@@ -765,10 +812,11 @@ class LoomControlEngineTest {
         }
         engine.onApcControlMessage(byteArrayOf(0x80.toByte(), 84, 0), 1840L)
 
-        // Opening Pattern Select in Home view cleanly clears ALL 3 upper rows (0..23)
+        // Opening Pattern Select in Home view clears ALL 3 upper rows (0..23) but for the muted T1's red
         engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 86, 127), 1900L)
         for (i in 0 until 24) {
-            assertEquals(0 to 0, transport.apcPads[LoomControlEngine.indexToPad(i)])
+            val expected = if (i % 8 == 0) 2 to LcpConstants.PAD_RED else 0 to 0
+            assertEquals(expected, transport.apcPads[LoomControlEngine.indexToPad(i)])
         }
     }
 

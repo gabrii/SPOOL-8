@@ -1565,7 +1565,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "sm_home4",
             title = "Home 4-Row Meters",
-            detail = "Toggle Scenes/Drums off (Clip Stop) to expand live raw level meters and red mute columns across all 4 rows.",
+            detail = "Toggle Scenes/Drums off (Clip Stop) to expand live raw level meters and red mute columns across all 4 rows. Pattern select keeps the red columns above the patterns.",
             durationMs = 4_000L,
         ),
     )
