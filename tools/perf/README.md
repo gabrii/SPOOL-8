@@ -24,3 +24,51 @@ python3 tools/perf/verify_hw.py compare /tmp/hw_base.json --repo ../fm1-opt --pk
 ```
 
 Omitting `--repo` (or setting `LOOM_REPO=/path/to/checkout`) targets the checkout containing `tools/perf/` (`loom-control`).
+
+## Is a change the same to a user? (`compare_trees.sh`)
+
+```sh
+tools/perf/compare_trees.sh ../fm1-main ../fm1-opt /tmp/cmp            # everything, about 5 minutes
+tools/perf/compare_trees.sh ../fm1-main ../fm1-opt /tmp/cmp --quick    # screens and speech only, about a minute
+```
+
+Copies both checkouts into the output folder and builds only the copies. Compares every scenario's screens, both
+layout sweeps, the screen reader's lines and words, and the names of the standard suite's results. For the second tree
+it also builds both releases (their sizes), and runs `tests/run_tests.sh` and `tests/card/run.sh`. When a card test
+fails, all of them are run on both trees and compared. What `.noinit` keeps across a reset or an update (the crash record)
+must be at the same addresses. It ends with a short summary and exits 0 only if all is the same and all passes. A test that says `skip` is listed as not run (no zig: no
+browser build). Without mtools on macOS it makes its own stand-ins. Set `PYTHON` (Pillow) and `AC79_SDK` as for a
+build. A `status.png` shows a measured load: when it differs, the script runs that scenario again alone.
+
+## Where the image goes (`flash_map.py`)
+
+```sh
+python3 tools/perf/flash_map.py app/build/loom.elf
+python3 tools/perf/flash_map.py app/build/loom.elf --dis ~/.pi32v2-llvm/current/bin/llvm-objdump
+```
+
+The sections, the bytes of code and of constants, the largest of each with how small xz makes it on its own (a guess at
+what packing could save), and with `--dis` the instruction kinds that take the most bytes and the 6-byte loads of
+addresses and constants. Symbols that share their bytes are each counted in full; it says how many do.
+
+## Does the radio work? (`bt_scan.sh`, needs the FM-1)
+
+```sh
+tools/perf/bt_scan.sh /tmp/bt mine=CAND_RELEASE.fwsc main=MAIN_RELEASE.fwsc
+```
+
+`verify_hw.py` runs `--dev` builds, which have no Bluetooth. This installs each release, puts MASTER at 0, lets the FM-1 look for
+MIDI devices, headphones and speakers, and prints what it found with its log. It connects to nothing. About a minute each.
+Give MASTER back with `verify_hw.py unmute`. Sound over Bluetooth is not covered: that needs headphones.
+
+## The time to draw (`ui_time.py`, needs the FM-1)
+
+```sh
+python3 tools/perf/verify_hw.py backup-user
+python3 tools/perf/ui_time.py main BASE_DEV.fwsc --repo ../fm1-main
+python3 tools/perf/ui_time.py mine CAND_DEV.fwsc --repo ../fm1-opt
+```
+
+Flashes a build and times `ui_frame()` over the same tour of pages, lists, knob turns and playback. MASTER stays at 0.
+The builds need five lines in `app/app.c` (see `ui_time.py --help`): `./build.sh --dev` only, never a release, never
+committed.

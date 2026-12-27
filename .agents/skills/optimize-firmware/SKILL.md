@@ -15,6 +15,12 @@ This skill defines the end-to-end loop for shrinking Flash/SRAM or improving CPU
 > - **Main / stronger model** *(Antigravity main model; Claude Code **Opus**)* plans, diagnoses, authors complex C/IR optimizations, reviews & signs off on all diffs/waivers/metrics, and owns all PR authoring/opening.
 > - **Cheaper subagents** *(Antigravity: `flash`; Claude Code: **Haiku** for builds, `verify_opt.py`, `verify_hw.py`, `release-qa`, and unattended backup/restore; **Sonnet** for routine code edits)* execute mechanical verification and build runs in fresh single-use workers.
 > - **Never ask the user to press physical `SEL` on the FM-1** — always use `verify_hw.py`'s cached `build/hw_qa/loom-restorer.fwsc` (`FM1B_AUTO_RESTORE=1`) so factory pack loads and user backup restores run unattended while tested stock, candidate, and release firmwares stay 100% unmodified. Never pass `--no-auto-restorer` unless explicitly requested.
+> - **Never let a test be heard** (campaigns run overnight): `verify_hw.py` keeps MASTER at 0 from the moment it connects, after every flash too, and leaves it there; anything else that drives the FM-1 starts with `master 0`. `restore-user` (or `verify_hw.py unmute`) gives the knob back at the end; `verify_hw.py silence` after a test stopped half way.
+
+## Start Here
+
+- **What to try next:** "Next time: pick one" in `docs/superpowers/2026-12-26-flash-size-handoff.md`. The same file has where the flash goes, everything tried with its numbers, and the traps. Read it before a campaign and update it at the end: what was tried, what it gave, what failed.
+- **Tools:** `tools/perf/README.md`; `size_lab/` (compiler settings, inlining, texts, fonts) and `cpu_lab/` (where the sound's time goes) have their own.
 
 ## Environment Defaults
 
@@ -136,6 +142,34 @@ Reject or refine any commit that increases real-silicon CPU load or drops stack 
 - Rebase onto latest `upstream/main` if it moved, and re-run `verify_opt.py compare` against a fresh baseline.
 - Generate the exact Standard & SD Card Flash/SRAM/`.cache_ram` savings table (bytes and `%` — plus `%` of remaining free memory when discussing gains with the user) using `tools/pr_size_delta.py`.
 - Open as Draft via the `contribute-upstream` skill (authored personally by the main/stronger model; zero bare `#N` commit references).
+
+## Rules Learned the Hard Way (campaign of December 2026)
+
+**Keep the Mac and the FM-1 alive**
+- **Every trial compile needs a memory cap and a time limit** (4 GB, 120 s). Some LLVM settings never end: two `clang` processes grew to 127 GB each and froze the Mac. Use `run()` in `tools/perf/size_lab/vary.py`, which watches the process's real footprint (`RLIMIT_AS` and RSS do not work on macOS), at most 7 jobs at once. Log each setting before compiling it, outside `/tmp`; one that was stopped counts as failed, no retry. `vectorize-slp=false` hung twice.
+- **Never instrument start-up code.** A profiling build that did hung the FM-1 at power-on, and only a person beside it can bring it back (hold PLAY at power-on, MIDI mode). When unattended, measure what matters first and run what could hang last.
+- **Work that must survive a restart goes in a branch or a checkout**, not in `/tmp`.
+
+**Measure the right thing**
+- **Size and CPU are one gate.** Changes that only aimed at size, four compiler settings among them, made dense songs up to 1 point slower, and this was seen only after they were in the pull request. Anything that touches the sound's code or its settings goes to the FM-1 (`cpu_lab/dense3.sh`, 3 minutes a build) before it is called a saving. Instruction counts and the simulator do not show it.
+- **Compare equal work.** The firmware lightens the sound under load, so a faster build may play more and read higher. Look at `guard`, `cap`, `lite` and the recording's level; `cpu_lab/patch_guards.py` turns the guards off in copies of both trees.
+- **Noise:** up to 1 point of CPU between builds with the same sound code, and some 30 B when any text changes. Judge by several songs, and do not chase less.
+- **`sox` must be in `PATH`** (`/opt/homebrew/bin`), or the load reads 7 points lower.
+- **What survives a reset must not move** (`.noinit`: the crash record, the boot guard). `compare_trees.sh` checks it.
+- **Build and run both Standard and SD Card.** Each has code that the other lacks.
+- **Make sure that a planted test change is really in the image**: the compiler drops code that it can prove never runs, and the size then says nothing.
+
+**Techniques that paid, to try first on new code**
+- **Look for the waiting, not the instructions.** Most of the first core's waiting is for code that is not in the flash's cache (32 KB for both cores); `cpu_lab/patch_stalls.py` shows where. Running from RAM what every voice does in every block gave most of the 3 points that songs got faster; code that never came up in a profile gave its RAM back.
+- **Spend one saving on another:** the SRAM freed by the size work paid for the speed.
+- **Search instead of guessing** which functions to keep apart (`size_lab/attr_search.py`): 1 to 2.5 KB after every larger change. Results do not add up, so search again at the end.
+- **Fewer passes over the same samples**, with the same operations in the same order, stay the same to the bit.
+- **Tables and packed data over code and pointers:** texts, fonts, presets, SFZ words. Hot scalars first in a large struct make their addresses shorter.
+
+**Work as a campaign**
+- **Write the scope and the stop rule down first** (what must stay the same, the target, what is out of bounds). Agents left alone drift out of scope.
+- **Each measured version is a branch of its own**, with its numbers in the handoff: the next agent, or another model, goes on from there. Switching between two models (Claude Opus and Gemini) by phases found things that one alone had not.
+- **An independent review for every version that is to stay.** It found what no test saw: a compiler setting had moved `.noinit`.
 
 ## Known Dead Ends & Compiler Pitfalls (Do Not Re-Try)
 

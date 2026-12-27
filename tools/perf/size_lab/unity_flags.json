@@ -1,0 +1,19 @@
+{
+ "machine-outliner-reruns": "2",
+ "outliner-benefit-threshold": "3",
+ "optsize-jump-table-density": "80",
+ "two-entry-phi-node-folding-threshold": "2",
+ "split-spill-mode": "size",
+ "aggressive-machine-cse": "true",
+ "rotation-max-header-size": "4",
+ "bonus-inst-threshold": "0",
+ "enable-load-pre": "false",
+ "disable-lsr": "true",
+ "scev-cheap-expansion-budget": "0",
+ "tail-merge-size": "1",
+ "disable-block-placement": "true",
+ "min-jump-table-entries": "8",
+ "jump-threading-threshold": "1",
+ "machine-sink-split-probability-threshold": "20",
+ "phi-node-folding-threshold": "0"
+}

@@ -28,6 +28,15 @@ Subcommands:
       --reflash PKG is passed; clears flash crash history unless
       --no-clear-crashes is passed.
 
+  silence | unmute [--repo DIR]
+      Every subcommand sets MASTER to 0 as it connects (and again after each
+      flash or restart) and leaves it there, so nothing a test plays is heard:
+      not while it runs, nor its last notes' tails, nor if it stops half way.
+      The MASTER knob does nothing until `unmute` (stops, lets the tails end,
+      then gives it back), `restore-user` (does the same at a campaign's end)
+      or a restart. `silence` stops the song and sets MASTER to 0: after a
+      test that was stopped by hand.
+
   save OUT.json [--pkg PKG | --no-flash] [--out DIR] [--packs DIR]
                 [--tier {quick,standard,deep}]
                 [--only stress,songs,extra,sweep,ui,stacks] [--no-record]
@@ -122,11 +131,12 @@ def set_repo(path: Path) -> None:
     DEMOS = TOOLS / "demos"
     DEFAULT_PACKS = ROOT / "build" / "hw_qa" / "packs"
 PY = sys.executable
+UNMUTE_WAIT = 12.0                              # seconds: the longest echo and reverb tails
 REC_DEVICE = os.environ.get("FM1_AUDIO", "LOOM-8 FM-1")
 
 GLO_ALL = [
     "Mix", "FX I", "FX II", "Master EQ", "Master FX",
-    "Master Filter", "Master Out", "LFO", "Debug",
+    "Master filter", "Master out", "LFO", "Debug",
 ]
 EG_STD = [
     "knit", "rayon", "jacquard", "bellows", "cane", "voile", "sample",
@@ -328,10 +338,18 @@ def connect(tries: int = 45):
     for _ in range(tries):
         try:
             _dev = _fr.FM1()
+            silence()                       # (a restart gave MASTER back to its knob: before anything can play)
             return _dev
         except SystemExit:
             time.sleep(1.0)
     raise SystemExit("verify_hw: no FM-1 found on USB-MIDI")
+
+
+def silence():
+    """MASTER at 0, whatever its knob says: nothing a test plays is heard (USB audio, and so the recordings, are not
+    changed by MASTER). Nothing here gives it back but unmute: not the end of a run, whose last notes may still ring"""
+    for _ in range(2):                          # (twice: the FM-1 may drop one of several frames back to back)
+        _dev.run(["master", "0"])
 
 
 def disconnect():
@@ -360,8 +378,8 @@ def release_all():
     time.sleep(0.06)
     _dev.keys_send()
     time.sleep(0.06)
-    _dev.sysex(_fr.LC + [4, 4097 & 0x7F, 4097 >> 7])  # MASTER back to pot
-    time.sleep(0.15)
+    silence()
+    time.sleep(0.05)
 
 
 def where(retries: int = 5) -> str:
@@ -540,6 +558,17 @@ def restore_backup(path: Path, restorer: Path | None = None, reflash_pkg: str | 
         flash_pkg(reflash_pkg)
 
 
+def unmute():
+    """MASTER its knob's again: only with the song stopped, no key held and the last notes' tails over"""
+    stop()
+    if is_playing(where()):
+        raise SystemExit("verify_hw: the FM-1 still plays: MASTER left at 0")
+    release_all()
+    time.sleep(UNMUTE_WAIT)
+    run("master", "pot", "wait", 100)
+    print("==> MASTER is the knob's again", flush=True)
+
+
 # ----------------------------------------------------------- UI navigation ---
 
 def is_playing(s: str) -> bool:
@@ -563,19 +592,19 @@ def close_lists() -> str:
 def glo(page: str) -> str:
     s = where()
     for _ in range(4):
-        if s.split(",")[0] in GLO_ALL and " list." not in s and "?" not in s:
+        if s.split(",")[0].lower() in [x.lower() for x in GLO_ALL] and " list." not in s and "?" not in s:
             break
         run("tap", "HOME" if (" list." in s or "?" in s) else "GLO", "wait", 350)
         s = where()
     for _ in range(len(GLO_ALL) + 3):
-        if s.startswith(page + ","):
+        if s.lower().startswith(page.lower() + ","):
             return s
         m = re.search(r"page (\d+) of (\d+)", s)
         cur = int(m.group(1)) if m else 1
         want = GLO_ALL.index(page) + 1
         run("turn", "SELECT", 1 if cur < want else -1, "wait", 260)
         s = where()
-    if s.startswith(page + ","):
+    if s.lower().startswith(page.lower() + ","):
         return s
     raise SystemExit(f"verify_hw: could not reach GLO page {page}: {s!r}")
 
@@ -804,7 +833,9 @@ def record_start(wav_path: Path):
     wav_path.parent.mkdir(parents=True, exist_ok=True)
     driver = "coreaudio" if sys.platform == "darwin" else "alsa"
     p = subprocess.Popen(
-        ["sox", "-q", "-t", driver, REC_DEVICE, "-b", "16", str(wav_path)],
+        # (sox's own buffer holds 5 ms of the 10 channels: under a build's load it loses samples and stops; this one 150 ms,
+        # and four of them in its CoreAudio driver)
+        ["sox", "-q", "--buffer", "262144", "-t", driver, REC_DEVICE, "-b", "16", str(wav_path)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
     )
@@ -815,7 +846,10 @@ def record_start(wav_path: Path):
 def record_stop_and_analyze(rec) -> dict:
     import numpy as np
     p, wav_path = rec
-    p.send_signal(signal.SIGINT)
+    if p.poll() is not None:
+        print(f"    the recorder had stopped by itself ({p.returncode}): {p.stderr.read().decode(errors='replace')[-300:]}", flush=True)
+    else:
+        p.send_signal(signal.SIGINT)
     try:
         p.wait(timeout=10)
     except subprocess.TimeoutExpired:
@@ -865,8 +899,11 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
     p_prev = p_last = p0
     worst = None
     max_load = max_voices = 0
-    guard_0 = drops_0 = steals_0 = None
-    guard_last = drops_last = steals_last = 0
+    # counted from the snap before PLAY: the overload guard may trip in a song's first bar, before the loop's first snap
+    counts = ("guard", "lite", "drops", "steals")
+    c_0 = {k: (p0 or {}).get(k, 0) for k in counts}
+    c_last = dict(c_0)
+    min_cap = 99
     if has_prof:
         try:
             glo("Debug")
@@ -884,9 +921,9 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
                 if p_prev:
                     dd = _pr.diff(p_prev, pn)
                     if dd:
-                        if guard_0 is None:
-                            guard_0, drops_0, steals_0 = dd["guard"], dd["drops"], dd.get("steals", 0)
-                        guard_last, drops_last, steals_last = dd["guard"], dd["drops"], dd.get("steals", 0)
+                        c_last = {k: dd.get(k, 0) for k in counts}
+                        if playing:
+                            min_cap = min(min_cap, dd.get("cap", 99))
                         max_load = max(max_load, dd["load"])
                         max_voices = max(max_voices, dd["voices"])
                         if playing and (worst is None or dd["worst"]["all"] > worst["all"]):
@@ -915,16 +952,16 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
                 for k, v in whole[h].items():
                     eng[k] = round(eng.get(k, 0.0) + v, 2)
             res["engines"] = eng
-            res["guard"] = guard_last - (guard_0 or 0)
-            res["drops"] = drops_last - (drops_0 or 0)
-            res["steals"] = steals_last - (steals_0 or 0)
+            res.update({k: c_last[k] - c_0[k] for k in counts})   # (guard: held notes cut to 8 voices; lite: lighter sound)
+            res["min_cap"] = min_cap if min_cap < 99 else None    # (fewer voices allowed than the 16: the guard)
             res["max_load_pct"] = max_load
             res["max_voices"] = max_voices
             st, w = res["stages"], res["worst"]
             print(
                 f"    all={st['all']:.1f}% (seq={st['seq']:.1f} s0={st['synth0']:.1f} s1={st['synth1']:.1f} "
                 f"drm={st['drum']:.1f} mst={st['master']:.1f} note={st['note']:.1f} prep={st['prep']:.1f}) | "
-                f"worst={w['all']:.0f}% | guard=+{res['guard']} drops=+{res['drops']} steals=+{res['steals']}",
+                f"worst={w['all']:.0f}% | guard=+{res['guard']} (cap {res['min_cap']}) lite=+{res['lite']} drops=+{res['drops']} "
+                f"steals=+{res['steals']}",
                 flush=True,
             )
     if audio:
@@ -1059,7 +1096,7 @@ def ui_and_mirror_checks(out_dir: Path, do_mirror: bool = True, preset_steps: in
             h = mirror_grab(out_dir / "lcd_filter_curve.png")
             if h:
                 shots["filter_curve"] = h
-    for gp in ("Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master Filter", "Master Out", "LFO"):
+    for gp in ("Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO"):
         screens[f"glo_{gp}"] = glo(gp)
 
     # All 14 engines + preset stepping (tests PRESET_TPL unpacking)
@@ -1293,9 +1330,24 @@ def cmd_restore_user(args) -> int:
         restore_backup(path, restorer=restorer, reflash_pkg=args.reflash)
         if not args.no_clear_crashes:
             clear_crashes()
+        unmute()                                # (the campaign's end)
     finally:
         disconnect()
     print(f"==> Restored user memory from {path}", flush=True)
+    return 0
+
+
+def cmd_silence(args) -> int:
+    connect()                                   # (MASTER to 0 first of all)
+    try:
+        if args.cmd == "unmute":
+            unmute()
+        else:
+            stop()
+            release_all()
+            print("==> stopped, MASTER at 0 (unmute or a restart gives the knob back)", flush=True)
+    finally:
+        disconnect()
     return 0
 
 
@@ -1676,6 +1728,10 @@ def main() -> int:
     p_ru.add_argument("--reflash", default=None, help="Optional .fwsc package to flash after restoring user memory")
     p_ru.add_argument("--no-clear-crashes", action="store_true", help="Do not clear saved crash history after restore")
 
+    for name, text in (("silence", "Stop the song and keep MASTER at 0"), ("unmute", "Give MASTER back to its knob, once nothing sounds")):
+        p_sil = sub.add_parser(name, help=text)
+        p_sil.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+
     p_save = sub.add_parser("save", help="Profile a DEV firmware on the real FM-1 and save a JSON snapshot")
     p_save.add_argument("out_json", type=Path)
     p_save.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
@@ -1748,6 +1804,8 @@ def main() -> int:
         return cmd_backup_user(args)
     if args.cmd == "restore-user":
         return cmd_restore_user(args)
+    if args.cmd in ("silence", "unmute"):
+        return cmd_silence(args)
     if args.cmd == "save":
         if not args.pkg and not args.no_flash:
             ap.error("save requires --pkg PKG or --no-flash")
