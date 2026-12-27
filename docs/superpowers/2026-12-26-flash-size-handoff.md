@@ -88,7 +88,7 @@ upstream `main` (`8abaf54`); **checkpoints 9 and 10 and `feat/pack-names` are on
 | `fonts-packed`, `fonts-packed-2-region` | the fonts alone on `main`, without the packed texts | 577,496 B, 575,292 B | 666,100 B, 663,904 B |
 | **`pack-names-10-faster-sound`** | **Start here.** The busiest code of the sound in RAM, its outputs in fewer passes | 536,392 B | 619,540 B |
 | `feat/pack-names` | what the upstream pull request shows; the same as checkpoint 10 | | |
-| `feat/merge-pack-names` | `loom-control` with all of it merged: `controller.c` reads packed names; `size_fns.py` is the pull request's plus `controller.c`, so the sound code that the fork built small for room is fast again. Free flash on Standard: 24 B before, 40.5 KB after | 557,364 B | 641,108 B |
+| `loom-control` | the fork, with all of it merged (pull request 56, from `feat/merge-pack-names`): `controller.c` reads packed names; `size_fns.py` is the pull request's plus `controller.c`, so the sound code that the fork built small for room is fast again. Free flash on Standard: 24 B before, 41.3 KB after | 556,640 B | 640,260 B |
 | `chore/silent-hardware-tests` | this document, the tools below, silent FM-1 tests (from `loom-control`) | | |
 
 ## Pull requests and issues
@@ -96,10 +96,10 @@ upstream `main` (`8abaf54`); **checkpoints 9 and 10 and `feat/pack-names` are on
 | | What | State on 2026-12-27 |
 | --- | --- | --- |
 | https://github.com/charlesvestal/fm1-loom/issues/160 | the issue it all follows; Charles's wishes on wording and casing | open |
-| https://github.com/charlesvestal/fm1-loom/pull/163 | the packing, the fonts and the smaller code | draft; Charles was told to ignore it until it is marked ready |
+| https://github.com/charlesvestal/fm1-loom/pull/163 | the packing, the fonts, the smaller code and the faster sound | draft; Charles was told to ignore it until gabrii marks it ready |
 | https://github.com/charlesvestal/fm1-loom/pull/161 | one wording on every screen, written out where it fits | open, in review, he takes the words one by one. Conflicts with 163 in 8 files, about 25 places; whichever comes second gets rebased |
 | https://github.com/charlesvestal/fm1-loom/pull/162 | four screen texts longer than their buffers | open; no conflict |
-| https://github.com/gabrii/fm1-loom-control/pull/56 | all of it merged into the fork, tested on the computer; to merge once an FM-1 has run the final version | draft |
+| https://github.com/gabrii/fm1-loom-control/pull/56 | all of it merged into the fork's `loom-control` | merged on 2026-12-27 |
 | https://github.com/gabrii/fm1-loom-control/pull/55 | this document, the tools, silent tests | open |
 | https://github.com/gabrii/fm1-loom-control/issues/6 | ThinLTO: measured, with a plan to ship it | open, not started |
 | https://github.com/charlesvestal/fm1-loom/pull/82 | the size campaign before this one: how 20 KB came out of the code | merged |
@@ -337,7 +337,7 @@ or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run 
   `base/tools/fm1_install.py build/hw_qa/loom-restorer.fwsc --yes`; it needs no other tool (done on 2026-12-27). Its
   **Download mode** (or REC at power-on) is the chip's own (`WL80UBOOT1.00`), which `fm1_install.py` can't reach.
 - **Trials of compiler options need limits on memory and time**: two `clang` processes once grew to 127 GB each. Use `run()`
-  in `size_lab/vary.py` (4 GB, 120 s; not committed here yet), at most 7 at a time.
+  in `size_lab/vary.py` (4 GB, 120 s; not committed yet, in the worktree `/Users/gab/side/fm1-size-tools`), at most 7 at a time.
 - **What `.noinit` keeps must not move.** The crash record, the boot guard and others are read after a reset, and after an
   update by the next version, at the same address. A setting of the compiler moved them unseen by every test; a review
   found it. `compare_trees.sh` compares the places now.
@@ -365,8 +365,8 @@ or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run 
 - **Never run `git checkout` inside a `cp -Rc` copy of a git worktree without removing `.git` first!** A worktree's `.git`
   is a file pointing back to the main repo's worktree metadata, so `git checkout` in the copy detaches `HEAD` of the real
   worktree. Always `rm -f /tmp/copy/.git` right after `cp -Rc`.
-- **The FM-1 has test builds and test projects on it, with MASTER at 0.**
-  gabrii's projects as of the start are untouched in `build/hw_qa/user_backup_pack_names.loom8` of the main checkout; do
-  not overwrite it.
+- **The FM-1 is gabrii's again** (2026-12-27): the fork's firmware `0.44-lc2` (Standard), the projects from before all this,
+  read back and the same to the byte, MASTER on its knob. Before another run, make a new backup: they play on it now. The
+  one of the start stays in `build/hw_qa/user_backup_pack_names.loom8` of the main checkout; do not overwrite it.
 - The audio's code (`-O2`, `.ram_text`) is the only place where smaller may mean slower. Every change there needs the
   FM-1; one in the UI hardly does.
