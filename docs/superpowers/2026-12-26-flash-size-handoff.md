@@ -295,7 +295,7 @@ checkpoint 8's release and test projects on it. gabrii's projects as of the star
 - A release build rewrites `app/web/install/*.json`: never commit it.
 - **Free SRAM is 6,064 B on Standard, 5,360 on SD Card**, and 1,672 / 1,668 B of cache RAM: a table made at boot costs it.
 - **Signed `int16_t` `S_*` / `NM_*` offsets:** any C function returning a `S_*` offset as `int` with `-1` as "none" will
-  silently fail `>= 0` once an offset reaches `32768` (or `BPE_UP`). Always return `uint16_t` with `BPE_NULL` (`0`).
+  silently fail `>= 0` once an offset reaches `32768` (or `BPE_UP`). Always return `uint16_t` with `BPE_NULL` (`0xFFFEu`).
 - **A compiler option may be given once**: not in both lists of `build.sh`. A new toolchain may lack one: `Unknown command line
   argument` stops the build; take it out.
 - **The FM-1's CPU load moves by up to a point between versions whose sound code is the same to the byte**: the flash's cache
