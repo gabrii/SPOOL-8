@@ -1219,15 +1219,9 @@ class LoomControlEngine(
             69 -> {
                 disarmConfirm(silent = false)
                 if (isOnArpPage()) {
-                    if (uiTrack > 8) pendingDirectTrackSelect0 = instTrack - 1
-                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_LFO)
-                    footer = "LFO"
+                    navOnTrack(LcpConstants.UI_NAV_LFO, "LFO", "LFO")
                 } else {
-                    if (uiTrack == LcpConstants.AUX_WEAVE + 1 || uiTrack == LcpConstants.AUX_MOD + 1) {
-                        pendingDirectTrackSelect0 = instTrack - 1
-                    }
-                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_ARP)
-                    footer = "Arp"
+                    navOnTrack(LcpConstants.UI_NAV_ARP, "Arp", "arp")
                 }
                 uiDirty = true
             }
@@ -1235,14 +1229,7 @@ class LoomControlEngine(
             // Bottom row SEND (70, under T7): [FX] Sends
             70 -> {
                 disarmConfirm(silent = false)
-                if (uiTrack == LcpConstants.AUX_MOD + 1 ||
-                    uiTrack == LcpConstants.AUX_FX1 + 1 ||
-                    uiTrack == LcpConstants.AUX_FX2 + 1
-                ) {
-                    pendingDirectTrackSelect0 = instTrack - 1
-                }
-                sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_FX_SENDS)
-                footer = "FX > Sends"
+                navOnTrack(LcpConstants.UI_NAV_FX_SENDS, "FX > Sends", "sends")
                 uiDirty = true
             }
 
@@ -1253,9 +1240,7 @@ class LoomControlEngine(
                     exitTrackSeq(MiddleView.METERS)
                 }
                 if (isOnEditPage()) {
-                    if (uiTrack > 8) pendingDirectTrackSelect0 = instTrack - 1
-                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_ENV)
-                    footer = "Env"
+                    navOnTrack(LcpConstants.UI_NAV_ENV, "Env", "envelope")
                 } else {
                     sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_EDIT)
                     footer = "Edit"
@@ -2642,6 +2627,29 @@ class LoomControlEngine(
                     }
                 }
             }
+        }
+    }
+
+    /** The track a view button is for: the one just tapped, though the FM-1 has not said so yet, or the one it shows. */
+    private fun viewButtonTrack0(): Int =
+        if (pendingDirectTrackSelect0 >= 0) pendingDirectTrackSelect0 else uiTrack - 1
+
+    /** The FM-1 leaves a track without the page asked for, for the instrument played last. */
+    private fun hasPage(trk0: Int, op: Int): Boolean = when (op) {
+        LcpConstants.UI_NAV_ENV, LcpConstants.UI_NAV_LFO -> !isAuxPad8Track(trk0)
+        LcpConstants.UI_NAV_ARP -> trk0 != LcpConstants.AUX_WEAVE && trk0 != LcpConstants.AUX_MOD
+        LcpConstants.UI_NAV_FX_SENDS -> trk0 != LcpConstants.AUX_MOD
+        else -> true
+    }
+
+    /** A view button: to that page of the track, or nowhere (and the footer says why) when the track has none. */
+    private fun navOnTrack(op: Int, name: String, missing: String) {
+        val trk0 = viewButtonTrack0()
+        if (hasPage(trk0, op)) {
+            sendLcp(LcpConstants.CMD_UI_NAV, op)
+            footer = name
+        } else {
+            footer = "${trackLabel(trk0)} has no $missing"
         }
     }
 

@@ -1592,7 +1592,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "kn_shortcuts",
             title = "View Shortcuts (Solid / Blink)",
-            detail = "Under T5–T8: Volume → [GLO] Mix · Pan → Arp (solid) / 2nd tap LFO (blink) · Send → [FX] Sends · Device → Edit (solid) / 2nd tap Env (blink). Stop All lights solid in Sequencer.",
+            detail = "Under T5–T8: Volume → [GLO] Mix · Pan → Arp (solid) / 2nd tap LFO (blink) · Send → [FX] Sends · Device → Edit (solid) / 2nd tap Env (blink). COND, THROW, WEAVE and MOD stay put for a page they don't have. Stop All lights solid in Sequencer.",
             durationMs = 5_200L,
         ),
     )

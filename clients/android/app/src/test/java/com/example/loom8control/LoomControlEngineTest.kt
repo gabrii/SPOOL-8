@@ -861,6 +861,83 @@ class LoomControlEngineTest {
     }
 
     @Test
+    fun viewButtonsStayOnASpecialTrackWithoutThatPage() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        var now = 1050L
+        var rev = 1
+        fun shows(trk0: Int, page: Int, inst0: Int = 6) {
+            now += 20
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, rev++, trk0, inst0, 0, page), now)
+            transport.drainLcpCommands()
+        }
+        fun press(note: Int): List<Pair<Int, Int>> {
+            now += 20
+            engine.onApcControlMessage(byteArrayOf(0x90.toByte(), note.toByte(), 127), now)
+            return transport.drainLcpCommands().map { (it[5].toInt() and 0xFF) to (it[7].toInt() and 0xFF) }
+        }
+        fun nav(op: Int) = listOf(LcpConstants.CMD_UI_NAV to op)
+        fun footer() = engine.buildUiState().footerText
+        val none = emptyList<Pair<Int, Int>>()
+        val pan = 69
+        val send = 70
+        val device = 71
+
+        // A track's envelope stays the view on the next track; on COND it is the engine page, solid
+        shows(5, 10, inst0 = 5)
+        shows(6, 10)
+        assertEquals(LcpConstants.BTN_BLINK, transport.apcBtns[device])
+        shows(LcpConstants.AUX_BRAIN, 4)
+        assertEquals(LcpConstants.BTN_WHITE, transport.apcBtns[device])
+
+        // DEVICE's 2nd press: no envelope on any of them, so nothing is sent and the light stays
+        val editPage = mapOf(LcpConstants.AUX_BRAIN to 4, LcpConstants.AUX_PUNCH to 21, LcpConstants.AUX_WEAVE to 4)
+        for ((trk0, page) in editPage) {
+            shows(trk0, page)
+            assertEquals(none, press(device))
+            assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no envelope", footer())
+            assertEquals(LcpConstants.BTN_WHITE, transport.apcBtns[device])
+        }
+        // From another page it still opens the track's own
+        shows(LcpConstants.AUX_BRAIN, 28)
+        assertEquals(nav(LcpConstants.UI_NAV_EDIT), press(device))
+
+        // PAN: COND and THROW have the arp's Weave page, but no LFO; WEAVE and MOD have neither
+        for (trk0 in listOf(LcpConstants.AUX_BRAIN, LcpConstants.AUX_PUNCH)) {
+            shows(trk0, editPage.getValue(trk0))
+            assertEquals(nav(LcpConstants.UI_NAV_ARP), press(pan))
+            shows(trk0, 27)
+            assertEquals(none, press(pan))
+            assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no LFO", footer())
+        }
+        for ((trk0, page) in mapOf(LcpConstants.AUX_WEAVE to 4, LcpConstants.AUX_MOD to 37)) {
+            shows(trk0, page)
+            assertEquals(none, press(pan))
+            assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no arp", footer())
+        }
+
+        // SEND: only MOD has none; the FX strips go to the instrument, as on the FM-1
+        assertEquals(none, press(send))
+        assertEquals("MOD has no sends", footer())
+        for ((trk0, page) in editPage + mapOf(LcpConstants.AUX_FX1 to 19)) {
+            shows(trk0, page)
+            assertEquals(nav(LcpConstants.UI_NAV_FX_SENDS), press(send))
+        }
+
+        // The pad and the button in quick succession, before the FM-1 has answered: the button is for the track tapped
+        val pad7 = LoomControlEngine.indexToPad(38)
+        val pad8 = LoomControlEngine.indexToPad(39)
+        shows(LcpConstants.AUX_BRAIN, 4)
+        shows(6, 4)
+        assertEquals(listOf(LcpConstants.CMD_SELECT_TRACK to LcpConstants.AUX_BRAIN), press(pad8))
+        assertEquals(none, press(device))
+        shows(LcpConstants.AUX_BRAIN, 4)
+        assertEquals(listOf(LcpConstants.CMD_SELECT_TRACK to 6), press(pad7))
+        assertEquals(nav(LcpConstants.UI_NAV_ENV), press(device))
+    }
+
+    @Test
     fun trackSequencerStopAllEntryStepPadsLengthBarsAndPagination() {
         val transport = FakeTransport()
         val engine = LoomControlEngine(transport)
@@ -1497,8 +1574,7 @@ class LoomControlEngineTest {
         // 7. Scroll Algorithm DOWN from T1 -> COND, then scroll DOWN from COND -> T8 -> restores Pad 8 to T8!
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 9, LcpConstants.AUX_BRAIN, 0, 0, 4), 1450L)
         assertEquals(6 to limeApc, transport.apcPads[pad8])
-        // Pressing DEVICE (Edit -> Env) while on COND falls back to instTrack T1: MUST preserve lime Pad 8!
-        engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 71, 127), 1470L)
+        // The FM-1's own ENV button on COND falls back to T1: MUST preserve lime Pad 8!
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 10, 0, 0, 0, 10), 1480L)
         assertEquals(2 to limeApc, transport.apcPads[pad8])
         // Scrolling Algorithm to T8 (7) restores Pad 8 to T8 tan!
