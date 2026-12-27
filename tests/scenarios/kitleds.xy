@@ -1,0 +1,41 @@
+# A kit's black keys on EDIT and Steps: playing, each is lit as it sounds and glows between, the one shown too;
+# stopped, the one shown is lit. The white keys keep its steps and the playhead
+projnew
+wait 300
+track 1
+pat 1 1 16
+hits 1 1 1 x.......x.......
+hits 1 1 2 ....x.......x...
+tap EDIT
+wait 100
+# stopped: kick (key 1) shown and lit, the snare (key 3) glows; the kick's steps on the white keys
+expect ledkey 1 2
+expect ledkey 3 1
+expect ledkey 0 1
+expect ledkey 7 0
+# playing, between the hits: the kick shown glows as the others
+tap PLAY
+wait 200
+expect ledkey 1 1
+expect ledkey 3 1
+expect ledkey 0 1
+# step 5's snare
+wait 270
+expect ledkey 1 1
+expect ledkey 3 2
+# step 9's kick, the one shown: lit too
+wait 500
+expect ledkey 1 2
+expect ledkey 3 1
+# Steps: the same
+wait 170
+tap SEQ
+wait 60
+expect page Steps
+expect ledkey 1 1
+expect ledkey 3 1
+# stopped again: the kick lit
+tap PLAY
+wait 200
+expect ledkey 1 2
+expect ledkey 3 1

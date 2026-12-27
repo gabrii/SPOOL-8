@@ -133,6 +133,8 @@ data class LoomDashboardState(
     val headerTrackBgRgb: Rgb8 = LcpConstants.FM_THEMES[2].ink[0],
     val headerSectionText: String = "ENV",
     val headerPageText: String = "Amp Env",
+    /** The kit sound the page edits ("CGA"), in its pad's color; null off a kit and on a whole kit's pages. */
+    val headerDrum: HeaderPillUi? = null,
     val headerSoundText: String = "kit",
     val headerEngineText: String = "kit",
     val modePill: HeaderPillUi = HeaderPillUi("SCNS 1", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].dim),

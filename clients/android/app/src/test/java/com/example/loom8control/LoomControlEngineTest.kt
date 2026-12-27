@@ -2,10 +2,12 @@ package com.example.loom8control
 
 import com.example.loom8control.engine.LinkStatus
 import com.example.loom8control.engine.LoomConfig
+import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.LoomControlEngine
 import com.example.loom8control.engine.TrackStatusKind
 import com.example.loom8control.protocol.LcpConstants
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -858,6 +860,49 @@ class LoomControlEngineTest {
         assertEquals(LcpConstants.BTN_BLINK, transport.apcBtns[71])
         engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 71, 127), 1330L)
         assertEquals(LcpConstants.UI_NAV_EDIT, transport.drainLcpCommands()[0][7].toInt() and 0xFF)
+    }
+
+    @Test
+    fun theHeaderNamesTheKitSoundEditedAndTheTrackListWritesNamesSmall() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        var rev = 1
+        fun info(trk0: Int, eng: Int, name: String) = engine.onFm1MidiMessage(
+            lcpFrame(
+                LcpConstants.MSG_TRACK_INFO, rev++, trk0, trk0, 0, eng, 0, 127, 0, 0, 0, 0, 0, name.length,
+                *name.map { it.code }.toIntArray(),
+            ),
+            1040L,
+        )
+        fun shows(trk0: Int, inst0: Int, sound0: Int, page: Int): HeaderPillUi? {
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, rev++, trk0, inst0, sound0, page), 1050L)
+            return engine.buildUiState().headerDrum
+        }
+        info(0, LcpConstants.EG_KIT, "Loom")
+        info(1, 0, "finger bass")
+
+        // The track list in small letters; the header keeps the FM-1's own
+        assertEquals("loom", engine.buildUiState().tracks[0].name)
+        assertEquals("finger bass", engine.buildUiState().tracks[1].name)
+        assertEquals("T2", LoomControlEngine(FakeTransport()).buildUiState().tracks[1].name) // (nothing heard yet)
+        shows(0, 0, 0, 4)
+        assertEquals("Loom", engine.buildUiState().headerSoundText)
+
+        // Each sound's own tag, no two the same, in its pad's color
+        val tags = (0..10).map { shows(0, 0, it, 5)!! }
+        assertEquals("CGA", tags[7].text)
+        assertEquals(11, tags.map { it.text }.toSet().size)
+        assertEquals(LcpConstants.DRUM_RGB.toList(), tags.map { it.bgRgb })
+        assertEquals(LcpConstants.Rgb8(0, 0, 0), tags[2].fgRgb)       // on yellow
+        assertEquals(LcpConstants.Rgb8(255, 255, 255), tags[6].fgRgb) // on blue
+
+        // The kit's envelope and its steps too; not the whole kit's pages, Mix, a synth or COND
+        assertEquals("SNR", shows(0, 0, 1, 10)?.text)
+        assertEquals("SNR", shows(0, 0, 1, 2)?.text)
+        for (page in listOf(0, 13, 16, 28)) assertNull(shows(0, 0, 1, page))
+        assertNull(shows(1, 1, 1, 4))
+        assertNull(shows(LcpConstants.AUX_BRAIN, 0, 1, 4))
     }
 
     @Test

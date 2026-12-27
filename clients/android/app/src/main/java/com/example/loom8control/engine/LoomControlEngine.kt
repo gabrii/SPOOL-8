@@ -1986,6 +1986,17 @@ class LoomControlEngine(
             else -> LcpConstants.pageNameFor(r2Page, uiTrack, tr.eng)
         }
 
+        // (by its slot, not its model: two sounds can have the same one)
+        val hdrDrum = if (!isAuxUi && tr.eng == LcpConstants.EG_KIT && hd == null &&
+            middleView != MiddleView.DRUM_SEQ && middleView != MiddleView.PATTERNS && LcpConstants.isDrumSoundPage(r2Page)
+        ) {
+            val d = (dsound - 1).coerceIn(0, LcpConstants.DRUM_TAGS.lastIndex)
+            val rgb = LcpConstants.DRUM_RGB[d]
+            HeaderPillUi(LcpConstants.DRUM_TAGS[d], rgb, if (rgb.isLight()) LcpConstants.Rgb8(0, 0, 0) else LcpConstants.Rgb8(255, 255, 255))
+        } else {
+            null
+        }
+
         val modePill = when {
             slots.source != null -> HeaderPillUi("COPY", th.text, th.bg)
             middleView == MiddleView.TRACK_SEQ -> HeaderPillUi("SEQ", th.panel2, th.text)
@@ -2060,7 +2071,8 @@ class LoomControlEngine(
                 trackNumber = t,
                 isSelected = isSel,
                 patternText = patStr,
-                name = tt.name.take(12),
+                // (small letters, as most presets have; "T2" until the FM-1 has said its name)
+                name = tt.name.take(12).let { if (it == "T$t") it else it.lowercase(Locale.ROOT) },
                 inkRgb = ink,
                 isEffectivelyMuted = effMuted,
                 meterNormalized = m,
@@ -2210,6 +2222,7 @@ class LoomControlEngine(
             headerTrackBgRgb = hdrTrkBg,
             headerSectionText = pgSection,
             headerPageText = pgTitle,
+            headerDrum = hdrDrum,
             headerSoundText = hdrSoundTxt,
             headerEngineText = hdrEngTxt,
             modePill = modePill,
