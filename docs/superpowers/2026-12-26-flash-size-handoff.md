@@ -1,30 +1,34 @@
 # More flash free: handoff (2026-12-27)
 
 For the next agent. The aim was LOOM-8's image 30 to 40 KB smaller than upstream `main`, with everything as it is now on
-the screen, in the screen reader and in the sound. **It is reached:** checkpoint 7, now in the pull request.
+the screen, in the screen reader and in the sound. **It is past 43 KB on Standard and 48 KB on SD Card:** checkpoint 8,
+now in the pull request.
 
-| Image (`--release`) | `main` (`8abaf54`) | Texts and fonts (checkpoint 5) | And smaller code (checkpoint 7) | Saved in all |
-| --- | ---: | ---: | ---: | ---: |
-| Standard | 582,100 B | 559,592 B | 546,716 B | **35,384 B** |
-| SD Card | 670,700 B | 648,236 B | 632,812 B | **37,888 B** |
+| Image (`--release`) | `main` (`8abaf54`) | Texts and fonts (ckpt 5) | Smaller code (ckpt 7) | Data and cold code (ckpt 8) | Saved in all |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard | 582,100 B | 559,592 B | 546,716 B | **538,272 B** | **43,828 B (-7.53%)** |
+| SD Card | 670,700 B | 648,236 B | 632,812 B | **622,032 B** | **48,668 B (-7.26%)** |
 
-Free SRAM: 5,392 B (+1,416) and 4,648 B (+1,384). On an FM-1 it takes 0.4 points of CPU more than `main` on average in eight
-songs, 0.9 at most; 0.3 of it came with the texts and fonts. The worst block of the densest song: 2.2 more, over five runs.
-No dropout, no crash, the screens the same to the pixel.
+Free SRAM: **6,064 B (+2,088)** and **5,360 B (+2,096)**; `.cache_ram` app free: **1,672 B (-432)** and **1,668 B (-432)**.
+On an FM-1 it takes **+0.26 points of CPU** more than `main` on average in eight songs (+0.69 at most on `stress`;
+`techno` is -0.10 faster), and **+0.26** on average in the 13-engine sweep (+0.84 at most; `tartan` -0.41) — faster than
+checkpoint 7. The worst single block passed outright (+1.4 at most; `stress` 110.9 % vs `main` 110.5 %). Main stack uses
+120 B less than `main`. No dropout, no crash, 6/6 live screens the same to the pixel, Bluetooth release build connects for
+MIDI and lists nearby audio devices (`heard 24`, `LG SH2(DB)`).
 **Not tried: sound to Bluetooth headphones, and pairing** (gabrii has to be there for it).
 
-What is left to win without a loss is small. Texts and fonts are nearly squeezed out, the compiler's settings have been
-searched through, and the rest is code: 476 KB of the image. More means rewriting the UI's code (idea 3), or a way to
-make the sound's code smaller that costs no CPU.
+What is left to win without a loss is mostly cold UI code (`draw_main` 14.2 KB, `draw_engine` 11.0, `input` 5.3,
+`page_knobs` 5.1, `knob_do` 4.1): texts, fonts, presets, kits, addresses, small constant tables, SFZ parsing, LLVM
+settings and `NOINLINE` (Standard, SD Card and `-O2` units) have all been worked through. The next big zero-loss lever
+is turning repetitive cold UI draw/input/knob code into compact tables or a small bytecode (idea 3).
 
 ## Read first
 
-1. **The design document**: `docs/superpowers/specs/2026-12-26-text-packing-design.md` on the branch
-   `pack-names-7-smaller-code`. How the packing works, how to use it, all that was tried with its numbers, how it was
-   checked, what to look at in a review. An illustrated version, for people:
-   https://claude.ai/artifact/NCnfrdbZcWy7ZCdkspeH1v (gabrii's, private).
-   And `docs/superpowers/specs/2026-12-27-smaller-code-design.md` there: the compiler's settings,
-   what is inlined, KNIT, and what failed.
+1. **The design documents**: `docs/superpowers/specs/2026-12-26-text-packing-design.md` and
+   `docs/superpowers/specs/2026-12-27-smaller-code-design.md` on the branch `pack-names-8-data-and-code`. How the text
+   packing, fonts, LLVM settings, `NOINLINE`, `alias_offsets()`, canonical Huffman presets/kits, compact tables, SFZ table
+   dispatch and audit fixes work, all that was tried with its numbers, how it was checked, and what to look at in a review.
+   An illustrated version of the text packing, for people: https://claude.ai/artifact/NCnfrdbZcWy7ZCdkspeH1v (gabrii's, private).
 2. **The skill `optimize-firmware`** (`.agents/skills/optimize-firmware/SKILL.md`): the measuring loop, and "Known Dead
    Ends & Compiler Pitfalls". Do not try those again.
 3. `.agents/rules/delegation-and-unattended-qa.md`: how to work with the FM-1 and with pull requests.
@@ -43,9 +47,10 @@ conflict.
 | `pack-names-4-dictionary` | longer pieces written in the texts' own codes, the second biggest face in the resource region | 560,364 B | 649,028 B |
 | `pack-names-5-fewer-symbols` | 13 symbols that no text uses left out of the small faces: the texts and fonts alone | 559,592 B | 648,236 B |
 | `pack-names-6-inlining` | 63 functions kept apart that the compiler would copy into their callers | 556,444 B | 644,788 B |
-| **`pack-names-7-smaller-code`** | **Start here.** Cold functions inlined into each other, KNIT's outer loop once, LLVM's own settings, the functions kept apart found again. The version in the pull request | **546,716 B** | **632,812 B** |
+| `pack-names-7-smaller-code` | Cold functions inlined into each other, KNIT's outer loop once, LLVM's own settings, `NOINLINE` found again | 546,716 B | 632,812 B |
+| **`pack-names-8-data-and-code`** | **Start here.** Struct layout + UI statics in `.cache_ram`, `alias_offsets()` IR pass, compact tables, canonical Huffman presets/kits, signed 16-bit `HRC`/BPE offsets + `SHARED_INLINES`, table-driven `sfz.c`, cold `drumline.c`/`pic_*`/`SPU_REG`/`bass303.c`, joint STD+CARD+`-O2` `NOINLINE` re-search, audit hardening. The version in the pull request | **538,272 B** | **622,032 B** |
 | `fonts-packed`, `fonts-packed-2-region` | the fonts alone on `main`, without the packed texts | 577,496 B, 575,292 B | 666,100 B, 663,904 B |
-| `feat/pack-names` | what the upstream pull request shows; the same as checkpoint 7 | | |
+| `feat/pack-names` | what the upstream pull request shows; the same as checkpoint 8 | | |
 | `chore/silent-hardware-tests` | this document, the tools below, silent FM-1 tests (from `loom-control`) | | |
 
 ## Pull requests and issues
@@ -106,9 +111,15 @@ Checkpoint 5, Standard (`tools/perf/flash_map.py`):
 | RAM code and data (37,128), packed with upkr | 24,864 |
 
 Checkpoint 7: the code run from flash is 476,146 B, the constants the same, RAM code and data (35,632) packed in 24,432. The
-code shrank most in the UI, the platform and Bluetooth. The largest functions: `draw_main` 16.4 KB, `draw_engine` 11.5,
-`ble_poll` 7.6, `input` 7.0, `ins_one` 6.9, `fm1_cstart` 6.2, `voice_chunk` 6.0, `engine_render` 4.9 (in RAM), `page_knobs` 4.9,
-`knob_do` 4.8.
+code shrank most in the UI, the platform and Bluetooth.
+
+Checkpoint 8 (`flash_map.py` on Standard): code run from flash is **470,536 B** (-5,610 B vs checkpoint 7), constants
+**40,504 B** (-2,523 B), RAM code and data (35,632 B) packed in **24,316 B**. The largest functions: `draw_main` 14.2 KB
+(was 16.4), `draw_engine` 11.0 (was 11.5), `ins_one` 6.9, `fm1_cstart` 6.4, `voice_chunk` 6.0, `input` 5.3 (was 7.0),
+`ble_poll` 5.1 (was 7.6), `page_knobs` 5.1, `engine_render` 5.1 (in RAM), `fm1_timer5_irq` 4.9, `cn_run` 4.7, `d909_render`
+4.3, `hw_rx_service` 4.3, `start` 4.2, `knob_do` 4.1 (was 4.8). 6-byte loads of addresses and constants: 8,028 (48,168 B:
+22,968 other constants, 17,382 RAM addresses, 7,818 flash addresses). `PRESET_BITS` (2,548 B) and `GKIT_BITS` (745 B) are
+incompressible under `xz` (2,552 and 749 B).
 
 What the code's bytes are spent on (checkpoint 5):
 
@@ -146,35 +157,42 @@ list of settings, the sound's too. Issue 6 of the fork has the plan, and the pro
 `b0277d1` in `~/side/fm1-opt-lto-rf/base`. It made the sound a little faster when it was measured on 0.42.1: a better reason for it
 now than the size.
 
-### 3. The UI's code: tables and shared parts in place of code (151 KB)
+### 3. The UI's code: tables and shared parts in place of code (best remaining zero-loss lever)
 
-The campaign before (pull request 82) took 8.3 KB out of it by hand: tables for menus and pages, shared drawing
-functions. What is left is large: `draw_main`, `draw_engine`, `input`, `knob_do`, `page_knobs`, `list_build`.
+The campaign before (pull request 82) took 8.3 KB out of it by hand, and checkpoint 8 took another ~4.5 KB out of UI/SFZ
+code (`ui` struct layout + `.cache_ram`, `HRC`/`FCAP`/`HFR` `S16`, `hash_tag2`/`sp_cat2`, `leds()` masks, signed 16-bit
+BPE offsets, `pic_*` constant args, and `-960 B` from table-driven `app/sfz.c`). What is left is still large: `draw_main`
+(14.2 KB), `draw_engine` (11.0 KB), `input` (5.3 KB), `page_knobs` (5.1 KB), `knob_do` (4.1 KB), `action_run` (3.4 KB),
+`list_build` (3.4 KB).
 
+- **A small byte code or descriptor tables for cold UI pages (`draw_main`, `draw_engine`, `page_knobs`, `knob_do`, `input`).**
+  Much of the UI is calls with constant arguments: 4 bytes a call, 2 to 6 for each argument. A list of "draw this at that"
+  in bytes, or knob/button dispatch tables, may take half. Try one page or switch block before rewriting the rest.
 - Find near-copies by machine: normalize the disassembly (registers, constants) and look for long equal runs in different
   functions. The outliner only shares runs that are exactly equal; a run that differs in one constant or register is
   yours to turn into a function with an argument.
-- **A small byte code for the cold UI.** Much of the UI is calls with constant arguments: 4 bytes a call, 2 to 6 for each
-  argument. A list of "draw this at that" in bytes, with one loop to run it, may take half. Try one page before believing it.
-- The functions called most (`sel_trk` 182 calls, `s_cat` 88, `ui_r` 85, `bpe_cat` 72, `ui_t` 71 ...): an argument
-  that is nearly always the same, or two calls that always come together, saves 2 to 8 bytes at each call.
+- Note on `NOINLINE` re-searches: after any larger UI refactor, re-running `attr_search.py` across Standard unity, SD Card
+  unity, and `o2/` cold units (jointly pruned so every entry helps both) reliably recovers another 1–2.5 KB.
 
-### 4. Addresses: 23 KB of the code is loading them
+### 4. Addresses: done (checkpoint 8, -4.35 KB Std / -4.54 KB SD Card)
 
-- Of the 2,362 loads of an SRAM address, 534 are within 2 KB of another one in the same function. Globals that are used
-  together in one struct need one address and small offsets: 2 to 4 bytes less each time. Which ones: count the pairs in
-  the disassembly.
-- LLVM's global merge pass does this for some (`global-merge-on-external`: 0.35 KB), but it reorders `.noinit` too, whose
-  records must stay in place (Traps). To use it, `.noinit` would have to be left out of it, by a change in `fm1-base`. Its
-  other options, its variants for constants and its merging of functions that differ in a constant give at most 0.2 KB more.
+- Hot scalars moved first in `ui`, `seq_t` and `cfb` (zero serialized structs touched), and main-loop UI statics folded into
+  `ui` in `.cache_ram`: **-3,100 B Std / -3,264 B Card** and **+672 B SRAM** (using 432 B of `.cache_ram`).
+- `alias_offsets()` IR pass in `tools/size_fns.py`: clustered link-time aliases for RAM globals at offsets `>= 8192` and
+  per-function rebasing for non-ISR/non-RAM functions touching only offsets `>= 16`, strictly excluding `.noinit*`, constants,
+  `llvm.metadata`, and offsets at/past conservative LLVM IR type size: **-1,252 B Std / -1,280 B Card**.
 
-### 5. Constants: 43 KB, of which 20 KB are small tables
+### 5. Constants and duplicate cold helpers: mostly done (checkpoint 8, -2.3 KB Std / -2.4 KB SD Card)
 
-- `d9_tanh_tab` (1,028 B, and there is a tanh in code), `ds_sine_q` (514 B), `BR_TAPS` (1,200 B): computed at boot, or put in
-  `.data`, which is packed. Costs their size in RAM, and must give the same bits.
-- Presets and kits (5,200 B) shrink to about 3,900 B under xz: a denser format of their own, read only when one is loaded.
-- 1,190 B of functions that are there twice: `fm_tanhf.o2` and `dl_tanh` (252 B) are the same bytes, `fm_expf.o2` and `ch_exp`
-  (84 B), `eu_hit` (58 B). Only part of it, and the calls' distance matters for the audio.
+- Factory presets and kits: canonical Huffman `(gap, value)` deltas (`huf_get()`), `PRESETS[]` and `GKIT_AT` removed:
+  **-1,436 B Std / -1,452 B Card** (`PRESET_BITS` 2,548 B is within 15 B of Shannon entropy).
+- Constant tables (0 ULP verified): `d9_tanh_tab` trimmed 112 trailing `65535`s, `ORGAN_SET` `uint8_t / 20.0f`, symmetric
+  `[8]` `GROOVE_T/V`, stack-zeroed `do_reverb`, deduplicated `CARD` masks and `SPU_REG` one-echo row: **-700 B**.
+- Verified cross-unit `SHARED_INLINES` (`eu_hit`, `lane_is_cuts`, `lane_is_mod`, `efx_is_char`, `tp_level_gain`, `k127`,
+  `slot_mode`, keeping `.o2` and `.cold` strictly separated), plus dropped 5 redundant `BASS303_COLD` math wrappers and
+  factored cold `drumline.c` hit setup helpers.
+- What remains untouched in constants: `BR_TAPS` (1,200 B) and `ds_sine_q` (514 B) — computing at boot into RAM would cost
+  SRAM (still 6.0 KB / 5.4 KB free, worth considering only if SRAM is abundant).
 
 ### 6. Cold code packed, unpacked to RAM when used: probably not worth it
 
@@ -218,7 +236,15 @@ parts that point at others, arithmetic coding of the pieces, general compressors
   most, and a format that can start at any text gets little of it.
 - **Packing the resource region's contents**: 88,368 B, xz 85,458. The 909 cymbals (72,609 B) lose 2 %.
 - **Identical functions folded**: 1,190 B in all are the same twice, and most of it is on purpose: a fast copy for the
-  audio beside a small one.
+  audio beside a small one (e.g. `cdd_block` 604 B on Card is hot `-O2` in `cstream.c` vs cold `-Oz` in `unity`; `dl_tanh`
+  keeps `fm_tanhf` from inlining into hot `dl_full`/`dl_plain`).
+- **Alternative preset encodings**: LZ77 (`app/lz.c`) on `PRESET_DATA` was `+133 B` worse (`3,297 B`); MST preset-to-preset
+  inheritance only saved 137 diffs (eaten by ~110 B of parent indices); 8 bitmask/field-index/mod-256/frequency-permuted
+  Huffman variants all lost to natural-order `(gap, value)` canonical Huffman (see `2026-12-27-smaller-code-design.md`).
+- **Unconditional `alias_offsets(min_off=256)`** (`-720 B` vs `-1,252 B` for `>= 8192` + per-fn `>= 16`) and `fn_min=1`
+  (disrupted `GlobalMerge`).
+- **Reordering `patterns_t`** (raw-serialized), **removing C `noinline` on `draw_*`** (main stack risk), and **`GT_PAT`
+  superstring** (`-102 B`, readability not worth it).
 
 ## Tools
 
@@ -248,7 +274,7 @@ $HP tools/perf/verify_hw.py compare MAIN.json OUT.json
 
 or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run (`8abaf54`) is kept in
 `size_lab/fm1-main-8abaf54.json`, so it need not be made again. Then `bt_scan.sh` with the release builds. The FM-1 has
-checkpoint 7's release and test projects on it. gabrii's projects as of the start are in
+checkpoint 8's release and test projects on it. gabrii's projects as of the start are in
 `build/hw_qa/user_backup_pack_names.loom8` of the main checkout; do not overwrite it.
 
 ## Traps
@@ -267,7 +293,9 @@ checkpoint 7's release and test projects on it. gabrii's projects as of the star
   settings, `bt_scan.sh` with a release build; sound over it needs headphones.
 - **The scratch folder does not survive a restart of the computer.** Commit, or keep it in the checkout.
 - A release build rewrites `app/web/install/*.json`: never commit it.
-- **Free SRAM is 5,392 B on Standard, 4,648 on SD Card**, and 2,104 / 2,100 B of cache RAM: a table made at boot costs it.
+- **Free SRAM is 6,064 B on Standard, 5,360 on SD Card**, and 1,672 / 1,668 B of cache RAM: a table made at boot costs it.
+- **Signed `int16_t` `S_*` / `NM_*` offsets:** any C function returning a `S_*` offset as `int` with `-1` as "none" will
+  silently fail `>= 0` once an offset reaches `32768` (or `BPE_UP`). Always return `uint16_t` with `BPE_NULL` (`0`).
 - **A compiler option may be given once**: not in both lists of `build.sh`. A new toolchain may lack one: `Unknown command line
   argument` stops the build; take it out.
 - **The FM-1's CPU load moves by up to a point between versions whose sound code is the same to the byte**: the flash's cache
