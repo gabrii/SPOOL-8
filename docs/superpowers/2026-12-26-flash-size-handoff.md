@@ -9,7 +9,8 @@ the screen, in the screen reader and in the sound. **It is reached:** checkpoint
 | SD Card | 670,700 B | 648,236 B | 632,812 B | **37,888 B** |
 
 Free SRAM: 5,392 B (+1,416) and 4,648 B (+1,384). On an FM-1 it takes 0.4 points of CPU more than `main` on average in eight
-songs, 0.9 at most; 0.3 of it came with the texts and fonts. The worst block of the densest song: 2.2 more, over five runs. No dropout, no crash, the screens the same to the pixel.
+songs, 0.9 at most; 0.3 of it came with the texts and fonts. The worst block of the densest song: 2.2 more, over five runs.
+No dropout, no crash, the screens the same to the pixel.
 **Not tried: sound to Bluetooth headphones, and pairing** (gabrii has to be there for it).
 
 What is left to win without a loss is small. Texts and fonts are nearly squeezed out, the compiler's settings have been
@@ -19,10 +20,10 @@ make the sound's code smaller that costs no CPU.
 ## Read first
 
 1. **The design document**: `docs/superpowers/specs/2026-12-26-text-packing-design.md` on the branch
-   `pack-names-5-fewer-symbols`. How the packing works, how to use it, all that was tried with its numbers, how it was
+   `pack-names-7-smaller-code`. How the packing works, how to use it, all that was tried with its numbers, how it was
    checked, what to look at in a review. An illustrated version, for people:
    https://claude.ai/artifact/NCnfrdbZcWy7ZCdkspeH1v (gabrii's, private).
-   And `docs/superpowers/specs/2026-12-27-smaller-code-design.md` on `pack-names-7-smaller-code`: the compiler's settings,
+   And `docs/superpowers/specs/2026-12-27-smaller-code-design.md` there: the compiler's settings,
    what is inlined, KNIT, and what failed.
 2. **The skill `optimize-firmware`** (`.agents/skills/optimize-firmware/SKILL.md`): the measuring loop, and "Known Dead
    Ends & Compiler Pitfalls". Do not try those again.
