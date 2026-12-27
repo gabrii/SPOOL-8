@@ -1879,7 +1879,8 @@ typedef struct {
     uint8_t file;                                    /* its value a file's name (a sample, an instrument): never split at a
                                                       * hyphen ("Zero-" / "G_Deep" ran into "sample"), at a space as before */
     uint8_t lst;                                     /* its value a choice from a list, not an amount: where it is in the list
-                                                      * (knob_bar: a pill sliding inside a 1.5 px feathered outlined track) */
+                                                      * (knob_bar: a pill sliding inside a 1.5 px feathered outlined track). 2: names too,
+                                                      * but more or less of something (a chance, a rate): a bar */
     uint8_t glb;                                     /* the project's, on a page in the track's color: its bar in the project's */
 } knob_t;
 /* 4-arg knob setter (fits r0..r3, zero stack spill on pi32v2); kv0 for bar-less knobs. */
@@ -2028,8 +2029,10 @@ static void ktp_val(knob_t *k, int trk, int p, int v)
 #endif
     kpar_val(k, proj.trk[trk].par, p, v);
 }
-static int tp_is_list(int p, const tp_info_t *in)
+static int tp_is_list(int p, const tp_info_t *in)    /* knob_t lst */
 {
+    if (in->kind == PK_NAMES && in->name == NM(rate))   /* (the arp's) */
+        return 2;
     return in->kind == PK_NAMES || in->kind == PK_SWITCH || in->kind == PK_SAMPLE || in->kind == PK_INST ||
            p == TP_CHAN || in->name == NM(target) || in->name == NM(control) ||
            (in->hi == NMIDI_CC - 1 && in->kind == PK_NUM);   /* (numbers that pick: a channel, a target, a way to
@@ -2531,6 +2534,8 @@ static void hit_sound_off(int trk, int pt, int s, int snd)   /* a sound taken of
     }
 }
 
+/* where a step's length (step_t len) is among those LENGTH turns through (ui.c hit_len_turn); one between two: the longer's */
+static int len_place(int c) { return c <= 8 ? c : c <= 64 ? 8 + (c - 5) / 4 : c - 42; }
 static void step_knobs(knob_t *k)
 {
     const tpat_t *tp = tpat(sel_trk());
@@ -2550,14 +2555,14 @@ static void step_knobs(knob_t *k)
     }
     t[0] = 0;
     step_len_text(st->len, t, tp->nlen);
-    kv(&k[1], T(LENGTH), t, st->len, step_len_code(tp_len(tp) * 4));
+    kv(&k[1], T(LENGTH), t, len_place(st->len), len_place(step_len_code(tp_len(tp) * 4)));
     t[0] = 0;
     {
         hit_t h;
         hit_view(sel_trk(), step_shown(ui.held_first), &h);   /* (a kit: the sound shown's) */
         cond_text(h.cond, t);
         kv(&k[2], T(CHANCE), t, h.cond, COND_END - 1);
-        k[2].lst = 1;
+        k[2].lst = 2;
     }
     if (is_drum(sel_trk())) {                         /* the sound shown's pitch (its own, or the step's): semitones */
         int sh = step_shown(ui.held_first), own = kit_has(st, ui.dsound % NDRUM + 1) ?
@@ -2599,7 +2604,7 @@ static void comp_knobs(knob_t *k)
             cond_text(cv, ct[i]);
             if (c) {
                 kv(&k[i * 2 + 1], T(CHANCE), ct[i], cv, COND_END - 1);
-                k[i * 2 + 1].lst = 1;
+                k[i * 2 + 1].lst = 2;
             } else
                 kv0(&k[i * 2 + 1], T(CHANCE), "-");
         } else if (c) {
@@ -3168,7 +3173,7 @@ static __attribute__((noinline)) void knob_bar(const knob_t *k, int32_t cx, int3
         return;
     const int32_t x = cx - hw, w = 2 * hw, bw = w * clampi(k->num, 0, k->max) / k->max;
     const uint32_t c = hot ? CK_SEL : k->glb ? CK_AUX : CK_NOW;
-    if (k->lst) {                                    /* a list's knob: switch-style pill in a 1.5 px feathered outlined track */
+    if (k->lst == 1) {                               /* a list's knob: switch-style pill in a 1.5 px feathered outlined track */
         const int n = k->max + 1, at = clampi(k->num, 0, k->max);
         const int32_t pw = n > KNOB_LIST_N ? KNOB_PILL_W : (w - 6) / n + 6;
         const int32_t px = x + (w - pw) * at / k->max;

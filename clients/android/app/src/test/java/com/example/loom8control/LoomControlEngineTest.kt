@@ -929,6 +929,27 @@ class LoomControlEngineTest {
     }
 
     @Test
+    fun sharedSequencerShowsAKitsStepsInItsDrumsColor() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        fun engineOf(eng: Int) = engine.onFm1MidiMessage(
+            lcpFrame(LcpConstants.MSG_TRACK_INFO, 1, 0, 0, 0, eng, 0, 127, 0, 0, 0, 0, 0, 1, 'x'.code, 36), 1040L,
+        )
+        fun colorOfStep1(drum: Int): Int {
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 2, 0, 0, drum - 1, 2), 1200L)
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_STEPS, 5, 0, 0, 16, 0, 0x01, 0, 0, 0, 0, 0, 0, 0, 0), 1210L)
+            return transport.apcPads[LoomControlEngine.indexToPad(16)]!!.second
+        }
+        engineOf(LcpConstants.EG_KIT)
+        engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 81, 127), 1100L)
+        assertEquals("SEQ", engine.buildUiState().modePill.text)
+        for (drum in 1..11) assertEquals("drum $drum", LcpConstants.DRUM_COLORS[drum - 1], colorOfStep1(drum))
+        engineOf(LcpConstants.EG_KIT + 1)
+        assertEquals("a synth: its track's", colorOfStep1(1), colorOfStep1(5))
+    }
+
+    @Test
     fun recAndRecArmHoldMirrorRecordSettingsWithoutRecordingAndTapOnRelease() {
         val transport = FakeTransport()
         val engine = LoomControlEngine(transport)

@@ -63,6 +63,7 @@ object LcpConstants {
     const val CMD_MENU_ROW = 0x1F // gen, row, delta (0 = SEL on it)[, opt: MENU_OPTS_ASK, or the value to turn it to[, amount lo, hi]]
     const val MENU_OPTS_ASK = 0x7F
     const val ROW_KNOB = 0x40 // a knob (its pid added) asked about as a row is, list or no list
+    const val ROW_ENGINE = ROW_KNOB + 8 // the track's engine, asked about and picked as a knob is, though it is none
 
     // CLIP_PASTE kinds & flags
     const val CLIP_PATTERN = 0

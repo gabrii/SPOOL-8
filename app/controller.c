@@ -73,6 +73,7 @@ static struct {                                  /* (the bytes first, then the h
     uint8_t menu_gen, opt_row, opt_i;            /* (opt_row: 1 + the menu row whose values' names go out, from opt_i) */
     uint8_t meter_ms, meter_seq, snap_req, snap_sec, hello_pend;
     uint16_t tw_h, dw_h, step_t, last_ph, menu_h, usb_q_last, c_pat_h, c_apat_h;
+    uint16_t mst_knob, mst_pos;                  /* (the MASTER knob as last taken; the volume as told: 0..4096) */
     uint32_t usb_sess, usb_stall_t, meter_send_t, ext_notes[4];
     uint8_t c_sel[4], c_smask[5], c_scene[5], c_trans[8], c_mute[11];
     uint8_t mpeak[NTRK], msent[NTRK];
@@ -422,6 +423,7 @@ typedef struct {
  * first to its last ---- */
 #define CTL_MAX_OPTS 126                         /* (more: turned by steps) */
 #define CTL_MULTI_AT 11                          /* EG_MULTI's place in EG_ORDER */
+static int ctl_eg_nth(int i) { return EG_ORDER[i + (!LOOM_CARD && i >= CTL_MULTI_AT)]; }   /* (multi: the card's) */
 enum { PQ_PAGE = 0xE0, PQ_SCENE, PQ_SLOT, PQ_KEY, PQ_PATT, PQ_SHAPE, PQ_SLICE, PQ_EFFECT, PQ_KBUS, PQ_FTYPE, PQ_KITS, PQ_SOUND,
        PQ_LANE, PQ_TRACK, PQ_COND, PQ_DIV };     /* (ids past the lists' own, A_*) */
 typedef struct {
@@ -450,7 +452,42 @@ static void ctl_sound(ctl_opts_t *o)             /* the kits there are, or the e
         o->id = PQ_SOUND, o->cur = (int16_t)preset_place(st, &n);
     o->n = (int16_t)n;
 }
-/* The top four (pid 0..3): the level; SELECT's pages; what PRESETS picks on the page shown (as ui.c presets); ALGORITHM's
+/* The volume: one for the MASTER knob and the controller. The knob has a place of its own, so once the controller has set
+ * another volume the knob takes over without a jump: turned, it moves that volume as far towards 0 or the most as it went
+ * itself, until both are the same. At 0 (the tests' silence too) nothing but the knob brings the sound back */
+#define MST_STILL 24                             /* (of 4096: a knob nobody touches reads a little up and down) */
+volatile uint16_t master_own;
+static uint32_t ctl_mst(void)
+{
+    const uint32_t m = plat_master();
+    return m && master_own ? master_own - 1u : m;
+}
+static int ctl_mst_val(void) { return (int)((ctl.mst_pos * 127u + 2048u) >> 12); }
+static void ctl_mst_to(int v)
+{
+    const uint32_t m = plat_master();
+    if (!m)
+        return;
+    ctl.mst_knob = (uint16_t)m;
+    master_own = (uint16_t)(((uint32_t)clampi(v, 0, 127) * 4096u + 63u) / 127u + 1u);
+    ctl.mst_pos = (uint16_t)ctl_mst();
+}
+static void ctl_mst_poll(void)
+{
+    const int32_t m = (int32_t)plat_master(), was = ctl.mst_knob, d = m - was;
+    if (d >= MST_STILL || d <= -MST_STILL || (!m && was)) {
+        if (master_own) {
+            int32_t v = master_own - 1;
+            v = d > 0 ? 4096 - (4096 - v) * (4096 - m) / (4096 - was) : v * m / was;
+            master_own = v - m < MST_STILL && m - v < MST_STILL ? 0u : (uint16_t)(v + 1);
+        }
+        ctl.mst_knob = (uint16_t)m;
+    }
+    const int32_t p = (int32_t)ctl_mst(), o = p - ctl.mst_pos;
+    if (master_own || o >= MST_STILL || o <= -MST_STILL || p < 16)
+        ctl.mst_pos = (uint16_t)p;
+}
+/* The top four (pid 0..3): the volume; SELECT's pages; what PRESETS picks on the page shown (as ui.c presets); ALGORITHM's
  * tracks, or the MOD page's lanes */
 static void ctl_top(int pid, ctl_opts_t *o)
 {
@@ -461,8 +498,8 @@ static void ctl_top(int pid, ctl_opts_t *o)
     memset(o, 0, sizeof *o);
     o->lst = 1; o->p = -1;
     if (pid == LCP_P_MASTER) {
-        o->lst = 0; o->tgt = MODT_MST; o->p = MS_LEVEL;
-        n = 128; cur = proj.master[MS_LEVEL];
+        o->lst = 0; o->tgt = MODT_MST; o->p = MS_LEVEL;   /* (a plain number, as the master's level: its texts) */
+        n = 128; cur = ctl_mst_val();
     } else if (lst.open) {
         ;
     } else if (pid == LCP_P_SELECT) {
@@ -563,7 +600,7 @@ static void ctl_opt_name(const ctl_opts_t *o, int i, char *t)   /* the i-th's na
         }
     switch (o->id) {
     case A_THEME:    s_cat(t, THEMES[i].name); break;
-    case A_ENGINE:   s_cat(t, nm_at(EG_NAME, EG_ORDER[i + (!LOOM_CARD && i >= CTL_MULTI_AT)])); break;   /* (multi: the card's) */
+    case A_ENGINE:   s_cat(t, nm_at(EG_NAME, ctl_eg_nth(i))); break;
     case A_METER:    s_cat(t, METER_NAME[i]); break;
     case A_SCENE_AT: bpe_cat(t, i == 3 ? S_T1_END : scene_at_name(SCENE_AT[i])); break;
     case A_PUMP_BY:  { char by[8]; s_cat(t, pump_by_text(i, by)); break; }
@@ -702,7 +739,7 @@ static void ctl_param_resolve(int trk, int pid, ctl_pdesc_t *o)
     if (!kn->name || txt0(kn->name) == '-')
         return;
     o->flags = (uint8_t)(LCP_PF_AVAIL | (kn->ctr ? LCP_PF_BIPOLAR : 0u) |
-                         (kn->lst ? LCP_PF_LIST : 0u) | (kn->glb ? LCP_PF_GLOBAL : 0u));
+                         (kn->lst == 1 ? LCP_PF_LIST : 0u) | (kn->glb ? LCP_PF_GLOBAL : 0u));
     if (kn->max > 0) {
         int32_t mx = kn->max > 16382 ? 16382 : kn->max;
         int32_t nv = kn->num < 0 ? 0 : (kn->num > mx ? mx : kn->num);
@@ -1267,6 +1304,13 @@ static void ctl_opts(int r, ctl_opts_t *o)
     if (r >= CTL_ROW_KNOB) {
         r -= CTL_ROW_KNOB;
         if (r < 4) ctl_top(r, o);
+        else if (r == LCP_P_ENGINE) {
+            if (is_aux(trk) || mod_sel() || ui.ask)
+                return;
+            o->id = A_ENGINE; o->lst = 1; o->p = -1; o->n = NENGINE - !LOOM_CARD; o->cur = (int16_t)(o->n - 1);
+            while (o->cur >= 0 && ctl_eg_nth(o->cur) != par[TP_ENGINE])
+                o->cur--;
+        }
         else if (r < LCP_NPARAM && !lst.open && !ui.ask) ctl_knob(ui.page, r - 4, o);
         return;
     }
@@ -1510,13 +1554,13 @@ static int ctl_pick(int r, int i)
     if (o.n < 1)
         return LCP_ERR_RANGE;
     if (r == CTL_ROW_KNOB) {
-        master_to(MS_LEVEL, clampi(i, 0, 127));
+        ctl_mst_to(i);
         return LCP_ERR_OK;
     }
     if (i >= o.n)
         return LCP_ERR_RANGE;
-    if (!knob_r && o.id == A_ENGINE) {
-        ctl_engine(EG_ORDER[i + (!LOOM_CARD && i >= CTL_MULTI_AT)]);
+    if (o.id == A_ENGINE) {
+        ctl_engine(ctl_eg_nth(i));
         return LCP_ERR_OK;
     }
     if (knob_r ? r > CTL_ROW_KNOB + LCP_P_SELECT && r < CTL_ROW_KNOB + 4 : o.id == PQ_KITS || o.id == PQ_SOUND) {
@@ -1696,6 +1740,10 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_PARAM_SET: {
         int is_set = cmd == LCP_CMD_PARAM_SET, t = ctl_trk(a[0]), pid = a[1];
         ctl_pdesc_t d;
+        if (is_set && pid == LCP_P_ENGINE) {
+            rc = (uint8_t)ctl_pick(CTL_ROW_KNOB + pid, (int)ctl_u14(a + 2));
+            break;
+        }
         if (t < 0 || pid >= LCP_NPARAM) { rc = LCP_ERR_RANGE; break; }
         ctl_param_resolve(t, pid, &d);
         if (!(d.flags & LCP_PF_AVAIL)) { rc = LCP_ERR_UNSUP; break; }
@@ -1703,7 +1751,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         if (is_set) {
             if ((rc = (uint8_t)ctl_pick(CTL_ROW_KNOB + pid, (int)ctl_u14(a + 2))) != LCP_ERR_OK) break;
         } else if (pid == LCP_P_MASTER)
-            master_to(MS_LEVEL, clampi(proj.master[MS_LEVEL] + dv, 0, 127));
+            ctl_mst_to(ctl_mst_val() + dv);
         else if (dv && pid < 4) {
             static const uint8_t ENC_ROLE[3] = {EN_SELECT, EN_PRESET, EN_ALGO};
             ctl_enc(ENC_ROLE[pid - 1], dv > 0 ? 1 : -1);
@@ -1956,7 +2004,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
                     ctl.step_t = (uint16_t)plat_ms();
                     ctl.flags |= CTL_F_STEP_HLD;
                 } else {
-                    int l = s - ui.wv_step + 1;
+                    int l = held_len(s - ui.wv_step + 1, wp->st[ui.wv_step].len);
                     if (l > 0) {
                         undo_arr();
                         wp->st[ui.wv_step].len = (uint8_t)(l > WV_NSTEP ? WV_NSTEP : l);
@@ -2157,6 +2205,7 @@ static void (*const CTL_SYNC_FN[5])(uint32_t, int) = {
 
 __attribute__((noinline)) static void ctl_frame(void)
 {
+    ctl_mst_poll();
     if (!ctl.ports) return;
     uint32_t now = plat_ms();
     if ((ctl.ports & TO_BLE_HOST) && !plat_ble_connected())

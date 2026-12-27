@@ -39,7 +39,7 @@ enum {
     LCP_CMD_PRESET_LOAD      = 0x05,  /* req, trk, kind (1..4), id_lo, id_hi */
     LCP_CMD_GET_PRESETS      = 0x06,  /* req, kind (1..4), eng (or 0x7F), from_lo, from_hi, count */
     LCP_CMD_PARAM_DELTA      = 0x07,  /* req, trk (or 0x7F), pid (0..7), delta (signed 7-bit) */
-    LCP_CMD_PARAM_SET        = 0x08,  /* req, trk (or 0x7F), pid (0..7), val_lo, val_hi (0..hi, as PARAM_DESC's val) */
+    LCP_CMD_PARAM_SET        = 0x08,  /* req, trk (or 0x7F), pid (0..8), val_lo, val_hi (0..hi, as PARAM_DESC's val) */
     LCP_CMD_SCENE_SELECT     = 0x09,  /* req, scene (0..31), flags (bit0=create, bit1=now) */
     LCP_CMD_SCENE_CREATE     = 0x0A,  /* req, scene (0..31), flags (bit0=switch) */
     LCP_CMD_SCENE_PAGE       = 0x0B,  /* req, page (0, 1, or 0x7F=toggle) */
@@ -66,8 +66,9 @@ enum {
     LCP_CMD_PATTERN_LEN      = 0x1E,  /* req, trk (0..9,12,13 or 0x7F), len_lo, len_hi (1..256; WEAVE 64) */
     LCP_CMD_MENU_ROW         = 0x1F   /* req, gen, row, delta (0=SEL on it, else signed 7-bit: its value turned)[, opt
                                        * [, val_lo, val_hi]] — with delta 0, opt 0x7F: send its values' names or its range;
-                                       * else: turn it to that one (val, with one: past 126). Row 0x40 + pid (0..7), any
-                                       * gen: the names or range of PARAM_DESC's pid (PARAM_SET picks one) */
+                                       * else: turn it to that one (val, with one: past 126). Row 0x40 + pid (0..8), any
+                                       * gen: the names or range of PARAM_DESC's pid (PARAM_SET picks one); 8: the
+                                       * track's engine */
 };
 
 /* Firmware -> Controller replies & state notifications (0x40..0x7F) */
@@ -134,7 +135,7 @@ enum {
 
 /* Logical parameter IDs: Row 1 = FM-1 Top 4 Encoders, Row 2 = Screen-mirrored K1..K4 */
 enum {
-    LCP_P_MASTER  = 0,  /* Master level (proj.master[MS_LEVEL], 0..127) */
+    LCP_P_MASTER  = 0,  /* The volume, 0..127: the MASTER knob's, or what the controller set until that knob turns */
     LCP_P_SELECT  = 1,  /* SELECT encoder (pages / list scroll) */
     LCP_P_PRESETS = 2,  /* PRESETS encoder (page-contextual preset/sound/scene/pattern/fx step) */
     LCP_P_ALGO    = 3,  /* ALGORITHM encoder (track / MOD lane / list value step) */
@@ -142,7 +143,8 @@ enum {
     LCP_P_K2      = 5,  /* Mirrored FM-1 Knob 2 */
     LCP_P_K3      = 6,  /* Mirrored FM-1 Knob 3 */
     LCP_P_K4      = 7,  /* Mirrored FM-1 Knob 4 */
-    LCP_NPARAM    = 8
+    LCP_NPARAM    = 8,
+    LCP_P_ENGINE  = 8   /* The track's engine: no knob, only asked about (MENU_ROW 0x48) and picked (PARAM_SET) */
 };
 
 /* Parameter descriptor flags */
