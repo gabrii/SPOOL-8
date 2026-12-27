@@ -16,11 +16,15 @@ Set `REPO` to the checkout that has `build/hw_qa/loom-restorer.fwsc` (default: t
 
 ## Traps
 
-- **Lite mode hides a gain.** Over 95 % of a block, `app/engine.c` switches the 303s and tulle's grains to a lighter
-  version until a calm second. A faster build stays under it and plays the full version, so its `stress_new` can read
-  higher than `main`'s. To compare the same work, set `ACID_LITE_ON` to `9999u` in both private trees.
+- **A faster build can read higher, as it plays more.** `app/engine.c` lightens the sound when blocks run late: over 95 %
+  of a block, plainer 303s and fewer of tulle's grains (`ACID_LITE_ON`); a new note takes a fading one's voice over 92 %
+  (`LOAD_ADMIT`, `synth.c`); and the overload guard cuts the song to 8 voices, given back two at a time each calm second
+  (`GUARD_LATE`). `main` trips the guard in `stress_new`'s first bar and loses the held chords of tracks 3 and 6 for most of the
+  song. Look at `guard`, `cap`, `lite` and the recording's level (`rms`) before calling a difference a loss. `verify_hw.py`
+  missed that trip until 2026-12-27: it counted from its first look after PLAY. To compare the same work, switch all three
+  off in private copies of both trees.
 - **Start-up code must not be instrumented.** A profiling build once took its "on" flag from RAM before `.bss` was cleared,
-  wrote over memory, and the FM-1 did not start until it was switched off and on (REC held at power-on is the way in if
-  that is not enough). See the note in `patch_stalls.py`.
+  wrote over memory, and the FM-1 did not start again: it took m-bootloader's MIDI mode (PLAY held at power-on) and an install
+  from there. See the note in `patch_stalls.py`.
 - **The simulator follows the computer's clock** for the split between the cores and for lite mode: two runs of one tree can
   differ. `songs.sh` stops the clock in its copies.

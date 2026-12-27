@@ -899,8 +899,11 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
     p_prev = p_last = p0
     worst = None
     max_load = max_voices = 0
-    guard_0 = drops_0 = steals_0 = None
-    guard_last = drops_last = steals_last = 0
+    # counted from the snap before PLAY: the overload guard may trip in a song's first bar, before the loop's first snap
+    counts = ("guard", "lite", "drops", "steals")
+    c_0 = {k: (p0 or {}).get(k, 0) for k in counts}
+    c_last = dict(c_0)
+    min_cap = 99
     if has_prof:
         try:
             glo("Debug")
@@ -918,9 +921,9 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
                 if p_prev:
                     dd = _pr.diff(p_prev, pn)
                     if dd:
-                        if guard_0 is None:
-                            guard_0, drops_0, steals_0 = dd["guard"], dd["drops"], dd.get("steals", 0)
-                        guard_last, drops_last, steals_last = dd["guard"], dd["drops"], dd.get("steals", 0)
+                        c_last = {k: dd.get(k, 0) for k in counts}
+                        if playing:
+                            min_cap = min(min_cap, dd.get("cap", 99))
                         max_load = max(max_load, dd["load"])
                         max_voices = max(max_voices, dd["voices"])
                         if playing and (worst is None or dd["worst"]["all"] > worst["all"]):
@@ -949,16 +952,16 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
                 for k, v in whole[h].items():
                     eng[k] = round(eng.get(k, 0.0) + v, 2)
             res["engines"] = eng
-            res["guard"] = guard_last - (guard_0 or 0)
-            res["drops"] = drops_last - (drops_0 or 0)
-            res["steals"] = steals_last - (steals_0 or 0)
+            res.update({k: c_last[k] - c_0[k] for k in counts})   # (guard: held notes cut to 8 voices; lite: lighter sound)
+            res["min_cap"] = min_cap if min_cap < 99 else None    # (fewer voices allowed than the 16: the guard)
             res["max_load_pct"] = max_load
             res["max_voices"] = max_voices
             st, w = res["stages"], res["worst"]
             print(
                 f"    all={st['all']:.1f}% (seq={st['seq']:.1f} s0={st['synth0']:.1f} s1={st['synth1']:.1f} "
                 f"drm={st['drum']:.1f} mst={st['master']:.1f} note={st['note']:.1f} prep={st['prep']:.1f}) | "
-                f"worst={w['all']:.0f}% | guard=+{res['guard']} drops=+{res['drops']} steals=+{res['steals']}",
+                f"worst={w['all']:.0f}% | guard=+{res['guard']} (cap {res['min_cap']}) lite=+{res['lite']} drops=+{res['drops']} "
+                f"steals=+{res['steals']}",
                 flush=True,
             )
     if audio:
