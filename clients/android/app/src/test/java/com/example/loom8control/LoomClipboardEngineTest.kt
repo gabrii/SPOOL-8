@@ -389,6 +389,40 @@ class LoomClipboardEngineTest {
     }
 
     @Test
+    fun theEngineIsPickedByNameFromTheHeader() {
+        boot(); selected(0)
+        val row = LcpConstants.ROW_ENGINE
+        engine.askOptions(row)
+        assertEquals(listOf(ask(row)), sent())
+        fm1(LcpConstants.MSG_MENU_OPTS, 0, row, 3, 1, 0, 3, *str("Kit"), *str("FM"), *str("VA"))
+        val o = engine.buildUiState().options!!
+        assertEquals(listOf("Kit", "FM", "VA") to 1, o.names to o.current)
+        now += 100; engine.pickOption(row, 2, now)
+        assertEquals(listOf(listOf(LcpConstants.CMD_PARAM_SET, 0x7F, 8, 2, 0)), sent())
+
+        engine.askOptions(row)
+        ack(LcpConstants.CMD_MENU_ROW, 1, tx.drainLcpCommands().single()[6].toInt())
+        assertNull("older firmware: no list, and no slider made up", engine.buildUiState().options)
+
+        selected(8); sent()
+        engine.askOptions(row); assertTrue("an aux track has no engine", sent().isEmpty())
+    }
+
+    @Test
+    fun theFinerARangeTheLessTurningAValue() {
+        boot(); selected(0)
+        fun ticks(values: Int): Int {
+            param(4, 0, values, 1, "length", "2")
+            var n = 0
+            do {
+                n++; engine.onApcControlMessage(byteArrayOf(0xB0.toByte(), 52, 1), now); now += 50; engine.tick(now)
+            } while (sent().isEmpty())
+            return n
+        }
+        assertEquals(listOf(4, 3, 3, 2, 1), listOf(16, 17, 23, 71, 128).map { ticks(it) })
+    }
+
+    @Test
     fun fewValuesTakeMoreTurning() {
         boot(); selected(0)
         val turns = { d: Int -> engine.onApcControlMessage(byteArrayOf(0xB0.toByte(), 52, d.toByte()), now); now += 50; engine.tick(now); sent().sumOf { it[3] } }

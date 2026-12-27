@@ -1235,6 +1235,8 @@ static void step_toggle(int i)
         drum_len_put(s + 1);
     mark_dirty();
 }
+static int held_len(int l, int was) { return l == 2 && was == 2 ? 1 : l; }   /* the length a later step tapped gives the
+                                                  * held one: 2 steps a second time is 1 (no step is there to tap for it) */
 static void step_length_to(int j)
 {
     int trk = sel_trk(), s = step_shown(ui.held_first), e = step_shown(j);
@@ -1248,9 +1250,10 @@ static void step_length_to(int j)
             return;                              /* (THROW with no effect yet: said) */
     }
     undo_keep();
-    st->len = (uint8_t)step_len_code((e - s + 1) * 4);
+    e = held_len(e - s + 1, step_len_q(st->len) == 8 ? 2 : 0);
+    st->len = (uint8_t)step_len_code(e * 4);
     ui.held_used = 1;
-    s_num_s(t, (uint32_t)(e - s + 1), T(_steps));
+    s_num_s(t, (uint32_t)e, e > 1 ? T(_steps) : T(_step));
     say_bs(S_LENGTH, t);
     mark_dirty();
 }
@@ -1457,6 +1460,18 @@ static void kit_vel(int trk, int s, int e)
     }
     pats.lane[ln].val[LV(s)] = (uint8_t)v;
 }
+/* a step's LENGTH turned by e clicks, hi the longest: auto, quarter steps up to 2, then whole steps (past 64 beats) */
+static int hit_len_turn(int c, int32_t e, int hi)
+{
+    for (; e; e += e > 0 ? -1 : 1) {
+        if (e > 0)
+            c = c < 8 || c >= 64 ? c + 1 : (c / 4 + 1) * 4;
+        else
+            c = c <= 8 || c > 64 ? c - 1 : ((c + 3) / 4 - 1) * 4;
+        c = clampi(c, 0, hi);
+    }
+    return c;
+}
 static void step_knob(int k, int32_t e)          /* k 4: its nudge (its second page) */
 {
     int trk = sel_trk(), r = HIT_OK;
@@ -1471,7 +1486,7 @@ static void step_knob(int k, int32_t e)          /* k 4: its nudge (its second p
             else if (k == 4)
                 st->nudge = (int8_t)clampi(st->nudge + e, -12, 12);
             else if (k == 1)
-                st->len = (uint8_t)clampi(st->len + e, 0, step_len_code(tp_len(tpat(trk)) * 4));   /* (the pattern's
+                st->len = (uint8_t)hit_len_turn(st->len, e, step_len_code(tp_len(tpat(trk)) * 4));   /* (the pattern's
                                                                                                 * length at most) */
             else if (k == 2) {                   /* the chance: a kit's sound shown's own (hit_edits) */
                 int sh = step_shown(i), mine = hit_edits(trk, sh), c;
@@ -2687,7 +2702,7 @@ static void key_down(int k)
             ui.wv_step = (uint8_t)(ui.bar % NBAR * 16 + w);
             ui.held_used = 0;
         } else if (w >= 0) {
-            int s = ui.bar % NBAR * 16 + w, l = s - ui.wv_step + 1;
+            int s = ui.bar % NBAR * 16 + w, l = held_len(s - ui.wv_step + 1, wp->st[ui.wv_step].len);
             ui.kmode[k] = KM_IDLE;
             if (l > 0) {
                 undo_arr();
@@ -4579,7 +4594,7 @@ static void knob_do(int k, int32_t e)
     }
     if (steps_page(ui.page) && ui.held) {
         if (!ui.held_pg)
-            step_knob(k, e);
+            step_knob(k, k == 1 ? one : e);      /* (LENGTH: a value a click, however fast) */
         else if (!k)
             step_knob(4, one);                   /* (a tick a click, however fast) */
         return;

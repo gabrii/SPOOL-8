@@ -28,6 +28,15 @@ extern const int16_t SYNC_MS[16];
                                          * strip_begin). 60 rows until 2026-12-22: the 9.6 KB are the engine's code
                                          * now (tools/ram_far.py), which gives the main loop, the drawing too, more time
                                          * than the third strip takes */
+extern volatile uint16_t master_own;    /* the volume a controller has set, + 1; 0: the MASTER knob's (controller.c) */
+static inline __attribute__((always_inline)) uint32_t app_gain(uint32_t m)   /* (inline: also while the flash can't be read) */
+{
+    const uint32_t own = master_own;
+    if (m && own)                       /* (the knob at 0 is silence, whatever the controller says) */
+        m = own - 1u;
+    return m * m >> 12;
+}
+#define APP_GAIN(m) app_gain(m)
 #define APP_SYS_TEXT                    /* fm1-base's own screens (crash, update, restore, calibration) in LOOM-8's faces:
                                          * gfx_loom.c app_sys_*; fm1-base's are then not linked (18 KB) */
 

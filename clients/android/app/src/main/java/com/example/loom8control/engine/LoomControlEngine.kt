@@ -367,7 +367,12 @@ class LoomControlEngine(
 
     private fun sendAskOptions(row: Int) {
         val knob = row - LcpConstants.ROW_KNOB
-        if (if (knob >= 0) !params[knob].avail else menu?.rows?.getOrNull(row)?.hasOptions != true) return
+        val hasOptions = when {
+            row == LcpConstants.ROW_ENGINE -> uiTrack in 1..8
+            knob >= 0 -> params[knob].avail
+            else -> menu?.rows?.getOrNull(row)?.hasOptions == true
+        }
+        if (!hasOptions) return
         askedRow = row
         askReqId = sendLcp(LcpConstants.CMD_MENU_ROW, menu?.gen ?: 0, row, 0, LcpConstants.MENU_OPTS_ASK)
     }
@@ -391,7 +396,7 @@ class LoomControlEngine(
         val hi = value shr 7
         when {
             knob >= 0 -> {
-                knobTouchedUntilMs[knob] = nowMs + LcpConstants.KNOB_TOUCH_HOLD_MS
+                if (o.row != LcpConstants.ROW_ENGINE) knobTouchedUntilMs[knob] = nowMs + LcpConstants.KNOB_TOUCH_HOLD_MS
                 sendLcp(LcpConstants.CMD_PARAM_SET, LcpConstants.NONE7, knob, lo, hi)
             }
 
@@ -528,8 +533,9 @@ class LoomControlEngine(
     }
 
     /** Firmware that can't tell what a knob can be set to: from what it says of the knob itself, without words. */
-    private fun onAskRefused() {
+    private fun onAskRefused(nowMs: Long) {
         val row = askedRow
+        if (row == LcpConstants.ROW_ENGINE) return say(NEEDS_FIRMWARE, nowMs)
         val pr = params.getOrNull(row - LcpConstants.ROW_KNOB) ?: return
         if (pr.relOnly || pr.hi <= pr.lo) return
         options = OptionsUi(row, pr.valRaw - pr.lo, emptyList(), AmountUi(pr.hi - pr.lo, "", ""))
@@ -543,7 +549,7 @@ class LoomControlEngine(
     /** [options] as they are now: a knob's place is where it was last reported, and names left to be counted are. */
     private fun optionsUi(): OptionsUi? {
         val o = options ?: return null
-        val knob = params.getOrNull(o.row - LcpConstants.ROW_KNOB)
+        val knob = if (o.row == LcpConstants.ROW_ENGINE) null else params.getOrNull(o.row - LcpConstants.ROW_KNOB)
         val current = if (knob == null) o.current else placeOf(knob)
         if (o.names.isEmpty() || o.names.any { it != "" }) return o.copy(current = current)
         val text = knob?.txt ?: menu?.rows?.getOrNull(o.row)?.value.orEmpty()
@@ -1443,7 +1449,7 @@ class LoomControlEngine(
                         else -> say("FM-1 refused that (err $st)", nowMs)
                     }
                 } else if (st != 0 && cmd == LcpConstants.CMD_MENU_ROW && ackReq == askReqId) {
-                    onAskRefused()
+                    onAskRefused(nowMs)
                 } else if (ackReq == undoReqId && cmd == LcpConstants.CMD_UI_NAV) {
                     undoReqId = 0
                     say(
@@ -2537,7 +2543,12 @@ class LoomControlEngine(
         val patLen = trackPatLen
         val seqT0 = activeSeqTrack0()
         val noPat = !hasActiveSeqPattern() || patLen <= 0
-        val col = if (seqT0 < 8) tracks[seqT0].apc else auxApcColor()
+        val col = when {
+            seqT0 >= 8 -> auxApcColor()
+            // (a kit's steps here are those of the one drum shown on the FM-1)
+            tracks[seqT0].eng == LcpConstants.EG_KIT -> LcpConstants.DRUM_COLORS[(dsound - 1).coerceIn(0, 10)]
+            else -> tracks[seqT0].apc
+        }
         val playing = play == 1 && trackPlayStep >= 0
         for (stepOfs in 0 until 16) {
             val p = indexToPad(16 + stepOfs)
@@ -2954,12 +2965,6 @@ class LoomControlEngine(
         return clamped.coerceIn(-16, 16)
     }
 
-    private fun isNumericText(txt: String): Boolean {
-        if (txt.isEmpty()) return false
-        val c = txt[0]
-        return c in '0'..'9' || c == '+' || c == '-' || c == '.'
-    }
-
     /** How far a knob is turned for its next value: the fewer it has, names or numbers, the further. */
     private fun knobTicksPerStep(pr: ParamModel): Int {
         if (!pr.avail) return 1
@@ -2971,8 +2976,8 @@ class LoomControlEngine(
             n <= 5 -> 7
             n <= FEW_VALUES -> 6
             n <= 16 -> 4
-            n <= 21 -> 3
-            n <= 37 && !isNumericText(pr.txt) -> 2
+            n <= 40 -> 3 // (a step's length among them)
+            n <= 80 -> 2
             else -> 1
         }
     }

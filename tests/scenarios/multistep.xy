@@ -15,7 +15,7 @@ key w0 up
 expect slen 2 1 16
 expect note 2 1 4 0
 expect note 2 1 1 60
-# a pair: hold 1 and 5, turn LENGTH: both change; neither is toggled, and 5 is no length
+# a pair: hold 1 and 5, turn LENGTH: both change (whole steps past 2, quarters below); neither is toggled, and 5 is no length
 key w0 down
 wait 30
 key w4 down
@@ -24,7 +24,7 @@ spin K2 2
 wait 30
 key w4 up
 key w0 up
-expect slen 2 1 18
+expect slen 2 1 24
 expect slen 2 5 6
 expect note 2 1 1 60
 expect note 2 1 5 62
@@ -36,7 +36,7 @@ wait 30
 spin K2 1
 key w0 up
 key w4 up
-expect slen 2 1 19
+expect slen 2 1 28
 expect slen 2 5 7
 expect note 2 1 1 60
 # three: 1, 5, 9 held; let go with nothing edited: no length, no toggle
@@ -49,7 +49,7 @@ wait 30
 key w8 up
 key w4 up
 key w0 up
-expect slen 2 1 19
+expect slen 2 1 28
 expect note 2 1 1 60
 expect note 2 1 5 62
 expect note 2 1 9 64

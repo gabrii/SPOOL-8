@@ -1493,7 +1493,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "seq_length",
             title = "Step Length (Hold + Tap)",
-            detail = "Hold a step pad and tap a later step to set its length — sustained steps light in dimmer track color just like FM-1's length bar.",
+            detail = "Hold a step pad and tap a later step to set its length (the next step twice: back to 1) — sustained steps light in dimmer track color just like FM-1's length bar.",
             durationMs = 4_600L,
         ),
         GuideActionInfo(
@@ -1574,7 +1574,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "kn_direct",
             title = "Top 4 Encoders & Live FM-1 Knobs",
-            detail = "K1–K4 are always Master, Select, Presets & Algorithm. K5–K8 always mirror the 4 bottom knobs on your current FM-1 screen (including Home, Mix & Sends). In the app, tap any value to pick it from a list or drag it on a slider.",
+            detail = "K1–K4 are always Master, Select, Presets & Algorithm. K5–K8 always mirror the 4 bottom knobs on your current FM-1 screen (including Home, Mix & Sends). In the app, tap any value, or the engine's name on top, to pick it from a list or drag it on a slider. Master is the FM-1's own volume: it follows that knob, and turning it here moves the same volume.",
             durationMs = 4_400L,
         ),
         GuideActionInfo(
