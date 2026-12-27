@@ -2,7 +2,8 @@
 
 For the next agent. The aim was LOOM-8's image 30 to 40 KB smaller than upstream `main`, with everything as it is now on
 the screen, in the screen reader and in the sound; and since checkpoint 9, a sound that takes less time than `main`'s too.
-**Both are reached with checkpoint 10** (`pack-names-10-faster-sound`, the same as `feat/pack-names`, Draft PR 163).
+**Both are reached with checkpoint 10** (`pack-names-10-faster-sound`; Draft PR 163 is `feat/pack-names`: the same firmware,
+and a commit that makes the build say when a text is used the wrong way).
 
 | Image (`--release 0.44`) | `main` (`66297831`) | Texts & fonts (ckpt 5)* | Smaller code (7)* | Data & code (8)* | Cold code (9) | **Faster sound (10)** | Saved vs `main` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -13,6 +14,24 @@ the screen, in the screen reader and in the sound; and since checkpoint 9, a sou
 
 Free SRAM: **4,168 B (+192 B)** on Standard, **3,504 B (+240 B)** on SD Card. `.cache_ram` left for the app: 532 B and 528 B
 (-1,572 B). Before you add to either, look at both builds.
+
+## Next time: pick one
+
+Each can be given to an agent as it is, with "read `docs/superpowers/2026-12-26-flash-size-handoff.md` and the skill
+`optimize-firmware` first". The gains are guesses unless it says measured; "Ideas" below has the details.
+
+| Aim | Prompt | Expected |
+| --- | --- | --- |
+| CPU | Put the sound's busy code that is still in flash side by side (`ld.lld --symbol-ordering-file`), so that it stays in the cache. Measure with `cpu_lab/dense3.sh` | unknown, takes no RAM |
+| CPU | Free 2.5 KB of SRAM, then run `flt_channel`, `out_voice`, `send_pass`, `tap_voice` and `low_cut` from RAM | 0.2 to 1.1 points, measured |
+| CPU | Profile the slowest engines one by one (`cpu_lab/patch_stalls.py`), and look for passes over the same samples that can be one | unknown |
+| CPU, some flash | Try ThinLTO again on today's code (issue 6 of the fork), now for speed | 1.5 to 2 KB; faster when measured on 0.42.1 |
+| Flash | Draw one cold page from a list of bytes ("this at that place") in place of calls. Go on only if that page gets smaller | up to half of a page's code |
+| Flash | Find near-copies of code: the same instructions but for a register or a constant, in different functions | unknown |
+| Flash | Loops made once for each kind that seldom run: share them in the source, as KNIT's was (800 B) | part of 4.6 KB |
+| Flash | After any larger change: search `NOINLINE` again with `size_lab/attr_search.py` | 1 to 2.5 KB, measured |
+| Flash, a change to be seen | Fonts with 8 greys, or drawn from outlines | 650 B, or more |
+| Method | A model of the CPU's cost that counts the paths really taken, so that fewer trials need the FM-1 | faster rounds |
 
 ## Checkpoint 10: the sound is faster
 
@@ -66,8 +85,8 @@ in sections of their own.
    packing, fonts, LLVM settings, `NOINLINE`, `alias_offsets()`, canonical Huffman presets/kits, compact tables, SFZ table
    dispatch and audit fixes work, all that was tried with its numbers, how it was checked, and what to look at in a review.
    An illustrated version of the text packing, for people: https://claude.ai/artifact/NCnfrdbZcWy7ZCdkspeH1v (gabrii's; Charles has the link).
-2. **The skill `optimize-firmware`** (`.agents/skills/optimize-firmware/SKILL.md`): the measuring loop, and "Known Dead
-   Ends & Compiler Pitfalls". Do not try those again.
+2. **The skill `optimize-firmware`** (`.agents/skills/optimize-firmware/SKILL.md`): the measuring loop, "Rules Learned the
+   Hard Way", and "Known Dead Ends & Compiler Pitfalls". Do not try those again.
 3. `.agents/rules/delegation-and-unattended-qa.md`: how to work with the FM-1 and with pull requests.
 
 ## Branches
@@ -88,9 +107,9 @@ upstream `main` (`8abaf54`); **checkpoints 9 and 10 and `feat/pack-names` are on
 | `pack-names-9-cold-code` | Missed UI/control-plane `o2/` functions in `COLD` (keeping `RAM_FAR`/per-block at `-O2`), `main_blit()` hoisted + `trk` in 20 `draw_*` + `ui_hline`/`list_onoff`, cold `d909`/`drumline`/`synth` helpers, 4-arg `cv_box`/`ui_wrap`/`kname_raw`/`ui_tf` + `ly_c()`, hoisted `sel_trk()`, refreshed `NOINLINE` (+21/-6), audit fixes (`fwcap_w()`, `FT_XS_LS`, `WHR` guard). Intermediate state in Draft PR 163 pending CPU pass | **536,392 B** | **619,728 B** |
 | `fonts-packed`, `fonts-packed-2-region` | the fonts alone on `main`, without the packed texts | 577,496 B, 575,292 B | 666,100 B, 663,904 B |
 | **`pack-names-10-faster-sound`** | **Start here.** The busiest code of the sound in RAM, its outputs in fewer passes | 536,392 B | 619,540 B |
-| `feat/pack-names` | what the upstream pull request shows; the same as checkpoint 10 | | |
+| `feat/pack-names` | what the upstream pull request shows: checkpoint 10 and the build's checks of texts (`0a875e3f`), the same code to the byte | 536,392 B | 619,540 B |
 | `loom-control` | the fork, with all of it merged (pull request 56, from `feat/merge-pack-names`): `controller.c` reads packed names; `size_fns.py` is the pull request's plus `controller.c`, so the sound code that the fork built small for room is fast again. Free flash on Standard: 24 B before, 41.3 KB after | 556,640 B | 640,260 B |
-| `chore/silent-hardware-tests` | this document, the tools below, silent FM-1 tests (from `loom-control`) | | |
+| `chore/silent-hardware-tests` | this document, the tools below, silent FM-1 tests: merged into `loom-control` | | |
 
 ## Pull requests and issues
 
@@ -101,7 +120,7 @@ upstream `main` (`8abaf54`); **checkpoints 9 and 10 and `feat/pack-names` are on
 | https://github.com/charlesvestal/fm1-loom/pull/161 | one wording on every screen, written out where it fits | open, in review, he takes the words one by one. Conflicts with 163 in 8 files, about 25 places; whichever comes second gets rebased |
 | https://github.com/charlesvestal/fm1-loom/pull/162 | four screen texts longer than their buffers | open; no conflict |
 | https://github.com/gabrii/fm1-loom-control/pull/56 | all of it merged into the fork's `loom-control` | merged on 2026-12-27 |
-| https://github.com/gabrii/fm1-loom-control/pull/55 | this document, the tools, silent tests | open |
+| https://github.com/gabrii/fm1-loom-control/pull/55 | this document, the tools, silent tests | merged on 2026-12-27 |
 | https://github.com/gabrii/fm1-loom-control/issues/6 | ThinLTO: measured, with a plan to ship it | open, not started |
 | https://github.com/charlesvestal/fm1-loom/pull/82 | the size campaign before this one: how 20 KB came out of the code | merged |
 
@@ -342,8 +361,8 @@ or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run 
 - **What `.noinit` keeps must not move.** The crash record, the boot guard and others are read after a reset, and after an
   update by the next version, at the same address. A setting of the compiler moved them unseen by every test; a review
   found it. `compare_trees.sh` compares the places now.
-- **A packed text read by the character** without `txt()`: garbage on the FM-1, a crash in the simulator. Nothing stops
-  it at build time.
+- **A packed text read by the character** without `txt()`: garbage on the FM-1, a crash in the simulator. The build stops at
+  `T(on)[0]`, but does not see it through a variable. It also warns of new plain texts and of short buffers.
 - **SD Card only code** is easy to miss: build and run both.
 - `pages/status.png` differs when the computer is busy (it shows a load). Run it again alone.
 - **The size moves by some 30 B when any text changes**, by the chance of the search. Do not chase less than that.
