@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """End-to-end host simulator tests for LOOM Control Protocol (LCP v1) covering T01-T11."""
+import array
+import io
 import os
 import subprocess
 import sys
 import tempfile
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -192,7 +195,7 @@ def decode_lcp(frame: bytes) -> dict | None:
     return out
 
 
-def run_scenario(script_lines: list[str]) -> tuple[str, list[dict]]:
+def run_scenario(script_lines: list[str], keep: dict | None = None) -> tuple[str, list[dict]]:
     with tempfile.TemporaryDirectory(prefix="loom_ctl_") as td:
         td_path = Path(td)
         syx_path = td_path / "out.syx"
@@ -203,6 +206,8 @@ def run_scenario(script_lines: list[str]) -> tuple[str, list[dict]]:
         if r.returncode != 0:
             raise AssertionError(f"loom_host failed (rc={r.returncode}):\n{r.stdout}\n{r.stderr}")
         raw = syx_path.read_bytes() if syx_path.exists() else b""
+        for name in keep or ():                                          # (files the script wrote)
+            keep[name] = (td_path / name).read_bytes()
         msgs = [decode_lcp(f) for f in parse_sysex_stream(raw)]
         return r.stdout, [m for m in msgs if m is not None]
 
@@ -1710,6 +1715,127 @@ def test_knob_feel():
     print("  ok   Few values, two clicks each (knobfeel)")
 
 
+def last_param(msgs, pid):
+    """What an app knows of a knob: its last description, with the states sent since."""
+    d = {}
+    for m in msgs:
+        if m.get("msg") in (MSG_PARAM_DESC, MSG_PARAM_STATE) and m["pid"] == pid:
+            d.update(m)
+    return d
+
+
+def test_master_is_the_volume():
+    """Master is the MASTER knob's volume: told as the knob turns, set by the app, and taken over by the knob with no jump."""
+    pre = ["wait 100", sx(CMD_HELLO, 1, 0x7F, 1, 50), "wait 400"]
+    app = lambda v: [sx(CMD_PARAM_SET, 9, 0x7F, 0, v, 0), "wait 200"]
+    knob = lambda *at: [x for m in at for x in (f"master {m}", "wait 200")]
+
+    def told(way):
+        return last_param(run_scenario([*pre, *way])[1], 0)["val"]
+
+    for m, v in ((4096, 127), (2048, 64), (1024, 32), (0, 0)):
+        assert told(knob(m)) == v, (m, v)
+    assert told(app(100)) == 100 and told([sx(CMD_PARAM_DELTA, 9, 0x7F, 0, s7(-10)), "wait 200"]) == 54
+    # the knob at half, the app's at 100: halved, both halve; all the way, both arrive and stay together
+    assert abs(told([*app(100), *knob(1024)]) - 50) <= 1
+    assert told([*app(100), *knob(2060, 2040, 2048)]) == 100, "a knob nobody touches moves nothing"
+    assert told([*app(100), *knob(4096)]) == 127 and told([*app(100), *knob(4096, 1024)]) == 32
+    assert told([*app(100), *knob(0)]) == 0 and told([*app(100), *knob(0, 2048)]) == 64
+    up = [told([*app(100), *knob(*[2048 + 256 * i for i in range(1, n)])]) for n in range(1, 9)]
+    assert up == sorted(up) and max(b - a for a, b in zip(up, up[1:])) <= 5, up
+    assert told([*knob(0), *app(100)]) == 0, "the knob at 0 is silence"
+
+    def loud(way):
+        got = {"a.wav": b""}
+        run_scenario([*pre, sx(CMD_SELECT_TRACK, 2, 1), "wait 60", *way, "wav a.wav", "midi 91 40 64", "wait 500", "midi 81 40 00",
+                      "wavstop"], got)
+        with wave.open(io.BytesIO(got["a.wav"])) as w:
+            x = array.array("h", w.readframes(w.getnframes()))
+        return (sum(v * v for v in x) / len(x)) ** 0.5
+
+    half, same, most, none = (loud(w) for w in (knob(2048), [*knob(1024), *app(64)], [*knob(1024), *app(127)], [*knob(0), *app(127)]))
+    assert half > 50 and abs(same / half - 1) < 0.1 and most > 2.5 * half and none == 0, (half, same, most, none)
+    print("  ok   Master: the FM-1's volume, both ways, no jump, silent at 0")
+
+
+def test_length_two_again_is_one():
+    """The step after the held one, tapped twice: 2 steps, then 1 (from the app's pads and the FM-1's own keys)."""
+    pre = ["wait 100", sx(CMD_HELLO, 1, 0x3F, 1, 50), "wait 200"]
+    for trk in (1, 12):
+        for taps, tails in ((1, 0b10), (2, 0), (3, 0b10)):
+            tap = [x for i in range(taps) for x in (sx(CMD_STEP_PAD, 20 + 2 * i, trk, 0, 1, 1), "wait 40",
+                                                    sx(CMD_STEP_PAD, 21 + 2 * i, trk, 0, 1, 0), "wait 40")]
+            _, msgs = run_scenario([
+                *pre, sx(CMD_SELECT_TRACK, 2, trk), "wait 60", sx(CMD_UI_NAV, 3, 7), "wait 60", "midi 91 40 64", "wait 40",
+                "midi 81 40 00", "wait 40", sx(CMD_STEP_PAD, 4, trk, 0, 0, 1), "wait 40", sx(CMD_STEP_PAD, 5, trk, 0, 0, 0), "wait 60",
+                sx(CMD_STEP_PAD, 6, trk, 0, 0, 1), "wait 80", *tap, sx(CMD_STEP_PAD, 7, trk, 0, 0, 0), "wait 60",
+                sx(CMD_TRACK_STEPS_GET, 8, trk, 0), "wait 60"])
+            r = steps_reply(msgs, 8)
+            assert (r["steps"], r["tails"]) == (1, tails), (trk, taps, r)
+    for taps, tails in ((1, 0b10), (2, 0)):
+        _, msgs = run_scenario([
+            *pre, sx(CMD_SELECT_TRACK, 2, 1), "wait 60", sx(CMD_UI_NAV, 3, 7), "wait 60", "midi 91 40 64", "wait 40", "midi 81 40 00",
+            "wait 40", "tapkey w0", "wait 60", "key w0 down", "wait 100", *["tapkey w1", "wait 60"] * taps, "key w0 up", "wait 60",
+            sx(CMD_TRACK_STEPS_GET, 8, 1, 0), "wait 60"])
+        r = steps_reply(msgs, 8)
+        assert (r["steps"], r["tails"]) == (1, tails), (taps, r)
+    print("  ok   Length 2 set again is 1: pads and keys, a synth and WEAVE")
+
+
+def test_step_length_knob():
+    """A step's LENGTH: quarters up to 2, then whole steps; Chance and the arpeggiator's Rate are amounts with names."""
+    held = ["wait 100", sx(CMD_HELLO, 1, 0x7F, 1, 50), "wait 200", sx(CMD_SELECT_TRACK, 2, 1), "wait 60", sx(CMD_UI_NAV, 3, 7),
+            "wait 60", "midi 91 40 64", "wait 40", "midi 81 40 00", "wait 40", sx(CMD_STEP_PAD, 4, 1, 0, 0, 1), "wait 40",
+            sx(CMD_STEP_PAD, 5, 1, 0, 0, 0), "wait 60", sx(CMD_STEP_PAD, 6, 1, 0, 0, 1), "wait 150"]
+    turn = lambda n: sx(CMD_PARAM_DELTA, 9, 1, 5, s7(n))
+    d = last_param(run_scenario(held)[1], 5)
+    assert d["name"] == "Length" and d["val"] == 0, d
+    _, msgs = run_scenario([*held, *[x for _ in range(12) for x in (turn(1), "wait 80")]])
+    seen = [m["txt"] for m in msgs if m.get("msg") in (MSG_PARAM_DESC, MSG_PARAM_STATE) and m["pid"] == 5 and m["val"]]
+    seen = [t for i, t in enumerate(seen) if not i or t != seen[i - 1]]
+    seen = seen[seen.index("1/4"):]                                      # (before: the page's own knob, PAT LEN)
+    print("        ", ", ".join(seen))
+    num = [float(t.split()[0]) if "/" not in t else None for t in seen]
+    assert len(seen) >= 12 and num[-4:] == [3, 4, 5, 6] and num[-5] == 2, seen
+    top = d["hi"]
+    for v in (0, 1, 8, 9, 10, top):                                      # picked in one go, each its own
+        got = last_param(run_scenario([*held, sx(CMD_PARAM_SET, 9, 1, 5, *len14(v)), "wait 200"])[1], 5)
+        assert got["val"] == v, (v, got)
+    a, b = (last_param(run_scenario([*held, *w])[1], 5) for w in ([turn(10), "wait 200"], [turn(12), "wait 100", turn(-2), "wait 200"]))
+    assert a["val"] == b["val"] == 10 and a["txt"] == b["txt"], (a, b)
+    c = last_param(run_scenario(held)[1], 6)
+    q = [m for m in run_scenario([*held, sx(CMD_MENU_ROW, 9, 0, 0x46, 0, 0x7F), "wait 500"])[1] if m.get("msg") == MSG_MENU_OPTS][-1]
+    assert c["name"] == "Chance" and not c["flags"] & 0x20 and q["hi"] == c["hi"] and q["names"][0] == c["txt"] == "always", (c, q)
+    arp = ["wait 100", sx(CMD_HELLO, 1, 0x7F, 1, 50), "wait 200", sx(CMD_SELECT_TRACK, 2, 1), "wait 60", sx(CMD_UI_NAV, 3, 5), "wait 200",
+           sx(CMD_PARAM_DELTA, 4, 1, 4, 1), "wait 200"]
+    k = {p: last_param(run_scenario(arp)[1], p) for p in range(4, 8)}
+    r = next(x for x in k.values() if x["name"] == "Rate")
+    names, _ = options_of(run_scenario([*arp, sx(CMD_MENU_ROW, 9, 0, 0x40 + r["pid"], 0, 0x7F), "wait 500"])[1], 0x40 + r["pid"])
+    assert not r["flags"] & 0x20 and len(names) == r["hi"] + 1, (r, names)
+    assert next(x for x in k.values() if x["name"] == "Pattern")["flags"] & 0x20, k
+    print("  ok   LENGTH in quarters to 2, then whole steps; Chance and Rate: bars")
+
+
+def test_engine_pick():
+    """The track's engine (0x48): its names asked for on any page, one picked; none on an aux track."""
+    pre = ["wait 100", sx(CMD_HELLO, 1, 0x7F, 1, 50), "wait 200", sx(CMD_SELECT_TRACK, 2, 1), "wait 100"]
+    ask = [sx(CMD_MENU_ROW, 9, 0, 0x48, 0, 0x7F), "wait 500"]
+    engines = lambda msgs: [m["eng"] for m in msgs if m.get("msg") == MSG_TRACK_INFO and m["trk"] == 1]
+    names, cur = options_of(run_scenario([*pre, *ask])[1], 0x48)
+    assert len(names) == len(set(names)) and len(names) >= 10 and 0 <= cur < len(names), (names, cur)
+    seen = set()
+    for i in (0, 11, len(names) - 1):
+        _, msgs = run_scenario([*pre, sx(CMD_PARAM_SET, 8, 0x7F, 8, i, 0), "wait 400", *ask])
+        assert acks_of(msgs)[8] == 0 and options_of(msgs, 0x48)[1] == i, (i, options_of(msgs, 0x48))
+        seen.add(engines(msgs)[-1])
+    assert len(seen) == 3, seen
+    assert acks_of(run_scenario([*pre, sx(CMD_PARAM_SET, 8, 0x7F, 8, len(names), 0), "wait 200"])[1])[8] == 1
+    for trk in (8, 12, 13):
+        _, msgs = run_scenario([*pre, sx(CMD_SELECT_TRACK, 3, trk), "wait 100", sx(CMD_PARAM_SET, 8, 0x7F, 8, 0, 0), "wait 100", *ask])
+        assert acks_of(msgs)[8] and acks_of(msgs)[9] and not any(m.get("msg") == MSG_MENU_OPTS for m in msgs), (trk, acks_of(msgs))
+    print(f"  ok   The engine picked by name (0x1F row 0x48, 0x08 pid 8): {len(names)} engines")
+
+
 def main():
     assert HOST.exists(), f"missing {HOST}: run ./build.sh --host first"
     test_silent_before_hello()
@@ -1738,6 +1864,10 @@ def main():
     test_menu_loads()
     test_picks()
     test_knob_feel()
+    test_master_is_the_volume()
+    test_length_two_again_is_one()
+    test_step_length_knob()
+    test_engine_pick()
     print("ALL LCP HOST TESTS PASSED")
 
 

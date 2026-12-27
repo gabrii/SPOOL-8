@@ -1,5 +1,8 @@
 package com.example.loom8control.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -75,6 +79,7 @@ import com.example.loom8control.engine.TrackRowUi
 import com.example.loom8control.engine.TrackStatusKind
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -103,21 +108,26 @@ fun LoomDashboardScreen(
         tapped = Tapped(row, bounds)
         onAskOptions(row)
     }
+    val onTapEngine: (Rect) -> Unit = { bounds ->
+        tapped = Tapped(LcpConstants.ROW_ENGINE, bounds)
+        onAskOptions(LcpConstants.ROW_ENGINE)
+    }
 
     Box(modifier.fillMaxSize()) {
         Dashboard(
             state, activeTransport, bridgeStopped, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, onTapKnob,
-            onOpenDevices, onOpenSettings, onOpenGuide,
+            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide,
         )
         val at = tapped
         val options = state.options
         if (at != null && options?.row == at.row) {
-            val knob = (state.row1Knobs + state.row2Knobs)[at.row - LcpConstants.ROW_KNOB]
+            val knob = (state.row1Knobs + state.row2Knobs).getOrNull(at.row - LcpConstants.ROW_KNOB) // (null: the engine)
             Picker(
-                options, knob.name, knob.valueText, at, knob.accentRgb.toComposeColor(), palette,
+                options, knob?.name ?: "Engine", knob?.valueText ?: state.headerEngineText, at,
+                (knob?.accentRgb ?: state.headerTrackBgRgb).toComposeColor(), palette,
                 onPick = { onPick(at.row, it) },
                 onDismiss = { tapped = null },
-                isBipolar = knob.isBipolar,
+                isBipolar = knob?.isBipolar == true,
             )
         }
     }
@@ -133,6 +143,7 @@ private fun Dashboard(
     onToggleTrackMute: (Int) -> Unit,
     onSelectAuxTrack: (Int) -> Unit,
     onTapKnob: (KnobCellUi, Rect) -> Unit,
+    onTapEngine: (Rect) -> Unit,
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -171,6 +182,7 @@ private fun Dashboard(
                         activeTransport = activeTransport,
                         bridgeStopped = bridgeStopped,
                         palette = palette,
+                        onTapEngine = onTapEngine,
                         onOpenDevices = onOpenDevices,
                         onOpenSettings = onOpenSettings,
                         onOpenGuide = onOpenGuide,
@@ -201,6 +213,7 @@ private fun Dashboard(
                     activeTransport = activeTransport,
                     bridgeStopped = bridgeStopped,
                     palette = palette,
+                    onTapEngine = onTapEngine,
                     onOpenDevices = onOpenDevices,
                     onOpenSettings = onOpenSettings,
                     onOpenGuide = onOpenGuide,
@@ -240,6 +253,7 @@ private fun HeaderBar(
     activeTransport: ActiveFm1Transport,
     bridgeStopped: Boolean,
     palette: LoomUiPalette,
+    onTapEngine: (Rect) -> Unit,
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -282,14 +296,24 @@ private fun HeaderBar(
                 )
             }
             if (state.headerEngineText.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(8.dp))
+                var engineBounds by remember { mutableStateOf(Rect.Zero) }
                 Text(
                     text = state.headerEngineText,
                     color = palette.faint,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
-                    modifier = Modifier.onHeaderLine(),
+                    // (small letters: the room around them is tapped too)
+                    modifier = Modifier
+                        .clickable(
+                            remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = state.linkStatus == LinkStatus.LINKED,
+                            onClickLabel = "Set engine",
+                        ) { onTapEngine(engineBounds) }
+                        .padding(horizontal = 8.dp)
+                        .onGloballyPositioned { engineBounds = it.boundsInRoot() }
+                        .onHeaderLine(),
                 )
             }
         }
@@ -620,25 +644,19 @@ private fun TrackRowItem(
         TrackStatusKind.NONE -> Triple("MUTE", palette.panel2, palette.dim)
     }
 
+    // (read only while drawing: a level that moves lays nothing out again)
+    val level = animateFloatAsState(row.meterNormalized, METER_GLIDE, label = "level")
+
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (row.isSelected) palette.panel else Color.Transparent)
+            // Lit while it sounds: the row's own left edge, with its round corners
+            .drawBehind { if (level.value > 0f) drawRect(ink, size = Size(SOUND_EDGE.toPx(), size.height)) }
             .clickable { onSelectTrack(row.trackNumber) }
-            .padding(start = 5.dp, end = BUTTON_ROOM),
+            .padding(start = SOUND_EDGE + 6.dp, end = BUTTON_ROOM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Left vertical activity bar (trk_mbar)
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .fillMaxHeight(0.62f)
-                .clip(RoundedCornerShape(2.dp))
-                .background(if (row.meterNormalized > 0f) ink else Color.Transparent),
-        )
-
-        Spacer(modifier = Modifier.width(2.dp))
-
         // Track number (1..8)
         Text(
             text = row.trackNumber.toString(),
@@ -686,9 +704,14 @@ private fun TrackRowItem(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(9.dp),
+                    .height(9.dp)
+                    .clip(CircleShape),
             ) {
-                amountBar(row.meterNormalized, isBipolar = false, track = palette.panel2, fill = ink, height = size.height)
+                drawRect(palette.panel2)
+                // (its round end slides in from the left, so the lowest levels move too)
+                val end = level.value * size.width
+                val long = max(end, size.height)
+                drawRoundRect(ink, Offset(end - long, 0f), Size(long, size.height), CornerRadius(size.height / 2f))
             }
         }
 
@@ -713,6 +736,10 @@ private fun TrackRowItem(
 }
 
 private const val PATTERN_SP = 19
+private val SOUND_EDGE = 5.dp
+
+/** The FM-1 tells the levels about 15 times a second: a bar takes that long to the next one, so it never stands still. */
+private val METER_GLIDE = tween<Float>(80, easing = LinearEasing)
 
 /** Room for the widest "P1", so names line up; only a row with a queued pattern ("P1→2") takes more. */
 @Composable

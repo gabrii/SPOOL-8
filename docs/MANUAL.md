@@ -200,7 +200,7 @@ Hold a step's white key, and the four knobs change that step.
 | Knob | What it sets |
 | --- | --- |
 | **KNOB 1** | Velocity |
-| **KNOB 2** | Length, in steps |
+| **KNOB 2** | Length, in quarter steps up to 2, then in whole steps |
 | **KNOB 3** | [Chance](#chance-and-cycles) |
 | **KNOB 4** | Pitch. A chord moves together |
 
@@ -208,7 +208,7 @@ Turn **SELECT** while you hold the step for NUDGE, which plays it up to half a s
 
 You can do more while you hold a step:
 
-- Press a later white key to stretch the note to that step. A line under the cells shows how far it reaches.
+- Press a later white key to stretch the note to that step. A line under the cells shows how far it reaches. Press the next step twice for a length of 1.
 - Press **OCT−** or **OCT+** to move the step left or right.
 - Press a black key on a drum track to add another sound, or take it off.
 - Tap **SEQ** to replace its notes. Play the new chord, then tap **SEQ** again.
