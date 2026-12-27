@@ -5,10 +5,10 @@ the screen, in the screen reader and in the sound. **It is reached:** checkpoint
 
 | Image (`--release`) | `main` (`8abaf54`) | Texts and fonts (checkpoint 5) | And smaller code (checkpoint 7) | Saved in all |
 | --- | ---: | ---: | ---: | ---: |
-| Standard | 582,100 B | 559,592 B | 546,364 B | **35,736 B** |
-| SD Card | 670,700 B | 648,236 B | 632,396 B | **38,304 B** |
+| Standard | 582,100 B | 559,592 B | 546,716 B | **35,384 B** |
+| SD Card | 670,700 B | 648,236 B | 632,812 B | **37,888 B** |
 
-Free SRAM: 5,496 B (+1,520) and 4,792 B (+1,528). On an FM-1 it takes 0.5 points of CPU more than `main` on average in eight
+Free SRAM: 5,392 B (+1,416) and 4,648 B (+1,384). On an FM-1 it takes 0.5 points of CPU more than `main` on average in eight
 songs, 0.9 at most; 0.3 of it came with the texts and fonts. No dropout, no crash, the screens the same to the pixel.
 **Not tried: sound to Bluetooth headphones, and pairing** (gabrii has to be there for it).
 
@@ -42,7 +42,7 @@ conflict.
 | `pack-names-4-dictionary` | longer pieces written in the texts' own codes, the second biggest face in the resource region | 560,364 B | 649,028 B |
 | `pack-names-5-fewer-symbols` | 13 symbols that no text uses left out of the small faces: the texts and fonts alone | 559,592 B | 648,236 B |
 | `pack-names-6-inlining` | 63 functions kept apart that the compiler would copy into their callers | 556,444 B | 644,788 B |
-| **`pack-names-7-smaller-code`** | **Start here.** Cold functions inlined into each other, KNIT's outer loop once, LLVM's own settings, the functions kept apart found again. The version in the pull request | **546,364 B** | **632,396 B** |
+| **`pack-names-7-smaller-code`** | **Start here.** Cold functions inlined into each other, KNIT's outer loop once, LLVM's own settings, the functions kept apart found again. The version in the pull request | **546,716 B** | **632,812 B** |
 | `fonts-packed`, `fonts-packed-2-region` | the fonts alone on `main`, without the packed texts | 577,496 B, 575,292 B | 666,100 B, 663,904 B |
 | `feat/pack-names` | what the upstream pull request shows; the same as checkpoint 7 | | |
 | `chore/silent-hardware-tests` | this document, the tools below, silent FM-1 tests (from `loom-control`) | | |
@@ -163,8 +163,9 @@ functions. What is left is large: `draw_main`, `draw_engine`, `input`, `knob_do`
 - Of the 2,362 loads of an SRAM address, 534 are within 2 KB of another one in the same function. Globals that are used
   together in one struct need one address and small offsets: 2 to 4 bytes less each time. Which ones: count the pairs in
   the disassembly.
-- LLVM's global merge pass does this for some (`global-merge-on-external`, in the settings now: 0.3 KB). Its other options, its
-  variants for constants and its merging of functions that differ in a constant give at most 0.2 KB more.
+- LLVM's global merge pass does this for some (`global-merge-on-external`: 0.35 KB), but it reorders `.noinit` too, whose
+  records must stay in place (Traps). To use it, `.noinit` would have to be left out of it, by a change in `fm1-base`. Its
+  other options, its variants for constants and its merging of functions that differ in a constant give at most 0.2 KB more.
 
 ### 5. Constants: 43 KB, of which 20 KB are small tables
 
@@ -250,6 +251,9 @@ checkpoint 7's release and test projects on it. gabrii's projects as of the star
 
 ## Traps
 
+- **What `.noinit` keeps must not move.** The crash record, the boot guard and others are read after a reset, and after an
+  update by the next version, at the same address. A setting of the compiler moved them unseen by every test; a review
+  found it. `compare_trees.sh` compares the places now.
 - **A packed text read by the character** without `txt()`: garbage on the FM-1, a crash in the simulator. Nothing stops
   it at build time.
 - **SD Card only code** is easy to miss: build and run both.
@@ -261,7 +265,7 @@ checkpoint 7's release and test projects on it. gabrii's projects as of the star
   settings, `bt_scan.sh` with a release build; sound over it needs headphones.
 - **The scratch folder does not survive a restart of the computer.** Commit, or keep it in the checkout.
 - A release build rewrites `app/web/install/*.json`: never commit it.
-- **Free SRAM is 5,496 B on Standard, 4,792 on SD Card**, and 2,104 / 2,100 B of cache RAM: a table made at boot costs it.
+- **Free SRAM is 5,392 B on Standard, 4,648 on SD Card**, and 2,104 / 2,100 B of cache RAM: a table made at boot costs it.
 - **A compiler option may be given once**: not in both lists of `build.sh`. A new toolchain may lack one: `Unknown command line
   argument` stops the build; take it out.
 - **The FM-1's CPU load moves by up to a point between versions whose sound code is the same to the byte**: the flash's cache

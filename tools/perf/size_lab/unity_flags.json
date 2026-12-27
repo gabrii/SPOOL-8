@@ -14,7 +14,6 @@
  "disable-block-placement": "true",
  "min-jump-table-entries": "8",
  "jump-threading-threshold": "1",
- "global-merge-on-external": "true",
  "machine-sink-split-probability-threshold": "20",
  "phi-node-folding-threshold": "0"
 }

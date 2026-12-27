@@ -28,14 +28,15 @@ Omitting `--repo` (or setting `LOOM_REPO=/path/to/checkout`) targets the checkou
 ## Is a change the same to a user? (`compare_trees.sh`)
 
 ```sh
-tools/perf/compare_trees.sh ../fm1-main ../fm1-opt /tmp/cmp            # everything, several minutes
+tools/perf/compare_trees.sh ../fm1-main ../fm1-opt /tmp/cmp            # everything, about 5 minutes
 tools/perf/compare_trees.sh ../fm1-main ../fm1-opt /tmp/cmp --quick    # screens and speech only, about a minute
 ```
 
 Copies both checkouts into the output folder and builds only the copies. Compares every scenario's screens, both
 layout sweeps, the screen reader's lines and words, and the names of the standard suite's results. For the second tree
-it also builds both releases (their sizes), and runs `tests/run_tests.sh` and `tests/card/run.sh`. It ends with a short
-summary and exits 0 only if all is the same and all passes. A test that says `skip` is listed as not run (no zig: no
+it also builds both releases (their sizes), and runs `tests/run_tests.sh` and `tests/card/run.sh`. When a card test
+fails, all of them are run on both trees and compared. What `.noinit` keeps across a reset or an update (the crash record)
+must be at the same addresses. It ends with a short summary and exits 0 only if all is the same and all passes. A test that says `skip` is listed as not run (no zig: no
 browser build). Without mtools on macOS it makes its own stand-ins. Set `PYTHON` (Pillow) and `AC79_SDK` as for a
 build. A `status.png` shows a measured load: when it differs, the script runs that scenario again alone.
 

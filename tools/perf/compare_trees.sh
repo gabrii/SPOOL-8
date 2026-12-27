@@ -162,9 +162,16 @@ P
         sh tests/run_tests.sh > "$OUT/log/$1.tests.log" 2>&1 </dev/null; echo $? > "$OUT/log/$1.tests.rc"
         grep -E '^  (ok|FAIL|skip) ' "$OUT/log/$1.tests.log" | sed 's/ (.*//' | sort > "$OUT/log/$1.names"
     }
+    card_script() {     # tests/card/run.sh, but each kind of card image made once and copied: making one takes 15 s
+        { echo 'fresh() { fresh_img=build/gen/fresh$(echo "$*" | tr -d " -").img
+[ -s "$fresh_img" ] || "${PYTHON:-python3}" tests/card/make_image.py "$fresh_img" "$@" || return 1
+cp "$fresh_img" build/gen/card.img; }'
+          sed 's|"$PY" tests/card/make_image.py build/gen/card.img|fresh|' tests/card/run.sh; } > tests/card/run_once.sh
+        grep -q '^fresh' tests/card/run_once.sh || cp tests/card/run.sh tests/card/run_once.sh
+    }
     card_all() {    # card_all SIDE: every check's result, without what a run decides (hashes, room left, times)
         cd "$OUT/$1" || return
-        sed 's/exit 1/:/g; s/^set -e/set +e/' tests/card/run.sh > tests/card/run_all.sh; rm -f build/card/*.txt
+        card_script; sed 's/exit 1/:/g; s/^set -e/set +e/' tests/card/run_once.sh > tests/card/run_all.sh; rm -f build/card/*.txt
         sh tests/card/run_all.sh > "$OUT/log/$1.all.log" 2>&1 </dev/null
         for f in build/card/*.txt; do echo "== $(basename "$f")"; grep -E '^ +ok |^FAIL' "$f"; done |
             sed -E 's/_[0-9A-F]{8}\././; s/[0-9]+ sectors free//; s/[0-9]+ ms//' > "$OUT/log/$1.all"
@@ -172,7 +179,7 @@ P
     card() {
         cd "$OUT/card" || return
         build card.release.log --card --release "$VER"
-        sh tests/card/run.sh > "$OUT/log/card.tests.log" 2>&1 </dev/null; r=$?; echo $r > "$OUT/log/card.tests.rc"
+        card_script; sh tests/card/run_once.sh > "$OUT/log/card.tests.log" 2>&1 </dev/null; r=$?; echo $r > "$OUT/log/card.tests.rc"
         if [ $r != 0 ]; then      # does MAIN fail too? Both to the end, whatever fails
             say "a card test failed: all of them, on both"
             copy "$MAIN" "$OUT/mcard"; ( card_all card ) & ( card_all mcard ) & wait
@@ -203,6 +210,17 @@ if [ -z "$QUICK" ]; then
     else
         echo "standard suite's results: DIFFER (< MAIN, > CAND)"; diff log/main.names log/cand.names | grep '^[<>]'; same=0
     fi
+    # what .noinit keeps across a reset or an update (the crash record first): where each thing is, on both
+    for s in main cand; do
+        "$(ls "$HOME"/.pi32v2-llvm/current/bin/llvm-nm 2>/dev/null || command -v llvm-nm)" -n "$s"/app/build/loom.elf 2>/dev/null |
+            tr -d '\r' | awk 'tolower($1) ~ /^0*1c7c/ { if ($3 == "_spare_start") exit; print $1, $3 }' > "log/$s.noinit"
+    done
+    if [ -s log/main.noinit ] && cmp -s log/main.noinit log/cand.noinit; then
+        echo "memory kept across resets: the same places ($(grep -c . log/cand.noinit))"
+    elif [ -s log/main.noinit ]; then
+        echo "memory kept across resets: DIFFERS (< MAIN, > CAND): the next update may misread the crash record"
+        diff log/main.noinit log/cand.noinit | grep '^[<>]'; same=0
+    else problem "memory kept across resets: not compared (llvm-nm, main/app/build/loom.elf)"; fi
     echo "release $VER sizes (CAND):"
     for k in "standard std.release.log" "SD_card card.release.log"; do
         set -- $k
