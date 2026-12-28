@@ -15,9 +15,10 @@ CARD="app/build/loom-card-$V.fwsc"
 [ -f "$CARD" ] || { echo "no $CARD: run ./build.sh --card --release $V first"; exit 1; }
 REMOTE="$(git remote get-url origin)"
 REPO="$(printf %s "$REMOTE" | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
-gh release view "lc-$V" -R "$REPO" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "loom-control-$V.apk" ||
+REL="$(gh release view "lc-$V" -R "$REPO" --json assets,publishedAt --jq '.publishedAt[:10], .assets[].name' 2>/dev/null || true)"
+printf '%s\n' "$REL" | grep -qx "loom-control-$V.apk" ||
     { echo "no loom-control-$V.apk in a release lc-$V of $REPO: publish that first, the page links to it"; exit 1; }
-"$PY" tools/make_installer_pages.py "$PKG" "$V" build/installer_pages "$CARD"
+"$PY" tools/make_installer_pages.py "$PKG" "$V" build/installer_pages "$CARD" "$(printf '%s\n' "$REL" | head -1)"
 SHA="$(git rev-parse --short HEAD)"
 cd build/installer_pages
 rm -rf .git

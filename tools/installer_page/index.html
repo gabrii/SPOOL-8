@@ -1,141 +1,238 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0
-     LOOM-8 Control's page: LOOM-8 from its own installer first, then LOOM-8 Control over it. tools/make_installer_pages.py
+     LOOM-8 Control's page: LOOM-8 and its extra sounds from its own site first, then LOOM-8 Control over it. tools/make_installer_pages.py
      fills in {{...}} and inlines base/web's fm1ports.js, fm1pkg.js and fm1ota.js, and control.js. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOOM-8 Control</title>
-<meta name="description" content="Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2 and an Android phone.">
+<meta name="description" content="Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2, with its tracks, knobs and meters on your phone.">
 <meta property="og:title" content="LOOM-8 Control">
-<meta property="og:description" content="Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2 and an Android phone.">
+<meta property="og:description" content="Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2, with its tracks, knobs and meters on your phone.">
 <link rel="icon" href="data:image/svg+xml,{{ICON}}">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-  :root { --ground: #f4f3f1; --card: #ffffff; --rule: #dcdbd8; --muted: #5f5f67; --ink: #1c1c20; --accent: #b0285f;
-          --on-accent: #ffffff; --bad: #b3261e; --focus: #2f5f9a; color-scheme: light; }
-  @media (prefers-color-scheme: dark) {
-    :root { --ground: #101014; --card: #18181e; --rule: #2e2e36; --muted: #a2a2aa; --ink: #ebebee; --accent: #ff5caa;
-            --on-accent: #1a0010; --bad: #ff8a80; --focus: #8fb4e0; color-scheme: dark; }
-  }
+  :root { --ground: #f4f3f1; --card: #ffffff; --rule: #dcdbd8; --muted: #5f5f67; --ink: #1c1c20; --accent: #b0285f; --weft: #cbcac5;
+          --bad: #b3261e; --focus: #2f5f9a; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --ground: #101014; --card: #18181e; --rule: #2e2e36; --muted: #a2a2aa; --ink: #ebebee;
+          --accent: #ff5caa; --weft: #34343c; --bad: #ff8a80; --focus: #8fb4e0; color-scheme: dark; } }
+  /* the FM-1's screen: black, whatever the theme */
+  .screen { --ground: #000000; --card: #141418; --rule: #34343c; --muted: #a2a2aa; --ink: #ebebee; --accent: #ff5caa; --weft: #3a3a40; --focus: #8fb4e0;
+            background: #000; color: var(--ink); color-scheme: dark; }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
-  main, footer { max-width: 46rem; margin: 0 auto; padding-inline: 20px; }
-  h1, h2, h3, .tag { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700; line-height: 1.15; text-wrap: balance; }
-  h1 { font-size: clamp(2.4rem, 7vw, 3.4rem); line-height: 1; margin: 0 0 1rem; }
-  h2 { font-size: 1.7rem; margin: 0 0 .6rem; }
-  h3 { font-size: 1.4rem; margin: 0 0 .5rem; }
+  .in { max-width: 68rem; margin: 0 auto; padding-inline: 24px; }
+  h1, h2, h3, .tag, .brand, .store b { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+  h1 { margin: 0; }
+  h2 { font-size: clamp(2.2rem, 5vw, 3rem); margin: 0 0 1rem; }
+  h3 { font-size: 1.65rem; margin: 0 0 .6rem; display: flex; align-items: center; gap: .7rem; }
   p { margin: 0 0 1rem; text-wrap: pretty; }
   a { color: var(--accent); text-underline-offset: .15em; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
   .nb { white-space: nowrap; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-  .hero { display: grid; grid-template-columns: 1fr 15rem; gap: 2.5rem; align-items: center; padding-block: 4rem 3.5rem; }
-  .hero p { max-width: 27rem; }
-  .hero .lede { font-size: 1.25rem; line-height: 1.45; }
-  .hero p:last-child { margin: 0; color: var(--muted); }
-  .screen { background: #000; border: 1px solid #2e2e36; border-radius: 18px; aspect-ratio: 1; width: 100%; display: block; }
-  .screen text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; text-anchor: middle; }
-
-  .steps { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 14px; }
-  .steps > li { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 1.5rem 1.6rem;
-                display: grid; grid-template-columns: 2.6rem 1fr; column-gap: 1.1rem; }
-  .steps > li > div { min-width: 0; }
-  .steps > li > div > :last-child { margin-bottom: 0; }
-  .tag { width: 2.6rem; height: 1.8rem; border-radius: 1rem; display: grid; place-items: center; font-size: 1.15rem;
-         color: #101014; background: var(--track); }
   .small { font-size: .95rem; color: var(--muted); }
+
+  .top { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--rule); }
+  .top .in { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding-block: .95rem; }
+  .brand { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.45rem; line-height: 1; color: var(--ink); text-decoration: none; }
+  .brand svg { height: 1.4rem; width: auto; }
+  .top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; font-weight: 600; font-size: 1rem; }
+  .top nav a { color: var(--muted); text-decoration: none; padding-block: .2rem; }
+  .top nav a:hover { color: var(--ink); }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 5rem; align-items: center; padding-block: 5rem; }
+  .logo { display: block; width: 100%; height: auto; }
+  .hero .lede { font-size: 1.5rem; line-height: 1.4; }
+  .hero .small { font-size: 1.0625rem; }
+  .go-to { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.8rem 0 1.6rem; }
+  .updated { display: inline-block; border: 1px solid var(--rule); border-radius: 2rem; padding: .3rem 1rem; font-size: .95rem; color: var(--muted); text-decoration: none; }
+  .updated:hover { color: var(--ink); border-color: var(--muted); }
+  /* four bars on the eight tracks: played once as the page opens, and again under the pointer */
+  .cloth { position: relative; height: 100px; overflow: hidden; }
+  .cloth svg { display: block; width: 100%; height: 100%; }
+  .cloth::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: 0;
+                  background: linear-gradient(90deg, #fff 20px, transparent 20px) 0 0 / {{CLOTH_W}}px 100% repeat-x; }
+
+  .cols { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 5rem; padding-block: 5.5rem 0; }
+  .side { align-self: start; position: sticky; top: 6rem; }
+  .side > :last-child { margin-bottom: 0; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2rem; }
+  .steps > li > div:last-child { padding-bottom: 3.6rem; }
+  .steps > li:last-child > div:last-child { padding-bottom: .4rem; }
+  /* the warp runs down all the steps; each brings its own thread over the weft */
+  .warp { display: flex; gap: 6px; }
+  .warp i { width: 6px; background: repeating-linear-gradient(var(--ground) 0 8px, var(--weft) 8px 13px, var(--ground) 13px 16px); }
+  .warp i:nth-child(even) { background-position-y: 8px; }
+  .warp i.on, .done .warp i { background-image: repeating-linear-gradient(var(--c) 0 8px, var(--weft) 8px 13px, var(--ground) 13px 16px); }
+  .tag { flex: none; width: 2.5rem; height: 1.75rem; border-radius: 1rem; display: grid; place-items: center; font-size: 1.15rem; color: #101014; background: var(--track); }
   .button, button { font: 600 1.0625rem/1.2 "Barlow", "Helvetica Neue", Arial, sans-serif; display: inline-block; border: 0; border-radius: 10px;
-                    padding: .8rem 1.25rem; background: var(--accent); color: var(--on-accent); text-decoration: none; cursor: pointer; }
+                    padding: .85rem 1.3rem; background: var(--track, #ff5caa); color: #101014; text-decoration: none; cursor: pointer; }
   .button:hover, button:hover { filter: brightness(1.08); }
   button:disabled { background: var(--rule); color: var(--muted); cursor: default; filter: none; }
-  button.plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+  .plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule); }
+  .plain:hover { box-shadow: inset 0 0 0 2px var(--muted); }
+  .pair { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.3rem 0 1rem; }
   progress { display: block; width: 100%; height: 10px; margin: 1.1rem 0 .6rem; appearance: none; border: 0; border-radius: 5px; background: var(--rule); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--rule); }
   progress::-webkit-progress-value { background: var(--track); border-radius: 5px; }
   progress::-moz-progress-bar { background: var(--track); border-radius: 5px; }
   progress[hidden], #status:empty, #alert:empty { display: none; }
-  .steps .go { margin: 0; }
   #status, #alert { margin: .9rem 0 0; }
   #status { font-variant-numeric: tabular-nums; }
   #alert { color: var(--bad); }
 
-  section { padding-block: 3.5rem 0; }
-  .shot { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--rule); background: #000; margin-top: 1.4rem; }
-  footer { margin-top: 3.5rem; padding-block: 1.6rem 3.5rem; }
-  footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1.6rem; margin: 0; }
+  .app { margin-top: 5.5rem; padding-block: 5.5rem; }
+  .app .in { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem 5rem; align-items: center; }
+  .shot { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--rule); }
+  .stores { display: grid; gap: 12px; margin-top: 1.6rem; }
+  .store { border-radius: 12px; padding: .75rem 1.2rem .85rem; font-size: .95rem; line-height: 1.35; text-decoration: none; }
+  .store b { display: block; font-size: 1.5rem; }
+  a.store { background: #28ccc0; color: #101014; }
+  a.store:hover { filter: brightness(1.08); }
+  span.store { color: var(--muted); border: 2px dashed var(--rule); }
 
-  dialog { width: min(30rem, calc(100vw - 32px)); border: 1px solid var(--rule); border-radius: 16px; padding: 1.6rem; background: var(--card); color: var(--ink); }
+  .back { padding-block: 5.5rem 4.5rem; }
+  .back p { max-width: 38rem; }
+  footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
+
+  dialog { width: min(30rem, calc(100vw - 32px)); border: 1px solid var(--rule); border-radius: 16px; padding: 1.6rem; background: var(--card); color: var(--ink); --track: #f4c83c; }
   dialog:focus-visible { outline: none; }
   dialog::backdrop { background: rgb(0 0 0 / .6); }
-  dialog h2 { font-size: 1.4rem; }
+  dialog h2 { font-size: 1.5rem; }
   .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 1.4rem; }
   .warn { border-left: 4px solid var(--bad); padding-left: .9rem; }
 
-  @media (max-width: 40rem) {
-    .hero { grid-template-columns: 1fr; gap: 2rem; padding-block: 2.5rem 2.5rem; }
-    .screen { max-width: 13rem; }
-    .steps > li { grid-template-columns: 1fr; row-gap: .9rem; padding: 1.25rem; }
-    .button, .go button { width: 100%; text-align: center; }
+  @media (prefers-reduced-motion: no-preference) {
+    .logo g { animation: weave .4s cubic-bezier(.2, .8, .3, 1) backwards; animation-delay: calc(var(--j) * 45ms + 150ms); }
+    @keyframes weave { from { opacity: 0; transform: translateX(var(--from)); } }
+    .cloth::after { animation: play 5s steps({{STEPS}}) .7s; }
+    .cloth:hover::after { animation: again 5s steps({{STEPS}}) infinite; }
+    @keyframes play { from { background-position-x: 0; opacity: 1; } to { background-position-x: {{CLOTH_W}}px; opacity: 1; } }
+    @keyframes again { from { background-position-x: 0; opacity: 1; } to { background-position-x: {{CLOTH_W}}px; opacity: 1; } }
   }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media (max-width: 60rem) {
+    .hero { gap: 3rem; }
+    .cols, .app .in { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .side { position: static; }
+    .stores { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 44rem) {
+    .in { padding-inline: 20px; }
+    .top { position: static; }
+    .top nav { margin-left: 0; gap: .1rem 1.15rem; }
+    html { scroll-padding-top: 1rem; }
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; padding-block: 2.6rem 3rem; }
+    .logo { max-width: 17rem; }
+    .hero .lede { font-size: 1.3rem; }
+    .cols, .app, .back { padding-top: 3.5rem; }
+    .app { margin-top: 3.5rem; padding-bottom: 3.5rem; }
+    .steps > li { gap: 1.2rem; }
+    .warp i:not(.on) { display: none; }
+    .steps > li > div:last-child { padding-bottom: 2.8rem; }
+    h3 { font-size: 1.45rem; }
+  }
+  @media (max-width: 26rem) { .pair .button, .pair button { width: 100%; text-align: center; } }
 </style>
 </head>
 <body>
+<header class="top screen">
+  <div class="in">
+    <a class="brand" href="./">{{MARK}}<span>LOOM-8 Control</span></a>
+    <nav aria-label="LOOM-8 Control">
+      <a href="#install">Install</a>
+      <a href="#app">App</a>
+      <a href="{{NEWS}}">What's new</a>
+      <a href="{{LOOM}}backup/">Backup</a>
+      <a href="{{LOOM}}manual/">LOOM-8 manual</a>
+      <a href="{{REPO}}">Source</a>
+    </nav>
+  </div>
+</header>
 <main>
-  <div class="hero">
-    <div>
-      <h1>LOOM-8 Control</h1>
-      <p class="lede">Play LOOM-8 on your M-VAVE FM-1 from an Akai APC Key 25 MK2, with your tracks, knobs and meters on an Android phone.</p>
-      <p>This is <a href="{{LOOM}}">LOOM-8</a>, Charles Vestal's groovebox for the FM-1, with a link to the app and <a href="{{DIFF}}">a few small changes</a>.</p>
+  <div class="screen">
+    <div class="in hero">
+      <!-- (the letters: Barlow Semi Condensed Bold as paths, each word's ink as wide as the threads, 120) -->
+      <h1><svg class="logo" viewBox="0 0 120 99.57" role="img" aria-label="LOOM-8 Control">
+        <path fill="#ebebee" d="M0 27.55V0.48Q0 0.28 0.14 0.14Q0.28 0 0.48 0H5.17Q5.37 0 5.51 0.14Q5.65 0.28 5.65 0.48V22.98Q5.65 23.18 5.85 23.18H16.58Q16.78 23.18 16.92 23.32Q17.06 23.46 17.06 23.66V27.55Q17.06 27.75 16.92 27.89Q16.78 28.03 16.58 28.03H0.48Q0.28 28.03 0.14 27.89Q0 27.75 0 27.55ZM19.5 19.34V8.69Q19.5 6.01 20.66 3.96Q21.82 1.92 23.92 0.8Q26.03 -0.32 28.79 -0.32Q31.55 -0.32 33.67 0.8Q35.8 1.92 36.96 3.96Q38.12 6.01 38.12 8.69V19.34Q38.12 22.06 36.96 24.1Q35.8 26.15 33.67 27.27Q31.55 28.39 28.79 28.39Q26.03 28.39 23.92 27.27Q21.82 26.15 20.66 24.1Q19.5 22.06 19.5 19.34ZM32.47 19.58V8.53Q32.47 6.73 31.47 5.63Q30.47 4.52 28.79 4.52Q27.15 4.52 26.15 5.63Q25.15 6.73 25.15 8.53V19.58Q25.15 21.34 26.15 22.44Q27.15 23.54 28.79 23.54Q30.47 23.54 31.47 22.44Q32.47 21.34 32.47 19.58ZM41.4 19.34V8.69Q41.4 6.01 42.56 3.96Q43.72 1.92 45.83 0.8Q47.93 -0.32 50.69 -0.32Q53.45 -0.32 55.58 0.8Q57.7 1.92 58.86 3.96Q60.02 6.01 60.02 8.69V19.34Q60.02 22.06 58.86 24.1Q57.7 26.15 55.58 27.27Q53.45 28.39 50.69 28.39Q47.93 28.39 45.83 27.27Q43.72 26.15 42.56 24.1Q41.4 22.06 41.4 19.34ZM54.37 19.58V8.53Q54.37 6.73 53.37 5.63Q52.37 4.52 50.69 4.52Q49.05 4.52 48.05 5.63Q47.05 6.73 47.05 8.53V19.58Q47.05 21.34 48.05 22.44Q49.05 23.54 50.69 23.54Q52.37 23.54 53.37 22.44Q54.37 21.34 54.37 19.58ZM79.76 0H84.4Q84.6 0 84.74 0.14Q84.88 0.28 84.88 0.48V27.55Q84.88 27.75 84.74 27.89Q84.6 28.03 84.4 28.03H79.72Q79.52 28.03 79.38 27.89Q79.24 27.75 79.24 27.55V9.77Q79.24 9.61 79.16 9.59Q79.08 9.57 79 9.69L75.32 15.78Q75.16 16.1 74.75 16.1H73.83Q73.43 16.1 73.27 15.78L69.59 9.69Q69.51 9.57 69.43 9.59Q69.35 9.61 69.35 9.77V27.55Q69.35 27.75 69.21 27.89Q69.07 28.03 68.87 28.03H64.18Q63.98 28.03 63.84 27.89Q63.7 27.75 63.7 27.55V0.48Q63.7 0.28 63.84 0.14Q63.98 0 64.18 0H68.83Q69.23 0 69.39 0.32L74.19 8.21Q74.31 8.45 74.43 8.21L79.2 0.32Q79.36 0 79.76 0ZM87.97 18.14V14.25Q87.97 14.05 88.11 13.91Q88.25 13.77 88.45 13.77H100.22Q100.42 13.77 100.56 13.91Q100.7 14.05 100.7 14.25V18.14Q100.7 18.34 100.56 18.48Q100.42 18.62 100.22 18.62H88.45Q88.25 18.62 88.11 18.48Q87.97 18.34 87.97 18.14ZM120 19.86Q120 22.06 119.2 23.78Q118.24 25.91 116.26 27.13Q114.27 28.35 111.59 28.35Q108.95 28.35 106.91 27.17Q104.86 25.99 103.86 23.78Q103.1 22.02 103.1 19.86Q103.1 17.54 103.9 15.86Q104.54 14.37 105.95 13.49Q106.11 13.37 105.95 13.21Q104.74 12.33 104.1 11.05Q103.26 9.41 103.26 7.37Q103.26 4.92 104.42 3.16Q105.43 1.44 107.31 0.46Q109.19 -0.52 111.55 -0.52Q113.95 -0.52 115.8 0.42Q117.64 1.36 118.68 3.12Q119.84 4.96 119.84 7.41Q119.84 9.41 118.96 11.09Q118.2 12.41 117.08 13.17Q116.92 13.33 117.08 13.45Q118.48 14.29 119.16 15.82Q120 17.58 120 19.86ZM108.83 7.77Q108.83 8.81 109.23 9.69Q109.91 11.29 111.55 11.29Q113.23 11.29 113.91 9.65Q114.27 8.85 114.27 7.73Q114.27 6.89 113.95 6.05Q113.67 5.29 113.03 4.8Q112.39 4.32 111.55 4.32Q110.71 4.32 110.07 4.78Q109.43 5.25 109.15 6.09Q108.83 6.93 108.83 7.77ZM114.39 19.46Q114.39 18.18 113.99 17.18Q113.67 16.34 113.05 15.86Q112.43 15.38 111.55 15.38Q109.79 15.38 109.15 17.18Q108.75 18.02 108.75 19.42Q108.75 20.62 109.15 21.7Q109.47 22.54 110.09 23.02Q110.71 23.5 111.55 23.5Q112.39 23.5 113.01 23.04Q113.63 22.58 113.95 21.74Q114.39 20.78 114.39 19.46Z"/>
+        <g transform="translate(0 35.03)">{{THREADS}}</g>
+        <path fill="#ebebee" d="M0 92.74V83.79Q0 81.7 0.92 80.1Q1.84 78.51 3.51 77.64Q5.18 76.77 7.37 76.77Q9.56 76.77 11.24 77.62Q12.91 78.48 13.83 80.02Q14.75 81.57 14.75 83.63V83.79Q14.75 83.95 14.63 84.08Q14.52 84.21 14.36 84.21L10.59 84.37Q10.21 84.37 10.21 84.01V83.6Q10.21 82.28 9.43 81.47Q8.66 80.67 7.37 80.67Q6.09 80.67 5.31 81.47Q4.54 82.28 4.54 83.6V93.03Q4.54 94.35 5.31 95.14Q6.09 95.93 7.37 95.93Q8.66 95.93 9.43 95.14Q10.21 94.35 10.21 93.03V92.61Q10.21 92.26 10.59 92.26L14.36 92.42Q14.52 92.42 14.63 92.53Q14.75 92.64 14.75 92.8V92.9Q14.75 94.96 13.83 96.54Q12.91 98.12 11.24 98.97Q9.56 99.82 7.37 99.82Q5.18 99.82 3.51 98.95Q1.84 98.09 0.92 96.48Q0 94.87 0 92.74ZM17.26 92.58V84.01Q17.26 81.86 18.19 80.22Q19.13 78.57 20.82 77.67Q22.51 76.77 24.73 76.77Q26.95 76.77 28.66 77.67Q30.36 78.57 31.3 80.22Q32.23 81.86 32.23 84.01V92.58Q32.23 94.77 31.3 96.41Q30.36 98.05 28.66 98.95Q26.95 99.86 24.73 99.86Q22.51 99.86 20.82 98.95Q19.13 98.05 18.19 96.41Q17.26 94.77 17.26 92.58ZM27.69 92.77V83.89Q27.69 82.44 26.88 81.55Q26.08 80.67 24.73 80.67Q23.41 80.67 22.6 81.55Q21.8 82.44 21.8 83.89V92.77Q21.8 94.19 22.6 95.07Q23.41 95.96 24.73 95.96Q26.08 95.96 26.88 95.07Q27.69 94.19 27.69 92.77ZM46.72 77.03H50.45Q50.61 77.03 50.73 77.14Q50.84 77.25 50.84 77.41V99.18Q50.84 99.34 50.73 99.45Q50.61 99.57 50.45 99.57H46.53Q46.2 99.57 46.07 99.28L39.92 86.17Q39.86 86.08 39.8 86.08Q39.73 86.08 39.73 86.2L39.76 99.18Q39.76 99.34 39.65 99.45Q39.54 99.57 39.38 99.57H35.64Q35.48 99.57 35.37 99.45Q35.26 99.34 35.26 99.18V77.41Q35.26 77.25 35.37 77.14Q35.48 77.03 35.64 77.03H39.54Q39.86 77.03 39.99 77.32L46.14 90.42Q46.2 90.52 46.27 90.52Q46.33 90.52 46.33 90.39V77.41Q46.33 77.25 46.44 77.14Q46.56 77.03 46.72 77.03ZM68.65 77.41V80.57Q68.65 80.73 68.53 80.84Q68.42 80.96 68.26 80.96H63.36Q63.2 80.96 63.2 81.12V99.18Q63.2 99.34 63.09 99.45Q62.98 99.57 62.82 99.57H59.05Q58.89 99.57 58.78 99.45Q58.66 99.34 58.66 99.18V81.12Q58.66 80.96 58.5 80.96H53.77Q53.61 80.96 53.5 80.84Q53.38 80.73 53.38 80.57V77.41Q53.38 77.25 53.5 77.14Q53.61 77.03 53.77 77.03H68.26Q68.42 77.03 68.53 77.14Q68.65 77.25 68.65 77.41ZM81.33 99.24 78.08 90.36Q78.01 90.23 77.92 90.23H75.89Q75.73 90.23 75.73 90.39V99.18Q75.73 99.34 75.62 99.45Q75.5 99.57 75.34 99.57H71.57Q71.41 99.57 71.3 99.45Q71.19 99.34 71.19 99.18V77.41Q71.19 77.25 71.3 77.14Q71.41 77.03 71.57 77.03H79.43Q81.33 77.03 82.81 77.88Q84.29 78.73 85.1 80.28Q85.9 81.83 85.9 83.82Q85.9 85.88 85 87.4Q84.1 88.91 82.46 89.65Q82.3 89.71 82.36 89.87L86.03 99.12Q86.06 99.18 86.06 99.28Q86.06 99.57 85.71 99.57H81.78Q81.43 99.57 81.33 99.24ZM75.73 81.08V86.59Q75.73 86.75 75.89 86.75H78.69Q79.88 86.75 80.62 85.96Q81.36 85.17 81.36 83.85Q81.36 82.5 80.62 81.71Q79.88 80.92 78.69 80.92H75.89Q75.73 80.92 75.73 81.08ZM88.29 92.58V84.01Q88.29 81.86 89.22 80.22Q90.15 78.57 91.84 77.67Q93.53 76.77 95.76 76.77Q97.98 76.77 99.68 77.67Q101.39 78.57 102.32 80.22Q103.26 81.86 103.26 84.01V92.58Q103.26 94.77 102.32 96.41Q101.39 98.05 99.68 98.95Q97.98 99.86 95.76 99.86Q93.53 99.86 91.84 98.95Q90.15 98.05 89.22 96.41Q88.29 94.77 88.29 92.58ZM98.72 92.77V83.89Q98.72 82.44 97.91 81.55Q97.11 80.67 95.76 80.67Q94.44 80.67 93.63 81.55Q92.83 82.44 92.83 83.89V92.77Q92.83 94.19 93.63 95.07Q94.44 95.96 95.76 95.96Q97.11 95.96 97.91 95.07Q98.72 94.19 98.72 92.77ZM106.28 99.18V77.41Q106.28 77.25 106.4 77.14Q106.51 77.03 106.67 77.03H110.44Q110.6 77.03 110.71 77.14Q110.82 77.25 110.82 77.41V95.51Q110.82 95.67 110.98 95.67H119.61Q119.77 95.67 119.89 95.78Q120 95.9 120 96.06V99.18Q120 99.34 119.89 99.45Q119.77 99.57 119.61 99.57H106.67Q106.51 99.57 106.4 99.45Q106.28 99.34 106.28 99.18Z"/>
+      </svg></h1>
+      <div>
+        <p class="lede">Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2, with its tracks, knobs and meters on your phone.</p>
+        <p class="small">It's Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, connected to the app, with <a href="{{DIFF}}">a few small changes</a>.</p>
+        <p class="go-to"><a class="button" href="#install">Install it</a><a class="button plain" href="#app">Get the app</a></p>
+        <a class="updated" href="{{NEWS}}">Updated to {{VERSION}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
+      </div>
     </div>
-    <svg class="screen" viewBox="0 0 240 240" role="img" aria-label="The FM-1's screen as it starts: LOOM-8, Control {{VERSION}}">
-      <text x="120" y="101" font-size="31" font-weight="700" fill="#ebebee">{{NAME}}</text>
-      {{THREADS}}
-      <text x="120" y="177" font-size="16" font-weight="600" fill="#96969c">CONTROL {{VERSION_UPPER}}</text>
-    </svg>
+    <div class="cloth" aria-hidden="true">{{CLOTH}}</div>
   </div>
 
-  <h2>Install it in two steps</h2>
-  <p>You need a computer with Chrome or Edge, and the FM-1 connected to it by USB.</p>
-  <ol class="steps">
-    <li style="--track: #ff5caa">
-      <span class="tag" aria-hidden="true">1</span>
-      <div>
-        <h3>Install LOOM-8</h3>
-        <p>LOOM-8's own installer puts it on the FM-1, with its sounds and everything else it needs. If yours already has LOOM-8 {{BASE}}, go to step 2.</p>
-        <p><a class="button" href="{{LOOM}}install/" target="_blank" rel="noopener">Open LOOM-8's installer<span class="sr"> (opens in a new tab)</span></a></p>
-        <p class="small">Samples on an m-card or a USB drive? Use <a href="{{LOOM}}install/card/" target="_blank" rel="noopener">LOOM-8 SD's installer<span class="sr"> (opens in a new tab)</span></a> instead.</p>
-      </div>
-    </li>
-    <li style="--track: #28ccc0">
-      <span class="tag" aria-hidden="true">2</span>
-      <div>
-        <h3>Install LOOM-8 Control over it</h3>
-        <p>This replaces only the firmware. Your projects, presets and samples stay on the FM-1. It works for both LOOM-8 and LOOM-8 SD.</p>
-        <p class="go"><button type="button" id="go">Install LOOM-8 Control {{VERSION}}</button></p>
-        <label class="sr" for="bar">Progress</label>
-        <progress id="bar" max="100" value="0" hidden></progress>
-        <p id="status" role="status"></p>
-        <p id="alert" role="alert"></p>
-      </div>
-    </li>
-  </ol>
-
-  <section>
-    <h2>Then get the app</h2>
-    <p>The app connects to the FM-1 over Bluetooth or USB, and to the APC Key 25 MK2 over USB. Its guide shows what every pad, key and knob does. It needs Android 11 or later.</p>
-    <p><a class="button" href="{{APK}}">Download the app (APK)</a></p>
-    <img class="shot" src="app.webp" width="1380" height="648" alt="The app: eight tracks with their meters and mute buttons on the left, the FM-1's eight knobs with their values on the right.">
+  <section class="in cols" id="install">
+    <div class="side">
+      <h2>Install it</h2>
+      <p>You need a computer with Chrome or Edge, and the FM-1 connected to it by USB.</p>
+      <p>Already have LOOM-8 {{BASE}}? <a href="#step-3">Go to step 3</a>.</p>
+      <p>Already have projects in LOOM-8? <a href="{{LOOM}}backup/" target="_blank" rel="noopener">Back them up<span class="sr"> (opens in a new tab)</span></a> first.</p>
+    </div>
+    <ol class="steps" id="steps">
+      <li style="--track: #ff5caa">
+        {{WARP_1}}
+        <div>
+          <h3><span class="tag" aria-hidden="true">1</span><span>Install LOOM-8</span></h3>
+          <p>From LOOM-8's own installer, which also brings its sounds. Choose LOOM-8 SD if you play samples from an m-card or a USB drive.</p>
+          <p class="pair"><a class="button" href="{{LOOM}}install/" target="_blank" rel="noopener">Install LOOM-8<span class="sr"> (opens in a new tab)</span></a><a class="button plain" href="{{LOOM}}install/card/" target="_blank" rel="noopener">Install LOOM-8 SD<span class="sr"> (opens in a new tab)</span></a></p>
+        </div>
+      </li>
+      <li style="--track: #28ccc0">
+        {{WARP_2}}
+        <div>
+          <h3><span class="tag" aria-hidden="true">2</span><span>Add extra sounds</span></h3>
+          <p>The slice engine's presets are silent until you add LOOM-8's four drum breaks. On the samples page, press <b>Connect</b>, <b>Add the breaks</b>, then <b>Send to the FM-1</b>. Your own samples go there too.</p>
+          <p>LOOM-8 SD already has the breaks, so its page is only for samples of your own.</p>
+          <p class="pair"><a class="button" href="{{LOOM}}samples/" target="_blank" rel="noopener">Samples for LOOM-8<span class="sr"> (opens in a new tab)</span></a><a class="button plain" href="{{LOOM}}samples/card/" target="_blank" rel="noopener">Samples for LOOM-8 SD<span class="sr"> (opens in a new tab)</span></a></p>
+        </div>
+      </li>
+      <li style="--track: #f4c83c">
+        {{WARP_3}}
+        <div>
+          <h3 id="step-3"><span class="tag" aria-hidden="true">3</span><span>Install LOOM-8 Control over it</span></h3>
+          <p>This replaces only the firmware: your projects, presets and samples stay on the FM-1. It finds out whether yours has LOOM-8 or LOOM-8 SD, and installs the right one.</p>
+          <p class="pair"><button type="button" id="go">Install LOOM-8 Control</button></p>
+          <label class="sr" for="bar">Progress</label>
+          <progress id="bar" max="100" value="0" hidden></progress>
+          <p id="status" role="status"></p>
+          <p id="alert" role="alert"></p>
+        </div>
+      </li>
+    </ol>
   </section>
 
-  <section>
+  <section class="app screen" id="app">
+    <div class="in">
+      <div>
+        <h2>Get the app</h2>
+        <p>It connects to the FM-1 over Bluetooth or USB, and to the APC Key 25 MK2 over USB. Its guide shows what every pad, key and knob does.</p>
+        <p>{{NEEDS}}</p>
+        <div class="stores">
+          {{ANDROID}}
+          {{IPHONE}}
+        </div>
+      </div>
+      <img class="shot" src="app.webp" width="1380" height="648" alt="The app: eight tracks with their meters and mute buttons on the left, the FM-1's eight knobs with their values on the right.">
+    </div>
+  </section>
+
+  <section class="in back">
     <h2>Going back</h2>
     <p>To return to LOOM-8 without Control, run <a href="{{LOOM}}install/">LOOM-8's installer</a> again. The same page can put M-VAVE's own firmware back.</p>
   </section>
 </main>
-<footer>
+<footer class="in">
   <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE or Akai; FM-1 and APC Key 25 are trademarks of their owners.</p>
 </footer>
 
@@ -231,6 +328,7 @@ $("go").addEventListener("click", async () => {
     await install(midi, image, product, fm1.resume, say, (on) => setLeft(on ? fm1.build : null), log);
     $("bar").value = 100;
     status(`Done. Your FM-1 now runs LOOM-8 Control ${META.version}.`);
+    $("steps").classList.add("done");
   } catch (e) {
     console.error(e);
     status("");

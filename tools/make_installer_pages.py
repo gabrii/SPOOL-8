@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""LOOM-8 Control's GitHub Pages site: one page, which sends people to LOOM-8's own installer first and then puts
-LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
+"""LOOM-8 Control's GitHub Pages site: one page, which sends people to LOOM-8's own installer and samples first and
+then puts LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
 
 Outputs:
   .nojekyll, index.html, app.webp, fonts/
@@ -12,13 +12,15 @@ Outputs:
   backup/, backup/card/              to LOOM-8's backup page
 
 Usage:
-  tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc
+  tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc [DATE]
+DATE: the release's, YYYY-MM-DD, for "Updated to 0.45 on ..."; today's without it.
 """
 import html
 import json
 import re
 import shutil
 import sys
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 
@@ -31,14 +33,61 @@ from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
 
-# the boot splash's threads (app/app.c app_splash, THEMES[THEME_BW] in app/pages.c): the eight tracks' inks, the weft
+# the app's pages in the stores, once it has them. Until then Android's button downloads the release's APK, and iPhone's
+# says that it's coming
+GOOGLE_PLAY = None
+APP_STORE = None
+
+# the threads of the FM-1's boot splash (app/app.c app_splash, THEMES[THEME_BW] in app/pages.c): the eight tracks' inks, the weft
 INKS = ("#ff5caa", "#28ccc0", "#f4c83c", "#6898ff", "#ff8840", "#28af50", "#b288ff", "#d6b088")
 WEFT = "#3a3a40"
 
+# the cloth under the logo: four bars, a line for each track. x a step, - its length, . none
+CLOTH = (
+    ("x...x...x...x...", "x...x...x...x...", "x...x...x...x...", "x...x...x..xx.x."),
+    ("....x.......x...", "....x.......x..x", "....x.......x...", "....x..x....x.xx"),
+    ("x.x.x.x.x.xxx.x.", "x.x.x.x.x.x.x.xx", "x.x.x.x.x.xxx.x.", "x.x.xxx.x.x.xxxx"),
+    ("x--.x.x-..x-.x..", "x--.x.x-..x---..", "x--.x.x-..x-.x..", "x-x-..x-x-..x---"),
+    ("x-------....x---", "x-------........", "x-------....x---", "x-----x-----x---"),
+    ("..x..x..x..x..x.", ".x..x..x..x..x..", "..x..x..x..x..x.", "x.x.x.x.x.x.x.x."),
+    ("x---------------", "--------x-------", "x---------------", "--------x-------"),
+    ("................", "......x-x-..x---", "................", "..x-x-x---..x-x-"),
+)
+STEP_W, LINE_H = 20, 12
 
-def threads():
-    return "".join(f'<rect x="{56 + i * 16}" y="{120 + j * 3}" width="8" height="{3 if (i + j) & 1 else 2}" '
-                   f'fill="{ink if (i + j) & 1 else WEFT}"/>' for i, ink in enumerate(INKS) for j in range(12))
+
+def threads(w=8, pitch=16, rows=12, row=3):
+    """the warp, a group for each row of the weft (the page weaves them in from both sides)"""
+    return "".join(f'<g style="--j:{j};--from:{-8 if j & 1 else 8}px">' + "".join(
+        f'<rect x="{i * pitch}" y="{j * row}" width="{w}" height="{row if (i + j) & 1 else row * 2 / 3:g}" '
+        f'fill="{ink if (i + j) & 1 else WEFT}"/>' for i, ink in enumerate(INKS)) + "</g>" for j in range(rows))
+
+
+def mark():
+    """the same threads, small, for the bar at the top"""
+    return f'<svg viewBox="0 0 53 21" aria-hidden="true">{threads(4, 7, 7, 3)}</svg>'
+
+
+def warp(step):
+    """the threads beside a step of the install, its own in color"""
+    return '<div class="warp" aria-hidden="true">' + "".join(
+        f'<i{" class=on" if i == step - 1 else ""} style="--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
+
+
+def cloth():
+    out = []
+    for i, (ink, bars) in enumerate(zip(INKS, CLOTH)):
+        y = i * LINE_H + 4
+        for m in re.finditer(r"x-*|\.", "".join(bars)):
+            x, w, on = m.start() * STEP_W, len(m.group(0)) * STEP_W - 4, m.group(0) != "."
+            out.append(f'<rect x="{x}" y="{y if on else y + 3}" width="{w}" height="{8 if on else 2}" fill="{ink if on else WEFT}"/>')
+    w = STEP_W * 64
+    return (f'<svg><defs><pattern id="cloth" width="{w}" height="100" patternUnits="userSpaceOnUse">{"".join(out)}</pattern></defs>'
+            f'<rect width="100%" height="100%" fill="url(#cloth)"/></svg>')
+
+
+def store(href, small, name):
+    return f'<a class="store" href="{href}">{small}<b>{name}</b></a>' if href else f'<span class="store">{small}<b>{name}</b></span>'
 
 
 def icon():
@@ -90,22 +139,27 @@ def redirect(to):
             f'<title>LOOM-8 Control</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
 
 
-def page(version, base, builds, conf):
+def page(version, base, builds, conf, day):
     repo = conf["repo"]
+    apk = f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk"
     fill = {
-        "ICON": icon(), "THREADS": threads(), "LOOM": LOOM, "REPO": repo, "NAME": "LOOM-8",
-        "APK": f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk",
+        "ICON": icon(), "MARK": mark(), "THREADS": threads(), "CLOTH": cloth(), "CLOTH_W": str(STEP_W * 64), "STEPS": "64",
+        **{f"WARP_{n}": warp(n) for n in (1, 2, 3)},
+        "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
         "DIFF": repo + "#differences-from-upstream", "LICENSE": conf["licence"],
-        "VERSION": version, "VERSION_UPPER": version.upper(), "BASE": base,
+        "ANDROID": store(GOOGLE_PLAY, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, "Download the APK", "Android"),
+        "IPHONE": store(APP_STORE, "On the App Store" if APP_STORE else "Coming soon", "iPhone"),
+        "NEEDS": "It needs Android 11 or later" + (", or iOS 16 or later on an iPhone with USB-C." if APP_STORE else ". The iPhone version is on its way."),
+        "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")
-    text = re.sub(r"(?s)<main>.*</footer>", lambda m: whole_names(m.group(0)), text)
+    text = re.sub(r"(?s)<header .*</footer>", lambda m: whole_names(m.group(0)), text)
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
     return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta))
 
 
-def main(pkg_path, version, out_dir, card_path):
+def main(pkg_path, version, out_dir, card_path, day=None):
     out = Path(out_dir).resolve()
     conf = read_conf(SRC / "app" / "fm1.toml")
     base = re.match(r"\d+\.\d+(\.\d+)?", version).group(0)          # the LOOM-8 it is built on: 0.45 for 0.45-rc1
@@ -124,7 +178,7 @@ def main(pkg_path, version, out_dir, card_path):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
     shutil.copy(PAGE / "app.webp", out / "app.webp")
-    (out / "index.html").write_text(page(version, base, builds, conf), encoding="utf-8")
+    (out / "index.html").write_text(page(version, base, builds, conf, date.fromisoformat(day) if day else date.today()), encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"),
                      ("backup", LOOM + "backup/"), ("backup/card", LOOM + "backup/")):
         (out / path).mkdir(exist_ok=True)
@@ -135,6 +189,6 @@ def main(pkg_path, version, out_dir, card_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) not in (5, 6):
         sys.exit(__doc__)
     main(*sys.argv[1:])
