@@ -33,6 +33,8 @@ from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
+APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
+LINKEDIN = "https://www.linkedin.com/in/gabriel-gavilan/"
 
 # the app's pages in the stores, once it has them. Until then Android's button downloads the release's APK, and iPhone's
 # says that it's coming
@@ -98,10 +100,11 @@ def page(version, base, builds, conf, day):
     repo = conf["repo"]
     apk = f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk"
     fill = {
-        "ICON": icon(), "MARK": draw.mark(), "MOCKUP": draw.mockup(), "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
+        "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
         "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
-        "DIFF": repo + "#differences-from-upstream", "LICENSE": conf["licence"],
+        "DIFF": repo + "#differences-from-upstream", "APC": APC_KEY_25, "LINKEDIN": LINKEDIN,
+        "ASK": repo + "/issues/new?title=" + quote("Support for another controller: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store" if APP_STORE else "Coming soon", "iPhone"),
         "NEEDS": "It needs Android 11 or later" + (", or iOS 16 or later on an iPhone with USB-C." if APP_STORE else ". The iPhone version is on its way."),

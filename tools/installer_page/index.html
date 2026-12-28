@@ -25,7 +25,7 @@
   body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
   .in { max-width: 68rem; margin: 0 auto; padding-inline: 24px; }
   h1, h2, h3, .tag, .brand, .store b { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700; line-height: 1.1; text-wrap: balance; }
-  h1 { font-size: clamp(2.3rem, 4.4vw, 3.1rem); margin: 0 0 1.3rem; }
+  h1 { font-size: 2.5rem; margin: 0 0 1rem; }
   h2 { font-size: clamp(2.2rem, 5vw, 3rem); margin: 0 0 1rem; }
   h3 { font-size: 1.65rem; margin: 0 0 .6rem; display: flex; align-items: center; gap: .7rem; }
   p { margin: 0 0 1rem; text-wrap: pretty; }
@@ -44,13 +44,19 @@
   .top nav a { color: var(--muted); text-decoration: none; padding-block: .2rem; }
   .top nav a:hover { color: var(--ink); }
 
-  .hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 4.5rem; align-items: center; padding-block: 3.5rem; }
+  /* the title in the drawing's free corner; on a narrower page over it */
+  .hero { display: grid; padding-block: 2.6rem 2.2rem; }
+  .hero > * { grid-area: 1 / 1; }
+  .pitch { align-self: start; max-width: 36rem; }
+  .star { text-decoration: none; padding-inline: .08em; }
   .mockup { display: block; width: 100%; height: auto; }
+  .tall { display: none; }
   .mockup text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
   .pad { opacity: .16; }
   .pad.on { opacity: 1; }
-  .note.on { fill: var(--ink); }
-  .hero .lede { font-size: 1.25rem; line-height: 1.5; color: var(--muted); margin-bottom: 1.8rem; }
+  .note.on, .press.on { fill: var(--ink); }
+  .hero .lede { font-size: 1.125rem; line-height: 1.5; color: var(--muted); max-width: 32rem; }
+  .packet { fill: #fff; stroke: #000; stroke-width: 1.5; }
   .updated { display: inline-block; border: 1px solid var(--rule); border-radius: 2rem; padding: .3rem 1rem; font-size: .95rem; color: var(--muted); text-decoration: none; }
   .updated:hover { color: var(--ink); border-color: var(--muted); }
   /* four bars on the eight tracks, played by the script at the end */
@@ -107,6 +113,13 @@
   a.store:hover { filter: brightness(1.08); }
   span.store { color: var(--muted); border: 2px dashed var(--rule); }
 
+  .devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; }
+  .devices li { padding-left: 2rem; position: relative; }
+  .devices li::before { content: ""; position: absolute; left: 0; top: .5rem; width: 14px; height: 14px; border-radius: 3px; background: #ff5caa; }
+  .devices .next::before { background: none; border: 2px dashed var(--muted); }
+  .devices b { font: 700 1.65rem/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; }
+  .devices p { margin: .5rem 0 0; max-width: 34rem; }
+
   .back { padding-block: 5.5rem 4.5rem; }
   .back p { max-width: 38rem; }
   footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
@@ -119,8 +132,14 @@
   .warn { border-left: 4px solid var(--bad); padding-left: .9rem; }
 
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media (max-width: 66rem) {
+    .hero { gap: 2.4rem; }
+    .hero > * { grid-area: auto; }
+    .pitch { max-width: 40rem; }
+    .wide { display: none; }
+    .tall { display: block; max-width: 46rem; }
+  }
   @media (max-width: 60rem) {
-    .hero { gap: 3rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .cols, .app .in { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
     .side { position: static; }
     .stores { grid-template-columns: 1fr 1fr; }
@@ -130,8 +149,8 @@
     .top { position: static; }
     .top nav { margin-left: 0; gap: .1rem 1.15rem; }
     html { scroll-padding-top: 1rem; }
-    .hero { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; padding-block: 2.6rem 3rem; }
-    .hero .lede { font-size: 1.15rem; }
+    .hero { padding-block: 2.2rem; }
+    h1 { font-size: 2.2rem; }
     .phone { padding: 7px 12px 7px 28px; border-radius: 22px; }
     .iphone { border-radius: 26px; }
     .android { border-radius: 18px; }
@@ -165,12 +184,12 @@
 <main>
   <div class="screen" id="show">
     <div class="in hero">
-      {{MOCKUP}}
-      <div>
-        <h1>Mirror LOOM-8's controls to your phone and an external controller</h1>
+      <div class="pitch">
+        <h1>Mirror LOOM-8's controls to your phone and an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a></h1>
         <p class="lede">A fork of Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, plus a companion app for external controllers, and <a href="{{DIFF}}">a few other changes</a>.</p>
         <a class="updated" href="{{NEWS}}">Updated to {{VERSION}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
       </div>
+      {{MOCKUPS}}
     </div>
     <div class="cloth" aria-hidden="true">{{CLOTH}}</div>
   </div>
@@ -230,6 +249,17 @@
         <div class="phone android"><img src="app.webp" width="1380" height="648" alt="The app: eight tracks with their meters and mute buttons on the left, the FM-1's eight knobs with their values on the right."></div>
       </div>
     </div>
+  </section>
+
+  <section class="in cols" id="devices">
+    <div class="side">
+      <h2>Supported devices</h2>
+    </div>
+    <ul class="devices">
+      <li><b><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></b></li>
+      <li class="next"><b>Yours?</b>
+        <p>Want support for another controller? <a href="{{ASK}}">Open an issue</a> to gather interest, or gift me the device and I'll add it! Reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a>.</p></li>
+    </ul>
   </section>
 
   <section class="in back">
@@ -345,44 +375,94 @@ $("go").addEventListener("click", async () => {
   }
 });
 
-/* the pattern, played once as the page opens and again under the pointer: its steps, the pads' meters, the chord, and each
-   knob in turn on both the FM-1 and the APC. Never for those who ask for less motion */
+/* the drawing, played once as the page opens and again under the pointer. The pattern's steps are on the APC's pads and the
+   phone's meters. Each knob is turned in its turn, on the FM-1 or on the APC, and packets take that to the phone and on to the
+   other, where it turns too. A button goes the same way, and a chord from one keyboard to the other. Never for those who ask for less motion */
 {
   const { pattern, stepWidth, meters, turns } = /*PLAY*/;
+  const N = pattern[0].length, STEP = 78, LOOP = N * STEP, EVERY = 500, TURN = 800, HOP = 300;   // (ms)
   const show = $("show"), all = (c) => [...show.querySelectorAll(c)];
-  const pads = all(".pad"), knobs = all(".turn"), notes = all(".note"), N = pattern[0].length;
+  const pads = all(".pad"), levels = all(".level"), knobs = all(".turn"), notes = all(".note"), values = all(".value"), bars = all(".bar"),
+    buttons = all(".press");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const within = (x) => Math.min(1, Math.max(0, x));
   /* a track's meter at a step: full as a note starts, half while it's held, then gone */
   const meter = (line, n) => {
     let ago = 0, held = true;
     for (; line[(n - ago + N) % N] !== "x" && ago < 4; ago++) held &&= line[(n - ago + N) % N] === "-";
     return held ? Math.max(2, 4 - ago) : Math.max(0, 2 - ago);
   };
-  const draw = (levels, angles, chord) => {
-    for (const p of pads) p.classList.toggle("on", p.dataset.r <= levels[p.dataset.t]);
-    for (const k of knobs) k.setAttribute("transform", `rotate(${angles[k.dataset.k]})`);
-    for (const k of notes) k.classList.toggle("on", chord);
+  /* where a knob starts: the FM-1 or the APC by turns; the phone has it a hop later, the other one two */
+  const fromFm1 = (k) => k % 2 === 0;
+  const lag = (first, on) => (on === "phone" ? 1 : (on === "fm1") === first ? 0 : 2) * HOP;
+  const angle = (k, on, t) => turns[k] + 90 * Math.sin(Math.PI * within((t - k * EVERY - lag(fromFm1(k), on)) / TURN));
+  /* REC, pressed on the FM-1, and PLAY, on the APC: when, and for how long */
+  const presses = [{ at: 2600, first: true }, { at: 100, first: false }], PRESS = 420;
+  const pressed = (b, on, t) => { const s = t - presses[b].at - lag(presses[b].first, on); return s >= 0 && s < PRESS; };
+  const chord = pattern[4], chordFromApc = (t) => t % LOOP < LOOP / 2;
+  const sounds = (t) => t < 0 || chord[Math.floor(t / STEP) % N] !== ".";
+  const pose = (tracks, turned, sounding, down) => {
+    for (const p of pads) p.classList.toggle("on", p.dataset.r <= tracks[p.dataset.t]);
+    for (const l of levels) l.setAttribute("width", 9 * tracks[l.dataset.t]);
+    for (const k of knobs) k.setAttribute("transform", `rotate(${turned(+k.dataset.k, k.dataset.on)})`);
+    for (const b of bars) b.setAttribute("width", 22 * (turned(+b.dataset.k, "phone") + 135) / 270);
+    for (const v of values) v.textContent = Math.round((turned(+v.dataset.k, "phone") + 135) / 270 * 127);
+    for (const n of notes) n.classList.toggle("on", sounding(n.dataset.on));
+    for (const b of buttons) b.classList.toggle("on", down(b.dataset.press, b.dataset.on));
   };
-  let start = 0, last = -1, over = false;
+
+  /* the drawing that is on the page (the wide one or the tall one): its threads, and the packets on them */
+  let threads, packets;
+  const wire = () => {
+    const svg = all(".mockup").find((s) => s.getClientRects().length);
+    const get = (q) => { const p = svg.querySelector(q); return { p, length: p.getTotalLength() }; };
+    const legs = (which) => [0, 1].map((leg) => get(`path[data-leg="${leg}"][${which}]`));
+    threads = { knobs: turns.map((_, k) => legs(`data-k="${k}"`)), presses: presses.map((_, b) => legs(`data-press="${b}"`)),
+      notes: [0, 1, 2].map((i) => get(`[data-note="${i}"]`)) };
+    packets = Array.from({ length: 28 }, () => {
+      const c = document.createElementNS(svg.namespaceURI, "circle");
+      c.setAttribute("class", "packet");
+      c.setAttribute("r", 5);
+      return svg.insertBefore(c, svg.lastElementChild);   /* (under the phone, which is the last) */
+    });
+  };
+  const send = (t) => {
+    const at = [];
+    const put = ({ p, length }, share) => at.push(p.getPointAtLength(length * share));
+    const ride = (legs, first, since) => {
+      const hops = since / HOP, leg = Math.floor(hops);
+      if (hops >= 0 && hops < 2) put(legs[first ? leg : 1 - leg], first ? hops - leg : 1 - hops + leg);
+    };
+    turns.forEach((_, k) => { for (let i = 0; i < 7; i++) ride(threads.knobs[k], fromFm1(k), t - k * EVERY - i * TURN / 7); });
+    presses.forEach((p, b) => ride(threads.presses[b], p.first, t - p.at));
+    [...chord].forEach((c, n) => {
+      const share = (t - n * STEP) / HOP;
+      if (c === "x" && share >= 0 && share < 1) for (const w of threads.notes) put(w, chordFromApc(n * STEP) ? 1 - share : share);
+    });
+    packets.forEach((c, i) => {
+      c.setAttribute("visibility", at[i] ? "visible" : "hidden");
+      if (at[i]) c.setAttribute("transform", `translate(${at[i].x} ${at[i].y})`);
+    });
+  };
+
+  let start = 0, over = false;
   const frame = (now) => {
-    start ||= now;
-    const at = Math.floor((now - start) / 78), n = at % N;
-    if (at >= N && !over || calm.matches) {
+    const t = Math.max(0, now - start), u = t % LOOP, n = Math.floor(u / STEP);
+    if (t >= LOOP && !over || calm.matches) {
       show.classList.remove("playing");
+      for (const c of packets) c.remove();
       start = 0;
-      return draw(meters, turns, true);
+      return pose(meters, (k) => turns[k], () => true, () => true);
     }
-    if (at !== last) {
-      last = at;
-      show.style.setProperty("--at", `${n * stepWidth}px`);
-      /* (there and back, an eighth of the pattern for each) */
-      draw(pattern.map((l) => meter(l, n)), turns.map((a, k) => a + 90 * Math.sin(Math.PI * Math.min(1, Math.max(0, n * 8 / N - k)))),
-        pattern[4][n] !== ".");
-    }
+    show.style.setProperty("--at", `${n * stepWidth}px`);
+    pose(pattern.map((l) => meter(l, n)), (k, on) => angle(k, on, u), (on) => sounds(u - ((on === "apc") === chordFromApc(u) ? 0 : HOP)),
+      (b, on) => pressed(b, on, u));
+    send(u);
     requestAnimationFrame(frame);
   };
   const play = () => {
     if (start || calm.matches) return;
+    wire();
     show.classList.add("playing");
     start = performance.now();
     requestAnimationFrame(frame);

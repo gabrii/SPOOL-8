@@ -24,9 +24,9 @@ PATTERN = tuple("".join(bars) for bars in (
     ("................", "......x-x-..x---", "................", "..x-x-x---..x-x-"),
 ))
 STEP_W, LINE_H = 20, 12
-# before it plays and after: the meters of the eight tracks on the APC (0-4), and where the eight knobs point
+# before it plays and after: the eight tracks' meters (0-4), and where the eight knobs point (-135 to 135)
 METERS = (3, 1, 4, 2, 3, 1, 2, 0)
-TURNS = (-60, 20, -110, 75, 40, -30, 110, -80)
+TURNS = (-60, 20, -110, 40, 45, -30, 10, -80)
 
 
 def threads(w, pitch, rows, row):
@@ -59,85 +59,145 @@ def cloth():
             f'<rect width="100%" height="100%" fill="url(#cloth)"/></svg>')
 
 
-# ---- the FM-1 over the APC Key 25 MK2, 600 x 588. Knobs 0-3 are the FM-1's MASTER, SELECT, PRESETS and ALGORITHM, and the
-# APC's top row; 4-7 its KNOB 1-4, and the APC's bottom row. The keys are a chord, the same notes on both
-FX, FY, FW, FH = 36, 98, 376, 232
-AX, AY, AW, AH = 36, 374, 560, 180
-R, WIRE = 11, 4
-FM1_KNOBS = [(64, 134), (106, 134), (64, 190), (106, 190)] + [(284 + 33 * i, 134) for i in range(4)]
-APC_KNOBS = [(435 + 42 * (i % 4), AY + 24 + 42 * (i // 4)) for i in range(8)]
+# ---- the FM-1, the phone and the APC Key 25 MK2, wired as the app wires them: FM-1, phone, APC. Knobs 0-3 are the FM-1's
+# MASTER, SELECT, PRESETS and ALGORITHM and the APC's top row, 4-7 the FM-1's KNOB 1-4 and the APC's bottom row; knob k has the
+# color of track k on all three. The two rows take ways of their own, and no knob's thread crosses another. Two of the buttons
+# are wired the same way, REC (0) and PLAY (1). The keys: a chord, the same notes on both. Each device is drawn at 0, 0 and placed by (x, y, scale)
+R, WIRE, GAP = 11, 4, 9
+FM1_KNOBS = [(28, 36), (70, 36), (28, 92), (70, 92)] + [(262 + 29 * i, 36) for i in range(4)]
+APC_KNOBS = [(448 + 36 * (i % 4), 22 + 36 * (i // 4)) for i in range(8)]
+FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H = 376, 240, 216, 120, 632, 210
 CHORD_FM1, CHORD_APC = (4, 6, 8), (7, 9, 11)          # (the white keys: the FM-1's first is an F, the APC's a C)
+BODY = f' stroke="{WEFT}" stroke-width="2"'
 
 
 def box(x, y, w, h, r, fill, more=""):
     return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r:g}" fill="{fill}"{more}/>'
 
 
-def wires():
-    """each knob's thread and each key's, over one and under the next where they cross"""
-    paths, across, down = [], [], []                     # (across: y, x0, x1, color; down: x, y0, y1, color)
-    starts = sorted(range(8), key=lambda k: (FM1_KNOBS[k][0] + (21 if k in (2, 3) else 0)))
-    for level, k in enumerate(starts):                   # (the leftmost on top, so that they cross at the right only)
-        (x, y), (ax, ay), top = FM1_KNOBS[k], APC_KNOBS[k], 8 + 11 * level
-        low, side = k in (2, 3), k >= 4                  # (from between the FM-1's knobs; in between the APC's)
-        to = ax + (21 if side else 0)
-        color = INKS[(to - APC_KNOBS[0][0]) // 21]
-        d = f"M{x + R} {y}h2q8 0 8 -8V{top + 8}" if low else f"M{x} {y - R}V{top + 8}"
-        d += f"q0 -8 8 -8H{to - 8}q8 0 8 8" + (f"V{ay - 8}q0 8 -8 8H{ax + R}" if side else f"V{ay - R}")
-        paths.append(f'<path stroke="{color}" d="{d}"/>')
-        across.append((top, x, to, color))
-        down.append((to, top, ay, color))
-    for i, (f, a) in enumerate(zip(CHORD_FM1, CHORD_APC)):
-        x, ax, left = fm1_white(f), apc_white(a), 8 + 9 * i
-        y, ay = FY + FH + 10 + 9 * i, AY + AH + 28 - 9 * i
-        paths.append(f'<path stroke="{TEXT}" d="M{x:g} {FY + FH - 14}V{y - 6}q0 6 -6 6H{left + 6}q-6 0 -6 6V{ay - 6}q0 6 6 6'
-                     f'H{ax - 6:g}q6 0 6 -6V{AY + AH - 14}"/>')
-        across.append((ay, left, ax, TEXT))
-        down.append((ax, AY + AH, ay, TEXT))
-    over = []
-    for i, (x, y0, y1, dc) in enumerate(down):
-        for j, (y, x0, x1, ac) in enumerate(across):
-            if i != j and x0 < x < x1 and y0 < y < y1:
-                line = (f"M{x:g} {y - 5}v10", f"M{x:g} {y - 6}v12", dc) if (i + j) & 1 else (f"M{x - 5:g} {y}h10", f"M{x - 6:g} {y}h12", ac)
-                over.append(f'<path stroke="#000" stroke-width="{WIRE + 4}" d="{line[0]}"/><path stroke="{line[2]}" d="{line[1]}"/>')
-    return f'<g fill="none" stroke-width="{WIRE}">{"".join(paths + over)}</g>'
+def knobs(at, on):
+    return "".join(f'<g transform="translate({x} {y})"><circle r="{R}" fill="#000" stroke="{INKS[k]}" stroke-width="2.5"/>'
+                   f'<path class="turn" data-on="{on}" data-k="{k}" transform="rotate({TURNS[k]})" stroke="{TEXT}" stroke-width="2.5" '
+                   f'stroke-linecap="round" d="M0 -2.5V-6.5"/></g>' for k, (x, y) in enumerate(at))
 
 
-def knobs(at):
-    return "".join(f'<g transform="translate({x} {y})"><circle r="{R}" fill="#000" stroke="{TEXT}" stroke-width="2.5"/>'
-                   f'<path class="turn" data-k="{k}" transform="rotate({TURNS[k]})" stroke="{TEXT}" stroke-width="2.5" stroke-linecap="round" d="M0 -3V-6.5"/></g>'
-                   for k, (x, y) in enumerate(at))
+def key(x, y, w, h, r, on=""):
+    return box(x - w / 2, y, w, h, r, WEFT, f' class="note on" data-on="{on}"' if on else "")
+
+
+def button(x, y, w, h, on="", press=0):
+    return box(x, y, w, h, 3, WEFT, f' class="press on" data-on="{on}" data-press="{press}"' if on else "")
 
 
 def fm1_white(i):
-    return FX + 12 + (FW - 24) / 16 * (i + .5)
+    return 12 + (FM1_W - 24) / 16 * (i + .5)
 
 
 def apc_white(i):
-    return AX + 10 + (AW - 20) / 15 * (i + .5)
+    return 10 + (APC_W - 20) / 15 * (i + .5)
 
 
-def key(x, y, w, h, r, on):
-    return box(x - w / 2, y, w, h, r, WEFT, ' class="note on"' if on else "")
+def fm1():
+    out = [box(0, 0, FM1_W, FM1_H, 20, "#141418", BODY), box(122, 14, 116, 116, 12, "#000"),
+           f'<g transform="translate(138 38) scale(.7)">{logo()}</g>', knobs(FM1_KNOBS, "fm1")]
+    out += [key(fm1_white(a + .5), 152, 15, 26, 7.5) for a in (0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14)]
+    out += [button(252 + 18.5 * i, 106 + 17 * j, 15, 13, "fm1" if j and i > 3 else "", 5 - i) for j in range(2) for i in range(6)]
+    out += [key(fm1_white(i), 186, 15, 42, 7.5, "fm1" if i in CHORD_FM1 else "") for i in range(16)]
+    return "".join(out)
 
 
-def mockup():
-    body = f' stroke="{WEFT}" stroke-width="2"'
-    name = f'text-anchor="middle" font-size="14" font-weight="600" fill="{DIM}"'
-    fm1 = [box(FX, FY, FW, FH, 20, "#141418", body), box(146, FY + 14, 116, 116, 12, "#000"),
-           f'<g transform="translate(162 {FY + 38}) scale(.7)">{logo()}</g>',
-           f'<text x="333.5" y="{FY + 92}" {name}>FM-1</text>', knobs(FM1_KNOBS)]
-    fm1 += [key(fm1_white(a + .5), FY + 144, 15, 26, 7.5, False) for a in (0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14)]
-    fm1 += [key(fm1_white(i), FY + 178, 15, 42, 7.5, i in CHORD_FM1) for i in range(16)]
-    apc = [box(AX, AY, AW, AH, 14, "#141418", body)]
+def phone():
+    """the app: the tracks with their meters at the left, the eight knobs' values at the right, REC and PLAY under them"""
+    out = [box(0, 0, PHONE_W, PHONE_H, 18, "#141418", BODY), box(5, 5, PHONE_W - 10, PHONE_H - 10, 13, "#000"),
+           f'<circle cx="14" cy="60" r="3" fill="{WEFT}"/>']
+    for i, ink in enumerate(INKS):
+        y = 13 + 12.4 * i
+        out += [box(24, y, 5, 7, 1.5, ink), box(33, y + 1, 36, 5, 2.5, "#26262c"),
+                box(33, y + 1, 9 * METERS[i], 5, 2.5, ink, f' class="level" data-t="{i}"')]
+        x, y, v = 77 + 33 * (i % 4), 11 + 43 * (i // 4), (TURNS[i] + 135) / 270
+        out += [box(x, y, 30, 40, 5, "#1c1c22"), box(x + 8, y + 5, 14, 3, 1.5, "#5a5a62"),
+                f'<text class="value" data-k="{i}" x="{x + 15}" y="{y + 23}" text-anchor="middle" font-size="13" font-weight="700" fill="{TEXT}">'
+                f'{round(v * 127)}</text>',
+                box(x + 4, y + 30, 22, 5, 2.5, WEFT), box(x + 4, y + 30, 22 * v, 5, 2.5, ink, f' class="bar" data-k="{i}"')]
+    return "".join(out + [button(174, 98, 14, 8, "phone", 0), button(192, 98, 14, 8, "phone", 1)])
+
+
+def apc():
+    out = [box(0, 0, APC_W, APC_H, 14, "#141418", BODY)]
     for t, ink in enumerate(INKS):                       # (the track's own pad at the bottom, its meter over it)
-        apc += [box(AX + 12 + t * 45, AY + 12 + (4 - r) * 17, 40, 13, 3, ink, f' class="pad{" on" if r <= METERS[t] else ""}" data-t="{t}" data-r="{r}"') for r in range(5)]
-    apc += [knobs(APC_KNOBS), f'<text x="508.5" y="{AY + 97}" {name}>APC Key 25 MK2</text>']
-    apc += [key(apc_white(i), AY + 104, 32, 68, 4, i in CHORD_APC) for i in range(15)]
-    apc += [box(apc_white(i + .5) - 10, AY + 102, 20, 38, 3, "#141418") for i in range(14) if i % 7 not in (2, 6)]
-    return (f'<svg class="mockup" viewBox="0 0 600 588" role="img" aria-label="An FM-1 over an Akai APC Key 25 MK2. A thread of its own '
-            f'color joins each of the FM-1\'s eight knobs to one of the APC\'s, and white threads join the keys of a chord.">'
-            f'{"".join(fm1)}{"".join(apc)}{wires()}</svg>')
+        out += [box(12 + t * 51, 12 + (4 - r) * 22, 46, 18, 3, ink, f' class="pad{" on" if r <= METERS[t] else ""}" data-t="{t}" data-r="{r}"')
+                for r in range(5)]
+    out += [knobs(APC_KNOBS, "apc")]
+    out += [button(437 + 28 * i, 108, 22, 13, "apc" if i > 2 else "", 4 - i) for i in range(5)]
+    out += [key(apc_white(i), 134, 36, 64, 4, "apc" if i in CHORD_APC else "") for i in range(15)]
+    out += [box(apc_white(i + .5) - 11, 132, 22, 36, 3, "#141418") for i in range(14) if i % 7 not in (2, 6)]
+    return "".join(out)
+
+
+def way(points, r=7):
+    """a line through the points, its corners round"""
+    d = f"M{points[0][0]:g} {points[0][1]:g}"
+    for (x0, y0), (x, y), (x1, y1) in zip(points, points[1:], points[2:]):
+        a, b = abs(x - x0) + abs(y - y0), abs(x1 - x) + abs(y1 - y)
+        q = min(r, a / 2, b / 2)
+        d += f"L{x - (x - x0) / a * q:g} {y - (y - y0) / a * q:g}Q{x:g} {y:g} {x + (x1 - x) / b * q:g} {y + (y1 - y) / b * q:g}"
+    return d + f"L{points[-1][0]:g} {points[-1][1]:g}"
+
+
+def mockup(wide):
+    """wide: 1044 x 612, its top left free for the page's title. Otherwise 680 x 602, the FM-1 over the APC"""
+    f, p, a = ((8, 316, 1.1), (675, 8, 1.7), (486, 395, .88)) if wide else ((44, 100, .9), (428, 8, 1.15), (44, 358, 1))
+    at = lambda place, x, y: (place[0] + x * place[2], place[1] + y * place[2])
+    left, bottom = p[0], p[1] + PHONE_H * p[2] - 10      # (the phone's edges; it covers the threads' ends)
+    lines = []                                           # (attributes, color, points), from the FM-1 on
+    for i, k in enumerate((0, 1, 2, 3)):                 # the encoders: out over the FM-1, into the phone's side
+        x, y = at(f, *FM1_KNOBS[k])
+        r, over = R * f[2], f[1] - 38 + GAP * i
+        start = [[(x, y - r)], [(x, y - r)], [(x, y - r), at(f, 28, 64), at(f, 91, 64)], [(x + r, y), at(f, 106, 92)]][i]
+        end = [(left - 50 + GAP * i, over), (left - 50 + GAP * i, p[1] + 60 + 24 * i), (left, p[1] + 60 + 24 * i)] if wide else [(left, over)]
+        lines.append((f'data-leg="0" data-k="{k}"', INKS[k], start + [(start[-1][0], over)] + end))
+    for i, k in enumerate((7, 6, 5, 4, "rec", "play")):  # KNOB 1-4 and the buttons: out of its side, into the phone from below
+        into = left + (40 + 2 * GAP * i if wide else 18 + 6.5 * i)
+        if k == "rec":
+            start, out = [at(f, 359.5, 129.5)], at(f, 0, 129.5)[1]
+        elif k == "play":
+            start, out = [at(f, 333.5, 136), at(f, 333.5, 142)], at(f, 0, 142)[1]
+        else:
+            x, y = at(f, *FM1_KNOBS[k])
+            out = at(f, 0, 62)[1] + GAP * i
+            start = [(x, y + R * f[2]), (x, out)]
+        side = f[0] + FM1_W * f[2] + 8 + GAP * i
+        up = [(side, out), (side, f[1] + 18 + GAP * i), (into, f[1] + 18 + GAP * i)] if wide else [(into, out)]
+        more, ink = (f'data-press="{i - 4}"', TEXT) if i > 3 else (f'data-k="{k}"', INKS[k])
+        lines.append((f'data-leg="0" {more}', ink, start + up + [(into, bottom)]))
+    for k in range(8):                                   # the phone to the APC: its top row from above, the other round it
+        x, y = at(a, *APC_KNOBS[k])
+        if k < 4:
+            points = [(x, bottom), (x, y - R * a[2])]
+        else:
+            lane, under = a[0] + (577 + 8 * (7 - k)) * a[2], a[1] + (76 + 7 * (7 - k)) * a[2]
+            points = [(lane, bottom), (lane, under), (x, under), (x, y + R * a[2])]
+        lines.append((f'data-leg="1" data-k="{k}"', INKS[k], points))
+    for i, end in enumerate(([(609, 114.5), (571, 114.5)], [(617, 127), (532, 127), (532, 121)])):
+        end = [at(a, *point) for point in end]
+        lines.append((f'data-leg="1" data-press="{i}"', TEXT, [(end[0][0], bottom)] + end))
+    low, ends = a[1] + APC_H * a[2], []                  # the keys: under both, or round the left
+    for i, (kf, ka) in enumerate(zip(CHORD_FM1, CHORD_APC)):
+        (x, y), (ax, ay), under = at(f, fm1_white(kf), 222), at(a, apc_white(ka), 192), low + 28 - GAP * i
+        y1 = f[1] + FM1_H * f[2] + 10 + GAP * i
+        points = [(x, y), (x, under)] if wide else [(x, y), (x, y1), (8 + GAP * i, y1), (8 + GAP * i, under)]
+        lines.append((f'data-note="{i}"', TEXT, points + [(ax, under), (ax, ay)]))
+        ends.append((ax, under))
+    paths = "".join(f'<path {more} stroke="{ink}" d="{way(points)}"/>' for more, ink, points in lines)
+    for i, (x, _) in enumerate(ends):                    # (where they cross: over one, under the next)
+        for j, (_, y) in enumerate(ends[i + 1:], i + 1):
+            gap, line = (f"M{x:g} {y - 5:g}v10", f"M{x:g} {y - 6:g}v12") if (i + j) & 1 else (f"M{x - 5:g} {y:g}h10", f"M{x - 6:g} {y:g}h12")
+            paths += f'<path stroke="#000" stroke-width="{WIRE + 4}" d="{gap}"/><path stroke="{TEXT}" d="{line}"/>'
+    put = lambda place, what: f'<g transform="translate({place[0]} {place[1]}) scale({place[2]})">{what}</g>'
+    return (f'<svg class="mockup {"wide" if wide else "tall"}" viewBox="0 0 {"1044 612" if wide else "680 602"}" role="img" aria-label="An FM-1, a phone '
+            f'with the app and an Akai APC Key 25 MK2. A thread of its own color joins each of the FM-1\'s eight knobs to its value on the '
+            f'phone, and that to a knob of the APC. White threads join two buttons the same way, and the keys of a chord on the two keyboards.">'
+            f'{put(f, fm1())}{put(a, apc())}<g fill="none" stroke-width="{WIRE}">{paths}</g>{put(p, phone())}</svg>')
 
 
 def warp(step):
