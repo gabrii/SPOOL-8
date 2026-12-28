@@ -242,7 +242,7 @@ def test_t01_handshake_and_reconnect():
     hellos = [m for m in msgs if m.get("msg") == MSG_HELLO_REPLY]
     assert len(hellos) == 2, f"expected 2 HELLO_REPLYs (boot + reconnect), got {len(hellos)}"
     h = hellos[0]
-    assert h["ver"] == 1 and h["fw"] == (0, 43) and h["ntrk"] == 8 and h["nscene"] == 32 and h["kit0"] == 36
+    assert h["ver"] == 1 and h["fw"] == (0, 45) and h["ntrk"] == 8 and h["nscene"] == 32 and h["kit0"] == 36
     bounds = [m for m in msgs if m.get("msg") == MSG_BOUNDARY]
     assert [(b["kind"], b["req"]) for b in bounds] == [(0, 1), (1, 1), (0, 2), (1, 2)]
     trks = [m for m in msgs if m.get("msg") == MSG_TRACK_INFO][:8]
@@ -254,8 +254,8 @@ def test_t01_handshake_and_reconnect():
     pdescs = [m for m in msgs if m.get("msg") == MSG_PARAM_DESC][:8]
     assert len(pdescs) == 8 and [p["pid"] for p in pdescs] == list(range(8))
     # T1 boots on P_STEPS: slots 0..3 are Top 4 encoders (master, select, presets, algo); 4..7 always mirror current page (P_STEPS)
-    assert [pdescs[i]["name"] for i in range(4)] == ["Master", "Select", "Presets", "Algo"]
-    assert [pdescs[i]["name"] for i in range(4, 8)] == ["Pattern", "Pat Len", "Scale", "Play Dir"]
+    assert [pdescs[i]["name"] for i in range(4)] == ["Master", "Select", "Presets", "Algorithm"]
+    assert [pdescs[i]["name"] for i in range(4, 8)] == ["Pattern", "Pat Len", "Scale", "Direction"]
     assert not (h["caps"] & (1 << 5))  # CAP_SHIFT_PRM retired
     smasks = [m for m in msgs if m.get("msg") == MSG_SCENE_MASK]
     assert smasks[0]["mask"] & 1 == 1
@@ -558,7 +558,7 @@ def test_usb_unplug_stall_and_ble_failover():
     h1 = [i for i, m in enumerate(msgs1) if m.get("msg") == MSG_HELLO_REPLY and m["req"] == 1]
     h2 = [i for i, m in enumerate(msgs1) if m.get("msg") == MSG_HELLO_REPLY and m["req"] == 2]
     assert h1 and h2 and h1[0] < h2[0], f"missing unplug/replug HELLO_REPLY: {h1} {h2}"
-    assert any(m.get("msg") == MSG_HELLO_REPLY and m["fw"] == (0, 43) for m in msgs1)
+    assert any(m.get("msg") == MSG_HELLO_REPLY and m["fw"] == (0, 45) for m in msgs1)
     # Between end of snapshot 1 and HELLO 2, tap PLAY must NOT have produced any TRANSPORT_STATE (TO_USB dropped!)
     e1 = [i for i, m in enumerate(msgs1) if m.get("msg") == MSG_BOUNDARY and m["kind"] == 1 and m["req"] == 1][0]
     between = [m for m in msgs1[e1 + 1 : h2[0]] if m.get("msg") == MSG_TRANSPORT]
@@ -1146,7 +1146,7 @@ def test_param_list_flag():
     PF_GLOBAL = 0x40
     t2_descs = [m for m in msgs if m.get("msg") == MSG_PARAM_DESC and m["trk"] == 1]
     by_name = {m["name"]: m["flags"] for m in t2_descs}
-    for nm in ("Pattern", "Scale", "Play Dir", "Groove"):
+    for nm in ("Pattern", "Scale", "Direction", "Groove"):
         assert nm in by_name and (by_name[nm] & PF_LIST), f"expected PF_LIST on {nm}: {by_name}"
     for nm in ("Tempo", "Groove"):
         assert nm in by_name and (by_name[nm] & PF_GLOBAL), f"expected PF_GLOBAL on {nm}: {by_name}"
@@ -1600,7 +1600,7 @@ def test_menu_loads():
     slid(1, 6, "SAVE AS PRESET", 2, "U3 (empty)")
     # nothing to turn there: off (a kit's sends are its keys')
     _, rows = menu_state(run_scenario(way(0, 14))[1])
-    assert [r["off"] for r in rows if r["name"] in ("FX I", "FX II", "PAN", "LEVEL")] == [True, True, False, False], rows
+    assert [r["off"] for r in rows if r["name"] in ("FX 1", "FX 2", "PAN", "LEVEL")] == [True, True, False, False], rows
     print("  ok   SEL menus: ENGINE, PRESET, KIT load as they are picked; every other value has its names or its range")
 
 
@@ -1806,6 +1806,10 @@ def test_step_length_knob():
     c = last_param(run_scenario(held)[1], 6)
     q = [m for m in run_scenario([*held, sx(CMD_MENU_ROW, 9, 0, 0x46, 0, 0x7F), "wait 500"])[1] if m.get("msg") == MSG_MENU_OPTS][-1]
     assert c["name"] == "Chance" and not c["flags"] & 0x20 and q["hi"] == c["hi"] and q["names"][0] == c["txt"] == "always", (c, q)
+    # its knob goes by 5 %: a value between two is the nearer one, from below or from above, never a cycle past it
+    for frm, v, want in ((0, 43, 45), (0, 42, 40), (90, 43, 45), (90, 42, 40), (110, 98, 99), (0, 50, 50), (0, 1, 1), (0, 110, 110)):
+        msgs = run_scenario([*held, sx(CMD_PARAM_SET, 8, 1, 6, *len14(frm)), "wait 200", sx(CMD_PARAM_SET, 9, 1, 6, *len14(v)), "wait 200"])[1]
+        assert acks_of(msgs)[9] == 0 and last_param(msgs, 6)["val"] == want, (frm, v, want, last_param(msgs, 6))
     arp = ["wait 100", sx(CMD_HELLO, 1, 0x7F, 1, 50), "wait 200", sx(CMD_SELECT_TRACK, 2, 1), "wait 60", sx(CMD_UI_NAV, 3, 5), "wait 200",
            sx(CMD_PARAM_DELTA, 4, 1, 4, 1), "wait 200"]
     k = {p: last_param(run_scenario(arp)[1], p) for p in range(4, 8)}
@@ -1814,6 +1818,32 @@ def test_step_length_knob():
     assert not r["flags"] & 0x20 and len(names) == r["hi"] + 1, (r, names)
     assert next(x for x in k.values() if x["name"] == "Pattern")["flags"] & 0x20, k
     print("  ok   LENGTH in quarters to 2, then whole steps; Chance and Rate: bars")
+
+
+def test_app_names():
+    """The Android app calls pages, tracks, engines and a kit's sounds what the firmware calls them."""
+    import re
+    kt = (ROOT / "clients/android/app/src/main/java/com/example/loom8control/protocol/LcpConstants.kt").read_text()
+
+    def names(path, table):
+        body = re.search(r"NAMES\(%s, [^,]+,(.*?)\);" % table, (ROOT / path).read_text(), re.S).group(1)
+        return re.findall(r'"([^"]*)"', body)
+
+    def block(what):
+        return re.search(r"val %s\b[^=]*=(.*?)\n    \)" % what, kt, re.S).group(1)
+
+    app = {int(k): v for k, v in re.findall(r'(\d+) to "([^"]*)"', block("PAGE_NAMES"))}
+    fw = names("app/pages.c", "PAGE_NAME")
+    assert fw[4] == "Euclid" and fw[-1] == "Effects" and len(fw) == 40, fw   # (controller.c ctl_wire_page)
+    wire = dict(enumerate(fw[:4] + fw[5:-1])) | {38: fw[4], 41: fw[-1]}
+    assert {k: v for k, v in app.items() if k not in (39, 40)} == wire, app   # (39, 40: REC held, a step held)
+    aux = re.findall(r'AUX_\w+ to "([^"]*)"', block("AUX_NAMES"))
+    assert aux == names("app/pages.c", "TRACK_NAME")[8:] + ["MOD"], aux
+    eng = [v for _, v in sorted((int(k), v) for k, v in re.findall(r'(\d+) to "([^"]*)"', block("ENG_NAMES")))]
+    assert eng == names("app/dsp/synth.c", "EG_NAME"), eng
+    kit = [n.lower() for n in re.findall(r'"([^"]*)"', block("DRUM_NAMES"))]
+    assert kit == names("app/dsp/drumline.c", "DL_SOUND_NAME"), kit
+    print("  ok   the app's names for pages, tracks, engines and drums are the firmware's")
 
 
 def test_engine_pick():
@@ -1868,6 +1898,7 @@ def main():
     test_length_two_again_is_one()
     test_step_length_knob()
     test_engine_pick()
+    test_app_names()
     print("ALL LCP HOST TESTS PASSED")
 
 

@@ -143,7 +143,8 @@ static volatile uint8_t ccq_w, ccq_r;
 static void ccq_put(uint32_t pkt)
 {
     uint8_t w = ccq_w;
-    if ((uint8_t)(w - ccq_r) >= CCQ)
+    if ((uint8_t)(w - ccq_r) >= ((pkt >> 12 & 15u) == 0xBu ? CCQ - 16u : CCQ))   /* (CCs leave room for notes: an off
+                                                     * lost would hold its throw) */
         return;
     ccq[w % CCQ] = pkt;
     ccq_w = (uint8_t)(w + 1u);
@@ -1201,7 +1202,7 @@ volatile uint8_t eng_midi_trk;                      /* the unset channels' track
                                                     * CHANNELS ignore) (the main loop's inst_trk(), set once a
                                                     * frame before cc_in_drain): the keys' instrument, not trk_sel */
 int engine_ch_tracks(int ch)                        /* the tracks a channel plays (bit t): those set to it; else none
-                                                    * on FX I's, FX II's and the master's (9, 10, 11); else the one
+                                                    * on FX 1's, FX 2's and the master's (9, 10, 11); else the one
                                                     * playing (T1 until the first UI frame). The interrupt's and the
                                                     * main loop's (midicc.c) */
 {
@@ -1249,8 +1250,9 @@ static void midi_in(uint32_t pkt, uint32_t src)   /* src: the port it came from 
         ty = 0x80;
     if (ty == 0x90 || ty == 0x80) {
         int m = engine_ch_tracks(ch);
-        if (!m && ch == CH_MASTER) {                /* the master's channel: notes pick scenes (midicc.c) */
-            if (ty == 0x90)
+        if (!m && ch == CH_MASTER) {                /* the master's channel: notes pick scenes, and hold throws (these
+                                                     * need their offs) (midicc.c) */
+            if (ty == 0x90 || d1 >= CC_THROW0)
                 ccq_put(pkt);
         } else {                                    /* played and recorded on every track on the channel, not sent
                                                      * back out (seq_key_midi) */
@@ -1392,16 +1394,36 @@ static float mix_l[256] POOL, mix_r[256] POOL;          /* (a stretch's part fre
 #if PLAT_USB_CH >= NTRK
 #define TRK_TAP 1
 static float tap_k;                                     /* this block's scale: MASTER's gain, as the master's 16 bits */
-static int16_t c2_trk[STRETCH_MAX][NTRK] POOL;
+static int16_t c2_trk[STRETCH_MAX][NTRK * TAP_W] POOL;
+#ifdef PLAT_WEB
+/* the browser's stems (TAP_W 2: each track's pair): its own block of frames in place of the platform's channels, a
+ * track's left and right side by side, cleared at the block's first stretch. web.c's loom_x_tap_block reads it */
+static int16_t web_tap[APP_BLOCK][NTRK * TAP_W];
+int16_t *engine_tap_block(void) { return &web_tap[0][0]; }
+#endif
 static void tap_set(uint32_t n, uint32_t at)            /* a stretch's sinks (render_sub, before either core renders) */
 {
-    uint32_t run, run2;
+    uint32_t run;
+#ifdef PLAT_WEB
+    int16_t *p = tap_k > 0.0f && at < APP_BLOCK ? &web_tap[at][0] : 0;
+    if (at == 0)
+        for (uint32_t i = 0; i < APP_BLOCK; i++)
+            for (uint32_t c = 0; c < NTRK * TAP_W; c++)
+                web_tap[i][c] = 0;
+    run = APP_BLOCK - at;
+#else
+    uint32_t run2;
     int16_t *p = tap_k > 0.0f ? plat_usb_ch(at, &run) : 0;
+#endif
     synth_tap[0].p = synth_tap[1].p = 0;
     if (!p)
         return;
+#ifdef PLAT_WEB
+    synth_tap[0] = (synth_tap_t){p, p, run, NTRK * TAP_W, tap_k};
+#else
     synth_tap[0] = (synth_tap_t){p, run < n ? plat_usb_ch(at + run, &run2) : p, run, PLAT_USB_CH_STRIDE, tap_k};
-    synth_tap[1] = (synth_tap_t){&c2_trk[0][0], &c2_trk[0][0], n, NTRK, tap_k};
+#endif
+    synth_tap[1] = (synth_tap_t){&c2_trk[0][0], &c2_trk[0][0], n, NTRK * TAP_W, tap_k};
 }
 static volatile uint32_t c2_tapped;                    /* the tracks the second core rendered into c2_trk this stretch (bits) */
 static inline __attribute__((always_inline)) int16_t tap_sat(float x)
@@ -1409,22 +1431,34 @@ static inline __attribute__((always_inline)) int16_t tap_sat(float x)
     return (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : (int32_t)x);
 }
 /* a drum track: its mono (L + R over 2: the kit's balance keeps a centred sound at its level) at its level, gliding from
- * c0 to c1 over the stretch */
-static __attribute__((noinline)) void tap_drum(int t, const float *a, const float *b, float c0, float c1, uint32_t n)
+ * c0 to c1 over the stretch. TAP_W 2: its pair at its pan's gains gl, gr instead */
+static __attribute__((noinline)) void tap_drum(int t, const float *a, const float *b, float c0, float c1, uint32_t n,
+                                               float gl, float gr)
 {
     const synth_tap_t *tp = &synth_tap[0];
+#if TAP_W == 2
+    float c = c0, step = (c1 - c0) / (float)n, k = tp->k;  /* (the pair at its pan: the master's own gains) */
+#else
     float c = c0, step = (c1 - c0) / (float)n, k = tp->k * 0.5f;
+    (void)gl;
+    (void)gr;
+#endif
     const uint32_t st = tp->stride;
     uint32_t i = 0, e = tp->run < n ? tp->run : n;          /* (to the ring's end, then from its start) */
-    int16_t *q = tp->p + t;
+    int16_t *q = tp->p + t * TAP_W;
     for (;;) {
         for (; i < e; i++, q += st) {
             c += step;
+#if TAP_W == 2
+            q[0] = tap_sat((float)q[0] + fm_clampf(a[i] * c * gl * k, -65536.0f, 65536.0f));
+            q[1] = tap_sat((float)q[1] + fm_clampf(b[i] * c * gr * k, -65536.0f, 65536.0f));
+#else
             *q = tap_sat((float)*q + fm_clampf((a[i] + b[i]) * c * k, -65536.0f, 65536.0f));
+#endif
         }
         if (i >= n)
             break;
-        q = tp->p2 + t;
+        q = tp->p2 + t * TAP_W;
         e = n;
     }
 }
@@ -1438,17 +1472,18 @@ static __attribute__((noinline)) void tap_c2(void)     /* the second core's voic
     tap_due = 0;
     for (; n && m; m &= m - 1u) {                          /* (the tracks it played alone) */
         const int t = __builtin_ctz(m);
-        const int16_t *s = &c2_trk[0][t];
+        const int16_t *s = &c2_trk[0][t * TAP_W];
         uint32_t i = 0, e = tp->run < n ? tp->run : n;
-        int16_t *q = tp->p + t;
+        int16_t *q = tp->p + t * TAP_W;
         for (;;) {
-            for (; i < e; i++, q += st, s += NTRK) {
-                int32_t x = *q + *s;
-                *q = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
-            }
+            for (; i < e; i++, q += st, s += NTRK * TAP_W)
+                for (int c = 0; c < TAP_W; c++) {
+                    int32_t x = q[c] + s[c];
+                    q[c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
+                }
             if (i >= n)
                 break;
-            q = tp->p2 + t;
+            q = tp->p2 + t * TAP_W;
             e = n;
         }
     }
@@ -1469,7 +1504,7 @@ __attribute__((noinline)) static void zerof(float *b, uint32_t n)
 /* the second core's job: the voices it takes (ws_take1, below) into its own buffers; arg: the frames, bit 8 not
  * timed (the cycle counter is the first core's). Nothing here is mixed: the first core does that afterwards, in one
  * core's order. The synth wants every voice rendered each stretch after its prepare (synth.h), sounding or not */
-/* the effects a block behind: the sends of each block (both cores' voices and the drums, FX I's return into FX II's
+/* the effects a block behind: the sends of each block (both cores' voices and the drums, FX 1's return into FX 2's
  * send included) gathered into snd_acc, and the next block's first job runs the chorus, the delay and the
  * reverb (fx_lags) on them, whole, into fx_ret, which that block's stretches mix in, at their place, as they would
  * have their own returns. The effects take the lag back in their lines (fx.h fx_process_lag: their output where it
@@ -1567,7 +1602,7 @@ static int fx_done(void)
     return failed;
 }
 /* the sends' memory from the one pool, each block before their job (their effects as set: drain's). Whoever holds
- * memory keeps it (a track's slot, the master's, a send: none takes another's). FX I first, then FX II, each where it
+ * memory keeps it (a track's slot, the master's, a send: none takes another's). FX 1 first, then FX 2, each where it
  * is while its effect needs as much, else the first free run beside the others (send_fit); a send left without
  * memory is silent ("memory full, so it's silent"). Then the master's slot (fx.h master_need: its effect, tape's wow a
  * block) the same (none: it passes dry); the tracks' slots after both (synth.c ins_alloc). A project loaded
@@ -1582,7 +1617,7 @@ static uint8_t mpl_nb;
 int engine_send_nb(int k) { return k == 2 ? mpl_nb : snd_nb[k & 1]; }   /* (host: expect sendnb1, sendnb2) */
 #endif
 /* where send k's need blocks go, the others (m: the tracks', the master's) and the other send (where it is, at no)
- * kept: the first free run; else -2 when the two fit at the pool's start, FX I then FX II, clear of the others (the
+ * kept: the first free run; else -2 when the two fit at the pool's start, FX 1 then FX 2, clear of the others (the
  * other's lines start over there: the sends' runs never split the pool); else -1 (the pages: engine_fits) */
 static int send_fit(int k, int need, int no, const efx_mask_t *m)
 {
@@ -1630,7 +1665,7 @@ static __attribute__((noinline)) void pool_sends(void)
     for (k = 0; k < 2; k++)
         if (need[k] && snd_at[k] < 0) {
             int at = send_fit(k, need[k], need[!k], &m);
-            if (at == -2) {                                /* (FX I at the start, FX II after it) */
+            if (at == -2) {                                /* (FX 1 at the start, FX 2 after it) */
                 snd_at[0] = 0;
                 snd_at[1] = (int8_t)need[0];
             } else
@@ -1717,9 +1752,10 @@ static void core2_job(uint32_t arg)
         if (synth_tap[1].p) {                             /* (a track's channel cleared at its first voice) */
             const int t = synth_tap_trk(SY, vi);
             if (t >= 0 && t < NTRK && !(c2_tapped >> t & 1u)) {
-                int16_t *q = &c2_trk[0][t];
-                for (uint32_t i = 0; i < n; i++, q += NTRK)
-                    *q = 0;
+                int16_t *q = &c2_trk[0][t * TAP_W];
+                for (uint32_t i = 0; i < n; i++, q += NTRK * TAP_W)
+                    for (int c = 0; c < TAP_W; c++)
+                        q[c] = 0;
                 c2_tapped |= 1u << t;
             }
         }
@@ -1786,7 +1822,7 @@ __attribute__((noinline)) static void add_in(float *dst, const float *src, uint3
 /* the FX returns of the stretch, for ret_after */
 typedef struct { const float *l, *r; float g; } ret_t;
 static ret_t ret_at[2];
-/* return k's meter, and FX I into FX II: the FX I track's second send */
+/* return k's meter, and FX 1 into FX 2: the FX 1 track's second send */
 static void ret_after(int k, uint32_t n)
 {
     const float *rl = ret_at[k].l, *rr = ret_at[k].r;
@@ -1913,7 +1949,7 @@ static void render_drums(uint32_t n, float *d1, float *d2)
         glide_set(&trk_glide[t][GL_R], dry * gr);
 #if TRK_TAP
         if (synth_tap[0].p)
-            tap_drum(t, tl, tr, trk_glide[t][GL_SEND].cur < 0.0f ? g : trk_glide[t][GL_SEND].cur, g, n);
+            tap_drum(t, tl, tr, trk_glide[t][GL_SEND].cur < 0.0f ? g : trk_glide[t][GL_SEND].cur, g, n, gl, gr);
 #endif
         glide_set(&trk_glide[t][GL_SEND], g);
         add_glide(perc_l, tl, &trk_glide[t][GL_L], n);
@@ -1987,10 +2023,10 @@ static void mst_finish(void)
 }
 /* the riser (a song slot's RISE and TAIL, seq.c riser_plan): noise through a band-pass, rising evenly in dB (-40 to 0)
  * and in pitch (250 Hz to 12 kHz) to the slot's start, then its tail falling to silence with the band closing; into the
- * melodic bus (after its filter) and, rising with it, FX II. Its place in the rise or tail runs on by the samples and
+ * melodic bus (after its filter) and, rising with it, FX 2. Its place in the rise or tail runs on by the samples and
  * is held to the sequencer's sixteenth; the band's coefficients every 16 samples. A tail only after a rise */
 #define RS_LEVEL 0.35f                                    /* its top, into the melodic bus */
-#define RS_SEND 0.5f                                      /* into FX II at its top */
+#define RS_SEND 0.5f                                      /* into FX 2 at its top */
 static struct { float p, ic1, ic2, gain; uint32_t rnd; uint8_t kind; } rs;
 static __attribute__((noinline)) void riser_run(float *l, float *r, float *snd, uint32_t n)
 {
@@ -2232,11 +2268,11 @@ static void render_sub(uint32_t n, uint32_t at)
         PD_LAP(PD_MELF, ps);
     }
     if (seq.rise_kind || rs.kind || rs.gain != 0.0f)
-        riser_run(mel_l, mel_r, s2, n);                   /* the riser: after the melodic filter, into FX II */
+        riser_run(mel_l, mel_r, s2, n);                   /* the riser: after the melodic filter, into FX 2 */
     PROF_DO(eng_prof[PR_MIX] += ps - pt);
     {
-        for (k = 0; k < 2; k++) {                         /* (timed apart: FX I, FX II) */
-            PROF_T(pf);                         /* FX I, then FX II (which hears FX I's return) */
+        for (k = 0; k < 2; k++) {                         /* (timed apart: FX 1, FX 2) */
+            PROF_T(pf);                         /* FX 1, then FX 2 (which hears FX 1's return) */
             float g = HOST_ON(8 + k) ? tp_level_gain(epar[AUX_FX1 + k][TP_CMIX]) : 0.0f;   /* (the return: its mix) */
             const float *rl = tl, *rr = tr;
             if (fx_lag_on[k]) {                           /* run a block behind (fx_job): its return for this stretch */
@@ -2252,13 +2288,13 @@ static void render_sub(uint32_t n, uint32_t at)
             add_glide(mel_l, rl, &ret_glide[k][0], n);
             add_glide(mel_r, rr, &ret_glide[k][1], n);
             ret_at[k] = (ret_t){rl, rr, g};
-            if (k == 0 && !fx_lag_on[1])                  /* (FX II in time: it hears FX I now, in the same buffers) */
+            if (k == 0 && !fx_lag_on[1])                  /* (FX 2 in time: it hears FX 1 now, in the same buffers) */
                 ret_after(0, n);
             PROF_ADD(k ? PR_FX2 : PR_FX, pf);
         }
     }
 }
-/* what the master doesn't need of a stretch, beside it (engine_render): the returns' meters and FX I into FX II, the
+/* what the master doesn't need of a stretch, beside it (engine_render): the returns' meters and FX 1 into FX 2, the
  * synth's meters, the sends kept for the next block's effects */
 static void render_after(uint32_t n, uint32_t at)
 {
@@ -2710,9 +2746,9 @@ void engine_init(patterns_t *P, uint8_t (*par)[NTP])
 int engine_fx_room(int slot) { return fx_room(FXS(slot & 1)); }
 int engine_master_room(void) { return master_room(MST); }
 /* the pages: need blocks would find room in a slot (its own memory counted free) as the allocator would place them
- * now: the others where they are, those waiting ahead of it (FX I, FX II, Master FX, the tracks' slots in order) each
+ * now: the others where they are, those waiting ahead of it (FX 1, FX 2, Master FX, the tracks' slots in order) each
  * in its first free run first. (A send: beside the other, or the two at the start: send_fit) */
-/* a delay's line a side (22.05 kHz samples) in slot q of track trk (FX I, FX II: theirs; -1: the master's): what its
+/* a delay's line a side (22.05 kHz samples) in slot q of track trk (FX 1, FX 2: theirs; -1: the master's): what its
  * memory gives, 0 none (the pages: what its time plays, efx_delay_secs) */
 int32_t engine_delay_len(int trk, int q)
 {
