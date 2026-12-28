@@ -2,7 +2,7 @@
 # Its code is ../shared (Kotlin); App/ only shows it. Xcode has Gradle build it, so a JDK has to be there.
 name: LoomControl
 options:
-  bundleIdPrefix: io.github.gabrii
+  bundleIdPrefix: com.gabrii
   deploymentTarget:
     iOS: "16.0"
 configFiles:
@@ -16,7 +16,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: LoomControl
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.gabrii.loom8control
+        PRODUCT_BUNDLE_IDENTIFIER: com.gabrii.loom8control
         INFOPLIST_FILE: App/Info.plist
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"

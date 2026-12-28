@@ -41,7 +41,7 @@ P
         for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; grep -q ready "$log" && break; done
         cat "$log"
         grep -q ready "$log" || { down; exit 1; }
-        app=io.github.gabrii.loom8control
+        app=com.gabrii.loom8control
         if xcrun simctl get_app_container booted $app >/dev/null 2>&1; then
             SIMCTL_CHILD_LOOM_VIRTUAL_MIDI=1 xcrun simctl launch --terminate-running-process booted $app
         fi;;

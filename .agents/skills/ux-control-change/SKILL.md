@@ -95,7 +95,7 @@ Update the **LCP v1** tables and **APC Key 25 MK2 Control Highlights** in `READM
 # 2. Install & launch Debug APK on connected Android phone (TLS mDNS auto-selects serial)
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 "$ADB" -s "$SERIAL" install -r clients/android/app/build/outputs/apk/debug/app-debug.apk
-"$ADB" -s "$SERIAL" shell am start -n com.example.loom8control/.MainActivity
+"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.example.loom8control.MainActivity
 
 # 3. Real FM-1 Standard & SD Card release builds + UPKR boot_pack check (if firmware changed)
 ./build.sh --card --release <ver>-lc && UPKR="$UPKR" sh base/tests/boot_pack_test.sh "$PWD/app/build"

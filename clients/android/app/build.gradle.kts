@@ -10,11 +10,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.loom8control"
+        // (the app's name to Android and the stores, the same as on iPhone: another one would be another app)
+        applicationId = "com.gabrii.loom8control"
         minSdk = 30
         targetSdk = 37
-        versionCode = 18
-        versionName = "0.14.1"
+        versionCode = 19
+        versionName = "0.15.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
