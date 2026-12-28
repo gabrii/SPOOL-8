@@ -65,7 +65,6 @@ internal class CoreBluetoothMidiClient(
     /** CoreBluetooth forgets a peripheral nobody holds. */
     private val seen = HashMap<String, CBPeripheral>()
 
-    private val stopScanTask = LoopTask { stopScan() }
     private val reconnectTask = LoopTask {
         val address = targetAddress
         if (!userRequestedDisconnect && autoReconnect && address != null && state == BleConnectionState.DISCONNECTED) {
@@ -109,13 +108,11 @@ internal class CoreBluetoothMidiClient(
         // (the FM-1's full name comes in its scan response, after the first packet)
         manager().scanForPeripheralsWithServices(null, mapOf<Any?, Any?>(CBCentralManagerScanOptionAllowDuplicatesKey to true))
         isScanning = true
-        loop.postDelayed(stopScanTask, SCAN_MS)
         publishDiscovered()
     }
 
     override fun stopScan() {
         scanWhenOn = false
-        loop.cancel(stopScanTask)
         if (!isScanning) return
         isScanning = false
         central?.stopScan()
@@ -334,7 +331,6 @@ internal class CoreBluetoothMidiClient(
     }
 
     companion object {
-        private const val SCAN_MS = 12_000L
         private const val RECONNECT_MS = 2_500L
         private const val MAX_WRITE_QUEUE = 256
 

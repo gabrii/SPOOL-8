@@ -149,6 +149,123 @@ class LoomSessionTest {
         assertTrue("every pad and button goes dark (${dark.size})", dark.size >= 56)
     }
 
+    private fun SessionRig.openDevices(open: Boolean = true) {
+        session.setDevicesOpen(open)
+        loop.run()
+    }
+
+    private fun onScreen(store: FakeStore = FakeStore()) = SessionRig(store).start().also {
+        it.session.setUiVisible(true)
+        it.loop.run()
+    }
+
+    @Test
+    fun theDevicesScreenSearchesForAsLongAsItIsOpen() {
+        val r = onScreen()
+        assertFalse(r.ble.isScanning)
+        r.openDevices()
+        assertTrue(r.ble.isScanning)
+        r.loop.run(60_000L)
+        assertTrue(r.connection.bleScanning)
+        assertEquals("the list isn't started over", 1, r.ble.scans)
+        r.openDevices(false)
+        assertFalse(r.ble.isScanning)
+        r.loop.run(60_000L)
+        assertEquals(1, r.ble.scans)
+    }
+
+    @Test
+    fun theSearchStartsWhenTheCableIsOutAndEndsWhenItIsIn() {
+        val r = onScreen()
+        r.usb.plug(FakeUsb.FM1)
+        r.openDevices()
+        assertFalse(r.ble.isScanning)
+        r.usb.unplug(FakeUsb.FM1)
+        assertTrue(r.ble.isScanning)
+        r.usb.plug(FakeUsb.FM1)
+        assertFalse(r.ble.isScanning)
+    }
+
+    @Test
+    fun theSearchGoesOnAfterAnotherApp() {
+        val r = onScreen()
+        r.openDevices()
+        r.session.setUiVisible(false)
+        r.session.stopBridge()
+        r.loop.run(30_000L)
+        assertFalse(r.ble.isScanning)
+        r.session.setUiVisible(true)
+        r.session.startOrRestartBridge()
+        r.loop.run()
+        assertTrue(r.ble.isScanning)
+    }
+
+    @Test
+    fun theSearchStartsOnceBluetoothIsSwitchedOn() {
+        val r = onScreen()
+        r.ble.isOn = false
+        r.openDevices()
+        assertEquals("Bluetooth is turned off", r.connection.lastTransportError)
+        r.ble.isOn = true
+        r.loop.run(10_000L)
+        assertTrue(r.ble.isScanning)
+        assertNull(r.connection.lastTransportError)
+    }
+
+    @Test
+    fun aStoppedSearchStaysSoUntilAskedFor() {
+        val r = onScreen()
+        r.openDevices()
+        r.session.stopBleScan()
+        r.loop.run(60_000L)
+        assertFalse(r.ble.isScanning)
+        r.session.startBleScan()
+        r.loop.run(60_000L)
+        assertTrue(r.ble.isScanning)
+        r.session.stopBleScan()
+        r.openDevices(false)
+        r.openDevices()
+        assertTrue("opened again", r.ble.isScanning)
+    }
+
+    @Test
+    fun aPickedFm1IsLinkedWithoutAScanBesideIt() {
+        val r = onScreen()
+        r.openDevices()
+        r.session.connectBle(FakeBle.ADDRESS, "FM-1 01A1")
+        r.loop.run(10_000L)
+        assertFalse(r.ble.isScanning)
+        r.loop.post { r.ble.fail() }
+        r.loop.run()
+        assertTrue("it couldn't be: searches on", r.ble.isScanning)
+        assertEquals("Couldn't connect", r.connection.lastTransportError)
+        r.linkBle()
+        assertFalse(r.ble.isScanning)
+    }
+
+    @Test
+    fun theRememberedFm1HasAMomentBeforeTheSearch() {
+        val r = onScreen(remembered)
+        r.openDevices()
+        r.loop.run(1_000L)
+        assertFalse(r.ble.isScanning)
+        r.loop.run(2_000L)
+        assertTrue("it may be another one's turn", r.ble.isScanning)
+    }
+
+    @Test
+    fun onUsbOnlyNothingIsSearchedForButByHand() {
+        val r = onScreen()
+        r.session.setFm1TransportPreference(Fm1TransportPreference.USB)
+        r.openDevices()
+        assertFalse(r.ble.isScanning)
+        r.session.startBleScan()
+        r.loop.run(5_000L)
+        assertTrue(r.ble.isScanning)
+        r.loop.run(10_000L)
+        assertFalse("and not for ever", r.ble.isScanning)
+    }
+
     /** As [bootLinkedSession], over the cable. */
     private fun bootOverUsb(r: SessionRig) {
         for (f in listOf(

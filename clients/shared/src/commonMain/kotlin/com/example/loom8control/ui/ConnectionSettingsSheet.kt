@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.engine.ActiveFm1Transport
 import com.example.loom8control.engine.BleConnectionState
@@ -68,6 +69,7 @@ fun ConnectionSettingsOverlay(
     config: LoomConfig,
     hasBluetoothPermissions: Boolean,
     initialTab: ControlCenterTab = ControlCenterTab.DEVICES,
+    onSelectTab: (ControlCenterTab) -> Unit = {},
     initialShowApcHelp: Boolean = false,
     onRequestPermissions: () -> Unit,
     onSetFm1TransportPreference: (Fm1TransportPreference) -> Unit,
@@ -91,28 +93,32 @@ fun ConnectionSettingsOverlay(
     val palette = remember(dashboard.themeIx) { loomPaletteFor(dashboard.themeIx) }
     val accent = remember(dashboard.themeIx) { LcpConstants.themeAt(dashboard.themeIx).ink[1].toComposeColor() }
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
+    val edges = LocalScreenEdges.current
+    val shape = edges.panelShape(12.dp)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.74f))
             .clickable(onClick = onDismiss)
-            .safeDrawingPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .screenPadding(edges),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(shape)
                 .background(palette.bg)
-                .border(1.dp, palette.line, RoundedCornerShape(12.dp))
+                .border(1.dp, palette.line, shape)
                 .clickable(enabled = false, onClick = {})
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             // Top bar: status + segmented tabs + actions
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().absolutePadding(
+                    left = max(0.dp, edges.leftOfPanel(edges.panelTop + 14.dp) - 14.dp),
+                    right = max(0.dp, edges.rightOfPanel(edges.panelTop + 10.dp, 5.dp) - 14.dp),
+                ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -185,7 +191,7 @@ fun ConnectionSettingsOverlay(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(5.dp))
                                 .background(if (selected) palette.text else Color.Transparent)
-                                .clickable { activeTab = tab }
+                                .clickable { activeTab = tab; onSelectTab(tab) }
                                 .padding(horizontal = 14.dp, vertical = 5.dp),
                         ) {
                             Text(
@@ -628,6 +634,8 @@ private fun Fm1DeviceCard(
                                 BleConnectionState.DISCONNECTED ->
                                     if (connection.usbFm1Connected) {
                                         "Standby (USB cable active)"
+                                    } else if (connection.bleScanning) {
+                                        "Looking for your FM-1..."
                                     } else {
                                         "Disconnected"
                                     }

@@ -23,7 +23,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.loom8control.service.LoomControlService
-import com.example.loom8control.ui.ControlCenterTab
 import com.example.loom8control.ui.LoomApp
 import com.example.loom8control.ui.LoomAppState
 
@@ -59,9 +58,6 @@ class MainActivity : ComponentActivity() {
             if (boundService?.session?.isBridgeStopped() != true) {
                 startBridgeService(restart = false)
                 boundService?.ensureForegroundStarted()
-            }
-            if (app.activeOverlayTab == ControlCenterTab.DEVICES) {
-                boundService?.session?.startBleScan()
             }
         }
     }

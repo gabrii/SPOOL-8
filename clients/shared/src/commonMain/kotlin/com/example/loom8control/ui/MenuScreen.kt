@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -69,6 +69,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.engine.LoomDashboardState
 import com.example.loom8control.engine.MenuRowKind
@@ -106,13 +107,16 @@ fun MenuScreen(
             // (nothing behind the list is tapped through it)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {}),
     ) {
-        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 10.dp, vertical = 6.dp)) {
+        val edges = LocalScreenEdges.current
+        Column(modifier = Modifier.fillMaxSize().screenPadding(edges)) {
             if (menu.isQuestion) {
                 Question(menu.title, palette, onYes = onConfirm, onNo = onBack)
                 return@Column
             }
             MenuHeader(menu, state, palette, onTurn, onBack, onClose)
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp)) {
+            // (beside the camera the scroll bar has its place already)
+            val barRoom = max(0.dp, 9.dp - edges.panelRight)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f).absolutePadding(top = 6.dp, right = barRoom)) {
                 val columns = if (maxWidth >= 640.dp && menu.rows.size > 4) 2 else 1
                 key(menu.title, menu.depth) {
                     val scroll = rememberScrollState()
@@ -125,9 +129,10 @@ fun MenuScreen(
                         places = places,
                         modifier = Modifier
                             .fillMaxSize()
-                            .scrollBar(scroll, palette, 7.dp)
+                            .scrollBar(scroll, palette, 7.dp, end = edges.rightOfPanel(EDGE, 2.dp))
                             .verticalScroll(scroll)
-                            .padding(bottom = 6.dp),
+                            // (scrolled to the end, the last rows are whole in the screen's corners)
+                            .padding(bottom = max(6.dp, edges.clearOfCorner(EDGE, 10.dp) - EDGE)),
                     ) {
                         menu.rows.forEachIndexed { i, row ->
                             MenuRow(
@@ -192,8 +197,13 @@ private fun MenuHeader(
     onBack: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val edges = LocalScreenEdges.current
+    val buttonTop = edges.panelTop + INSET
     Row(
-        modifier = Modifier.fillMaxWidth().height(46.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .absolutePadding(left = edges.leftOfPanel(buttonTop, 8.dp), right = edges.rightOfPanel(buttonTop, 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

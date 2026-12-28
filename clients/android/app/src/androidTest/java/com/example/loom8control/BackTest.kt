@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Android's way back closes what is open, and only then the app. */
+/** Android's way back closes what is open, and only then the app. (For a screen wider than high, as the app always has it.) */
 class BackTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()

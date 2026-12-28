@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,11 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.engine.BACK
 import com.example.loom8control.engine.PLAY
@@ -259,13 +261,16 @@ fun LoomGuideOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.bg)
-            .safeDrawingPadding(),
+            .background(palette.bg),
     ) {
+        val edges = LocalScreenEdges.current
+        val corners = edges.panelShape(10.dp)
+        val sideShape = corners.copy(topEnd = CornerSize(10.dp), bottomEnd = CornerSize(10.dp))
+        val apcShape = corners.copy(topStart = CornerSize(10.dp), bottomStart = CornerSize(10.dp), bottomEnd = CornerSize(10.dp))
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .screenPadding(edges),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Left Vertical Sidebar: Title + Close + Section Navigation (frees top vertical height for larger APC mockup)
@@ -273,13 +278,15 @@ fun LoomGuideOverlay(
                 modifier = Modifier
                     .width(114.dp)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(sideShape)
                     .background(palette.panel)
-                    .border(1.dp, palette.line, RoundedCornerShape(10.dp))
+                    .border(1.dp, palette.line, sideShape)
                     .padding(horizontal = 7.dp, vertical = 7.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .absolutePadding(left = max(0.dp, edges.leftOfPanel(edges.panelTop + 12.dp) - 7.dp)),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -358,9 +365,9 @@ fun LoomGuideOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(apcShape)
                         .background(palette.panel)
-                        .border(1.dp, palette.line, RoundedCornerShape(10.dp))
+                        .border(1.dp, palette.line, apcShape)
                         .padding(horizontal = 7.dp, vertical = 5.dp),
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {

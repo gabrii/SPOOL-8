@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,6 +93,7 @@ internal fun Picker(
         null
     }
     BackHandler(onBack = onDismiss)
+    val edges = LocalScreenEdges.current
     Box(
         modifier
             .fillMaxSize()
@@ -102,7 +102,7 @@ internal fun Picker(
     ) {
         Box(
             Modifier
-                .safeDrawingPadding()
+                .screenPadding(edges)
                 .nextTo(if (amount != null) at.line ?: at.value else at.value, centered = at.line == null)
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.panel)
@@ -181,20 +181,21 @@ private fun Modifier.centeredLine(): Modifier = layout { measurable, constraints
     layout(maxOf(text.width, constraints.minWidth), constraints.maxHeight) { text.place(0, (constraints.maxHeight - text.height) / 2) }
 }
 
-/** How far a list is scrolled, over its right edge (or [outside] it); nothing when all of it fits. */
+/** How far a list is scrolled, over its right edge (or [outside] it) and up to [end] from its bottom; nothing when all of it fits. */
 internal fun Modifier.scrollBar(
     scroll: ScrollState,
     palette: LoomUiPalette,
     outside: Dp = 0.dp,
+    end: Dp = 0.dp,
 ): Modifier = drawWithContent {
     drawContent()
     if (scroll.maxValue in 1 until Int.MAX_VALUE) {
         val w = 4.dp.toPx()
-        val whole = size.height + scroll.maxValue
-        val thumb = (size.height * size.height / whole).coerceAtLeast(28.dp.toPx())
+        val height = size.height - end.toPx()
+        val thumb = (height * size.height / (size.height + scroll.maxValue)).coerceAtLeast(28.dp.toPx())
         drawRoundRect(
             palette.faint,
-            Offset(size.width + outside.toPx() - w, (size.height - thumb) * scroll.value / scroll.maxValue),
+            Offset(size.width + outside.toPx() - w, (height - thumb) * scroll.value / scroll.maxValue),
             Size(w, thumb),
             CornerRadius(w / 2),
         )

@@ -20,6 +20,8 @@ interface BleMidiLink {
 
     fun isConnectedAndReady(): Boolean
     fun setAutoReconnect(enabled: Boolean)
+
+    /** Until [stopScan], or [connect] to a device that was picked. */
     fun startScan()
     fun stopScan()
 

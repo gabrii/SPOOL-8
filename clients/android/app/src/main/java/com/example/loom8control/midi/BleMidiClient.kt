@@ -76,10 +76,6 @@ class BleMidiClient(
         }
     }
 
-    private val stopScanRunnable = Runnable {
-        stopScan()
-    }
-
     private val reconnectRunnable = Runnable {
         val addr = targetAddress
         if (!userRequestedDisconnect && autoReconnectEnabled && addr != null &&
@@ -160,8 +156,6 @@ class BleMidiClient(
         try {
             scanner.startScan(null, settings, scanCallback)
             isScanning = true
-            handler.removeCallbacks(stopScanRunnable)
-            handler.postDelayed(stopScanRunnable, SCAN_MS)
             publishDiscovered()
         } catch (e: SecurityException) {
             Log.w(TAG, "BLE startScan denied", e)
@@ -172,7 +166,6 @@ class BleMidiClient(
 
     @SuppressLint("MissingPermission")
     override fun stopScan() {
-        handler.removeCallbacks(stopScanRunnable)
         if (!isScanning) return
         isScanning = false
         try {
@@ -568,7 +561,6 @@ class BleMidiClient(
     companion object {
         private const val TAG = "BleMidiClient"
         private const val MAX_WRITE_QUEUE = 256
-        private const val SCAN_MS = 12_000L
         private val SERVICE_UUID: UUID = UUID.fromString(LcpConstants.BLE_MIDI_SERVICE_UUID)
         private val CHARACTERISTIC_UUID: UUID = UUID.fromString(LcpConstants.BLE_MIDI_CHARACTERISTIC_UUID)
         private val CCCD_UUID: UUID = UUID.fromString(LcpConstants.CCCD_UUID)

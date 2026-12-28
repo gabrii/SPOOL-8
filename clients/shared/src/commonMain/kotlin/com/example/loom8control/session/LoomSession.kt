@@ -53,6 +53,19 @@ class LoomSession(
     @Volatile
     private var uiVisible = false
 
+    /** The Devices screen is open, and Bluetooth allowed: see [updateSearch]. Of the loop only, as the four below. */
+    private var isDevicesOpen = false
+    private var isSearching = false
+
+    /** The person stopped the search, until the Devices screen is opened again. */
+    private var isSearchDeclined = false
+
+    /** The last try to search couldn't start, and said why. */
+    private var isSearchRefused = false
+
+    /** The person picked an FM-1, and it's being linked. */
+    private var isLinkingPicked = false
+
     private val _config = MutableStateFlow(configStore.load())
     val config: StateFlow<LoomConfig> = _config.asStateFlow()
 
@@ -129,6 +142,8 @@ class LoomSession(
                     lastTransportError = error,
                 )
             }
+            if (state != BleConnectionState.CONNECTING) isLinkingPicked = false
+            updateSearch()
             if (bridgeStopped) return
 
             val nowMs = loop.nowMs()
@@ -152,10 +167,13 @@ class LoomSession(
         }
 
         override fun onBleDevicesUpdated(devices: List<DiscoveredBleDevice>, scanning: Boolean) {
+            val isAllowedNow = scanning && isSearchRefused
+            if (isAllowedNow) isSearchRefused = false
             _connectionState.update {
                 it.copy(
                     discoveredBleDevices = devices,
                     bleScanning = scanning,
+                    lastTransportError = if (isAllowedNow) null else it.lastTransportError,
                 )
             }
         }
@@ -239,6 +257,7 @@ class LoomSession(
                     lastTransportError = error ?: if (connected) null else it.lastTransportError,
                 )
             }
+            updateSearch()
             if (bridgeStopped) return
 
             val nowMs = loop.nowMs()
@@ -286,6 +305,7 @@ class LoomSession(
     fun setUiVisible(visible: Boolean) {
         loop.post {
             uiVisible = visible
+            updateSearch()
             if (visible) {
                 _dashboardState.value = engine.buildUiState()
             }
@@ -316,13 +336,74 @@ class LoomSession(
         }
     }
 
+    /** The Devices screen is open (and Bluetooth allowed), or not any more. */
+    fun setDevicesOpen(open: Boolean) {
+        loop.post {
+            isDevicesOpen = open
+            isSearchDeclined = false
+            updateSearch()
+            if (!open) stopScan()
+        }
+    }
+
+    /**
+     * While the Devices screen is open and the FM-1 has no link, Bluetooth is searched for it all the time, however it came to
+     * that: the screen just opened, the permission just given, the cable out, or back from another app.
+     */
+    private fun updateSearch() {
+        val connection = _connectionState.value
+        val should = isDevicesOpen && uiVisible && !bridgeStopped && !isSearchDeclined && !isLinkingPicked &&
+            _config.value.fm1TransportPreference != Fm1TransportPreference.USB &&
+            !usbBridge.isUsbFm1Connected() && connection.bleState != BleConnectionState.CONNECTED
+        if (should == isSearching) return
+        isSearching = should
+        if (should) {
+            loop.cancel(endScan)
+            // (the remembered FM-1 links sooner without a scan beside it)
+            loop.postDelayed(search, if (connection.bleState == BleConnectionState.CONNECTING) SEARCH_WAIT_MS else 0L)
+        } else {
+            stopScan()
+        }
+    }
+
+    /** Goes on until [updateSearch] ends it: a scan that couldn't start, with Bluetooth off, is tried again. */
+    private val search: LoopTask = LoopTask { onSearch() }
+
+    private fun onSearch() {
+        if (!_connectionState.value.bleScanning) {
+            bleClient.startScan()
+            isSearchRefused = !_connectionState.value.bleScanning
+        }
+        loop.postDelayed(search, SEARCH_AGAIN_MS)
+    }
+
+    private val endScan = LoopTask { bleClient.stopScan() }
+
+    private fun stopScan() {
+        loop.cancel(search)
+        loop.cancel(endScan)
+        bleClient.stopScan()
+    }
+
+    /** By hand: what was found is forgotten first. */
     fun startBleScan() {
         if (bridgeStopped) startOrRestartBridge()
-        loop.post { bleClient.startScan() }
+        loop.post {
+            isSearchDeclined = false
+            updateSearch()
+            bleClient.startScan()
+            // (beside a cable, say, nothing else would end it)
+            loop.cancel(endScan)
+            if (!isSearching) loop.postDelayed(endScan, SCAN_MS)
+        }
     }
 
     fun stopBleScan() {
-        loop.post { bleClient.stopScan() }
+        loop.post {
+            isSearchDeclined = true
+            updateSearch()
+            stopScan()
+        }
     }
 
     fun connectBle(address: String, name: String) {
@@ -335,6 +416,8 @@ class LoomSession(
                 usbBridge.setAutoConnectFm1(false)
                 usbBridge.disconnectUsbFm1()
             }
+            isLinkingPicked = true
+            updateSearch()
             bleClient.setAutoReconnect(_config.value.autoReconnectBle)
             bleClient.connect(address, name, isAutoReconnect = false)
         }
@@ -446,6 +529,7 @@ class LoomSession(
                     }
                 }
             }
+            updateSearch()
             publishDashboardImmediately()
         }
     }
@@ -494,7 +578,8 @@ class LoomSession(
         bridgeStopped = true
         loop.cancel(tick)
         loop.post {
-            bleClient.stopScan()
+            updateSearch()
+            stopScan()
             sayGoodbye()
             bleClient.setAutoReconnect(false)
             bleClient.disconnect(clearTarget = false)
@@ -526,6 +611,7 @@ class LoomSession(
         loop.cancel(tick)
         loop.post {
             try {
+                updateSearch()
                 sayGoodbye()
                 bleClient.destroy()
                 usbBridge.destroy()
@@ -569,6 +655,7 @@ class LoomSession(
             publishDashboardImmediately()
         }
 
+        updateSearch()
         loop.cancel(tick)
         loop.postDelayed(tick, 0L)
         host.onDashboardChanged(_dashboardState.value)
@@ -628,5 +715,13 @@ class LoomSession(
             !bridgeStopped &&
                 (bleClient.isConnectedAndReady() || usbBridge.isUsbFm1Connected() || usbBridge.isApcConnected()),
         )
+    }
+
+    private companion object {
+        const val SCAN_MS = 12_000L
+        const val SEARCH_WAIT_MS = 2_000L
+
+        /** (Android refuses a sixth scan within 30 seconds) */
+        const val SEARCH_AGAIN_MS = 6_500L
     }
 }

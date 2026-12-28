@@ -142,16 +142,37 @@ internal class FakeBle(private val listener: BleMidiLink.Listener, private val w
     var reconnects = false
     private var ready = false
 
+    var isScanning = false
+    var scans = 0
+
+    /** Bluetooth is switched on. */
+    var isOn = true
+
     override fun isConnectedAndReady() = ready
     override fun setAutoReconnect(enabled: Boolean) {
         reconnects = enabled
     }
 
-    override fun startScan() = Unit
-    override fun stopScan() = Unit
-    override fun connect(address: String, displayName: String?, isAutoReconnect: Boolean) {
-        target = address
+    override fun startScan() {
+        if (!isOn) return listener.onBleStateChanged(BleConnectionState.DISCONNECTED, null, null, 20, "Bluetooth is turned off")
+        scans++
+        isScanning = true
+        listener.onBleDevicesUpdated(emptyList(), true)
     }
+
+    override fun stopScan() {
+        isScanning = false
+        listener.onBleDevicesUpdated(emptyList(), false)
+    }
+
+    override fun connect(address: String, displayName: String?, isAutoReconnect: Boolean) {
+        if (!isAutoReconnect) stopScan()
+        target = address
+        listener.onBleStateChanged(BleConnectionState.CONNECTING, displayName, address, 20, null)
+    }
+
+    /** The link that was being made isn't. */
+    fun fail() = listener.onBleStateChanged(BleConnectionState.DISCONNECTED, "FM-1", ADDRESS, 20, "Couldn't connect")
 
     override fun disconnect(clearTarget: Boolean) {
         val was = ready

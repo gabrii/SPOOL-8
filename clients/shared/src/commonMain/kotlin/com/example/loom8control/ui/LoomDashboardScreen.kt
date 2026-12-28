@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,11 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
@@ -43,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.FirstBaseline
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.engine.ActiveFm1Transport
 import com.example.loom8control.engine.AuxTrackButtonUi
@@ -79,7 +82,6 @@ import com.example.loom8control.engine.TrackRowUi
 import com.example.loom8control.engine.TrackStatusKind
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -148,12 +150,14 @@ private fun Dashboard(
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
 ) {
+    val edges = LocalScreenEdges.current
+    // (the first track's number stands clear of a round corner of the screen, and its row is as round)
+    val tracksLeft = max(edges.panelLeft, edges.clearOfCorner(edges.panelTop + 12.dp) - 10.dp)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.bg)
-            .safeDrawingPadding()
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .absolutePadding(tracksLeft, edges.panelTop, edges.panelRight, edges.panelBottom),
     ) {
         if (maxWidth >= maxHeight) {
             Row(
@@ -167,6 +171,8 @@ private fun Dashboard(
                     onSelectTrack = onSelectTrack,
                     onToggleTrackMute = onToggleTrackMute,
                     onSelectAuxTrack = onSelectAuxTrack,
+                    topLeft = edges.roundAt(tracksLeft, edges.panelTop),
+                    bottomLeft = edges.roundAt(tracksLeft + BUTTON_ROOM, edges.panelBottom + BUTTON_ROOM),
                     modifier = Modifier
                         .fillMaxHeight()
                         .weight(0.27f),
@@ -258,10 +264,12 @@ private fun HeaderBar(
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
 ) {
+    val edges = LocalScreenEdges.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HEADER_HEIGHT),
+            .height(HEADER_HEIGHT)
+            .absolutePadding(right = edges.rightOfPanel(edges.panelTop + (HEADER_HEIGHT - 24.dp) / 2, 5.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TrackAndSectionBadges(state, palette)
@@ -557,6 +565,9 @@ private fun TrackColumn(
     onToggleTrackMute: (Int) -> Unit,
     onSelectAuxTrack: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    // How round the first row and the first button have to be, in the screen's own corners
+    topLeft: Dp = 0.dp,
+    bottomLeft: Dp = 0.dp,
 ) {
     BoxWithConstraints(modifier = modifier) {
         // MUTE as large as the buttons under the tracks, over the last of them, and as far from the edges of its row
@@ -564,9 +575,10 @@ private fun TrackColumn(
         val button = DpSize((maxWidth - BUTTON_ROOM * 2 - AUX_GAP * 3) / 4, (row - BUTTON_ROOM * 2).coerceAtLeast(20.dp))
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             val patternWidth = plainPatternWidth(tracks)
-            for (row in tracks) {
+            tracks.forEachIndexed { i, row ->
                 TrackRowItem(
                     row = row,
+                    shape = if (i == 0) cornerShape(10.dp, topLeft = topLeft) else RoundedCornerShape(10.dp),
                     patternWidth = patternWidth,
                     muteSize = button,
                     palette = palette,
@@ -582,6 +594,7 @@ private fun TrackColumn(
                     auxTracks = auxTracks,
                     palette = palette,
                     onSelectAuxTrack = onSelectAuxTrack,
+                    bottomLeft = bottomLeft,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -591,6 +604,10 @@ private fun TrackColumn(
         }
     }
 }
+
+private fun cornerShape(round: Dp, topLeft: Dp = 0.dp, bottomLeft: Dp = 0.dp) = AbsoluteRoundedCornerShape(
+    topLeft = max(round, topLeft), topRight = round, bottomRight = round, bottomLeft = max(round, bottomLeft),
+)
 
 private val ROW_GAP = 2.dp
 private val AUX_GAP = 5.dp
@@ -602,6 +619,7 @@ private fun AuxTrackRow(
     auxTracks: List<AuxTrackButtonUi>,
     palette: LoomUiPalette,
     onSelectAuxTrack: (Int) -> Unit,
+    bottomLeft: Dp,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -609,14 +627,14 @@ private fun AuxTrackRow(
         horizontalArrangement = Arrangement.spacedBy(AUX_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (aux in auxTracks) {
+        auxTracks.forEachIndexed { i, aux ->
             val bg = if (aux.isSelected) palette.aux else palette.panel2
             val fg = if (aux.isSelected) palette.bg else palette.dim
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(if (i == 0) cornerShape(6.dp, bottomLeft = bottomLeft) else RoundedCornerShape(6.dp))
                     .background(bg)
                     .clickable { onSelectAuxTrack(aux.trackId0) },
                 contentAlignment = Alignment.Center,
@@ -636,6 +654,7 @@ private fun AuxTrackRow(
 @Composable
 private fun TrackRowItem(
     row: TrackRowUi,
+    shape: Shape,
     patternWidth: Dp,
     muteSize: DpSize,
     palette: LoomUiPalette,
@@ -661,7 +680,7 @@ private fun TrackRowItem(
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(shape)
             .background(if (row.isSelected) palette.panel else Color.Transparent)
             // Lit while it sounds: the row's own left edge, with its round corners
             .drawBehind { if (level.value > 0f) drawRect(ink, size = Size(SOUND_EDGE.toPx(), size.height)) }
@@ -722,7 +741,7 @@ private fun TrackRowItem(
                 drawRect(palette.panel2)
                 // (its round end slides in from the left, so the lowest levels move too)
                 val end = level.value * size.width
-                val long = max(end, size.height)
+                val long = maxOf(end, size.height)
                 drawRoundRect(ink, Offset(end - long, 0f), Size(long, size.height), CornerRadius(size.height / 2f))
             }
         }
@@ -773,6 +792,7 @@ private fun KnobArea(
     onFooterClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val edges = LocalScreenEdges.current
     Column(modifier = modifier) {
         KnobRowSection(
             knobs = state.row1Knobs,
@@ -802,7 +822,8 @@ private fun KnobArea(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp),
+                .height(28.dp)
+                .absolutePadding(right = edges.rightOfPanel(edges.panelBottom + (28.dp - 24.dp) / 2, 5.dp)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

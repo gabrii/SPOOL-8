@@ -12,7 +12,6 @@ import com.example.loom8control.engine.UserDefaultsStore
 import com.example.loom8control.midi.CoreBluetoothMidiClient
 import com.example.loom8control.midi.CoreMidiSystem
 import com.example.loom8control.session.LoomSession
-import com.example.loom8control.ui.ControlCenterTab
 import com.example.loom8control.ui.LoomApp
 import com.example.loom8control.ui.LoomAppState
 import platform.Foundation.NSProcessInfo
@@ -30,7 +29,6 @@ class LoomIosApp {
     private lateinit var bluetooth: CoreBluetoothMidiClient
     private val app = LoomAppState()
     private var isBluetoothAllowed by mutableStateOf(CoreBluetoothMidiClient.isAllowed())
-    private var scanWhenAllowed = false
     private var keepsScreenOn = false
 
     /** The bridge was let go of because the app left the screen, not by the person. */
@@ -100,16 +98,11 @@ class LoomIosApp {
             val settings = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return
             UIApplication.sharedApplication.openURL(settings, emptyMap<Any?, Any?>(), null)
         } else {
-            scanWhenAllowed = true
             loop.post { bluetooth.askPermission() }
         }
     }
 
     private fun onBluetoothAccess(): Unit = dispatch_async(dispatch_get_main_queue()) {
         isBluetoothAllowed = CoreBluetoothMidiClient.isAllowed()
-        if (isBluetoothAllowed && scanWhenAllowed) {
-            scanWhenAllowed = false
-            if (app.activeOverlayTab == ControlCenterTab.DEVICES) session.startBleScan()
-        }
     }
 }
