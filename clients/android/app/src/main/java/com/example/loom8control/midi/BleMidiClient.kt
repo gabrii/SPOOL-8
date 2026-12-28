@@ -23,7 +23,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.loom8control.engine.BleConnectionState
-import com.example.loom8control.engine.DiscoveredBleDevice
 import com.example.loom8control.protocol.BleMidiDecoder
 import com.example.loom8control.protocol.BleMidiEncoder
 import com.example.loom8control.protocol.LcpConstants
@@ -40,21 +39,8 @@ import java.util.UUID
 class BleMidiClient(
     private val context: Context,
     private val handler: Handler,
-    private val listener: Listener,
-) {
-    interface Listener {
-        fun onBleStateChanged(
-            state: BleConnectionState,
-            deviceName: String?,
-            deviceAddress: String?,
-            mtuPayload: Int,
-            error: String? = null,
-        )
-
-        fun onBleDevicesUpdated(devices: List<DiscoveredBleDevice>, scanning: Boolean)
-        fun onBleMidiMessageReceived(message: ByteArray)
-    }
-
+    private val listener: BleMidiLink.Listener,
+) : BleMidiLink {
     private val bluetoothManager: BluetoothManager? =
         context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
     private val adapter: BluetoothAdapter? get() = bluetoothManager?.adapter
@@ -74,7 +60,7 @@ class BleMidiClient(
     private var autoReconnectEnabled = true
 
     private var isScanning = false
-    private val discovered = LinkedHashMap<String, DiscoveredBleDevice>()
+    private val discovered = BleDiscoveries()
 
     private val writeWatchdog = Runnable {
         if (writeInFlight) {
@@ -103,9 +89,9 @@ class BleMidiClient(
         }
     }
 
-    fun isConnectedAndReady(): Boolean = isReady && gatt != null && midiChar != null
+    override fun isConnectedAndReady(): Boolean = isReady && gatt != null && midiChar != null
 
-    fun setAutoReconnect(enabled: Boolean) {
+    override fun setAutoReconnect(enabled: Boolean) {
         autoReconnectEnabled = enabled
         if (!enabled) {
             handler.removeCallbacks(reconnectRunnable)
@@ -128,7 +114,7 @@ class BleMidiClient(
     }
 
     @SuppressLint("MissingPermission")
-    fun startScan(durationMs: Long = 12_000L) {
+    override fun startScan() {
         val btAdapter = adapter
         if (btAdapter == null || !btAdapter.isEnabled) {
             listener.onBleStateChanged(
@@ -175,7 +161,7 @@ class BleMidiClient(
             scanner.startScan(null, settings, scanCallback)
             isScanning = true
             handler.removeCallbacks(stopScanRunnable)
-            handler.postDelayed(stopScanRunnable, durationMs)
+            handler.postDelayed(stopScanRunnable, SCAN_MS)
             publishDiscovered()
         } catch (e: SecurityException) {
             Log.w(TAG, "BLE startScan denied", e)
@@ -185,7 +171,7 @@ class BleMidiClient(
     }
 
     @SuppressLint("MissingPermission")
-    fun stopScan() {
+    override fun stopScan() {
         handler.removeCallbacks(stopScanRunnable)
         if (!isScanning) return
         isScanning = false
@@ -200,7 +186,7 @@ class BleMidiClient(
     }
 
     @SuppressLint("MissingPermission")
-    fun connect(address: String, displayName: String? = null, isAutoReconnect: Boolean = false) {
+    override fun connect(address: String, displayName: String?, isAutoReconnect: Boolean) {
         val btAdapter = adapter
         if (btAdapter == null || !btAdapter.isEnabled) {
             emitState(BleConnectionState.DISCONNECTED, displayName, address, "Bluetooth is off")
@@ -220,7 +206,7 @@ class BleMidiClient(
 
         userRequestedDisconnect = false
         targetAddress = address
-        targetName = displayName ?: discovered[address]?.name ?: address
+        targetName = displayName ?: discovered.nameOf(address) ?: address
         maxPayloadBytes = 20
         decoder.reset()
         writeQueue.clear()
@@ -242,7 +228,7 @@ class BleMidiClient(
         }
     }
 
-    fun disconnect(clearTarget: Boolean = true) {
+    override fun disconnect(clearTarget: Boolean) {
         userRequestedDisconnect = true
         handler.removeCallbacks(reconnectRunnable)
         handler.removeCallbacks(mtuFallbackRunnable)
@@ -255,7 +241,7 @@ class BleMidiClient(
         emitState(BleConnectionState.DISCONNECTED, targetName, targetAddress, null)
     }
 
-    fun sendMidi(message: ByteArray) {
+    override fun sendMidi(message: ByteArray) {
         if (!isConnectedAndReady() || message.isEmpty()) return
         val packets = BleMidiEncoder.encode(
             midiMessage = message,
@@ -273,7 +259,7 @@ class BleMidiClient(
         }
     }
 
-    fun destroy() {
+    override fun destroy() {
         stopScan()
         disconnect(clearTarget = true)
     }
@@ -288,13 +274,8 @@ class BleMidiClient(
         }
         for (dev in connectedGatt) {
             val nm = dev.name ?: continue
-            if (looksLikeFm1OrMidi(nm)) {
-                discovered[dev.address] = DiscoveredBleDevice(
-                    address = dev.address,
-                    name = nm,
-                    rssi = -40,
-                    advertisesMidiService = true,
-                )
+            if (BleDiscoveries.looksLikeFm1OrMidi(nm)) {
+                discovered.add(dev.address, nm, rssi = -40, advertisesMidi = true)
             }
         }
         val bonded = try {
@@ -304,20 +285,10 @@ class BleMidiClient(
         }
         for (dev in bonded) {
             val nm = dev.name ?: continue
-            if (looksLikeFm1OrMidi(nm) && !discovered.containsKey(dev.address)) {
-                discovered[dev.address] = DiscoveredBleDevice(
-                    address = dev.address,
-                    name = nm,
-                    rssi = -70,
-                    advertisesMidiService = true,
-                )
+            if (BleDiscoveries.looksLikeFm1OrMidi(nm) && dev.address !in discovered) {
+                discovered.add(dev.address, nm, rssi = -70, advertisesMidi = true)
             }
         }
-    }
-
-    private fun looksLikeFm1OrMidi(name: String): Boolean {
-        val u = name.uppercase()
-        return u.startsWith("FM-1") || u.startsWith("FM1") || u.contains("LOOM") || u.contains("MIDI")
     }
 
     @SuppressLint("MissingPermission")
@@ -354,33 +325,15 @@ class BleMidiClient(
             if (hasConnectPermission()) result.device.name else null
         } ?: ""
 
-        if (!hasMidiUuid && !looksLikeFm1OrMidi(rawName)) return
+        if (!hasMidiUuid && !BleDiscoveries.looksLikeFm1OrMidi(rawName)) return
 
         val addr = result.device.address
-        val displayName = rawName.ifBlank { "BLE MIDI ($addr)" }
-        val prev = discovered[addr]
-        // Prefer full scan-response name (e.g. "FM-1 01A1") over short ADV name ("FM-1")
-        val bestName = if (prev != null && prev.name.length > displayName.length && !prev.name.startsWith("BLE MIDI")) {
-            prev.name
-        } else {
-            displayName
-        }
-        discovered[addr] = DiscoveredBleDevice(
-            address = addr,
-            name = bestName,
-            rssi = result.rssi,
-            advertisesMidiService = hasMidiUuid || (prev?.advertisesMidiService == true),
-        )
+        discovered.add(addr, rawName, result.rssi, hasMidiUuid)
         publishDiscovered()
     }
 
     private fun publishDiscovered() {
-        val sorted = discovered.values.sortedWith(
-            compareByDescending<DiscoveredBleDevice> { it.name.uppercase().startsWith("FM-1") || it.name.uppercase().startsWith("FM1") }
-                .thenByDescending { it.advertisesMidiService }
-                .thenByDescending { it.rssi },
-        )
-        listener.onBleDevicesUpdated(sorted, isScanning)
+        listener.onBleDevicesUpdated(discovered.sorted(), isScanning)
     }
 
     private val gattCallback = object : BluetoothGattCallback() {
@@ -615,6 +568,7 @@ class BleMidiClient(
     companion object {
         private const val TAG = "BleMidiClient"
         private const val MAX_WRITE_QUEUE = 256
+        private const val SCAN_MS = 12_000L
         private val SERVICE_UUID: UUID = UUID.fromString(LcpConstants.BLE_MIDI_SERVICE_UUID)
         private val CHARACTERISTIC_UUID: UUID = UUID.fromString(LcpConstants.BLE_MIDI_CHARACTERISTIC_UUID)
         private val CCCD_UUID: UUID = UUID.fromString(LcpConstants.CCCD_UUID)

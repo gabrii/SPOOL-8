@@ -31,9 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -74,7 +72,6 @@ internal data class Tapped(val row: Int, val value: Rect, val line: Rect? = null
  * slider from the least to the most (it stays open). A tap anywhere else closes it. The knobs of the main screen and the
  * rows of the SEL lists use the same one: centered on a knob, ending where a row's value ends, a slider as wide as the row.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Picker(
     options: OptionsUi,

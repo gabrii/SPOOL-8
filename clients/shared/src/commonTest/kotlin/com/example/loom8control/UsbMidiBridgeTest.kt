@@ -1,9 +1,7 @@
 package com.example.loom8control
 
 import com.example.loom8control.midi.UsbMidiBridge
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
 
 class UsbMidiBridgeTest {
 

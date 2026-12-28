@@ -1,0 +1,616 @@
+package com.example.loom8control.session
+
+import com.example.loom8control.engine.ActiveFm1Transport
+import com.example.loom8control.engine.BleConnectionState
+import com.example.loom8control.engine.ConnectionState
+import com.example.loom8control.engine.DiscoveredBleDevice
+import com.example.loom8control.engine.EngineLoop
+import com.example.loom8control.engine.Fm1TransportPreference
+import com.example.loom8control.engine.LoomConfig
+import com.example.loom8control.engine.LoomConfigStore
+import com.example.loom8control.engine.LoomControlEngine
+import com.example.loom8control.engine.LoomDashboardState
+import com.example.loom8control.engine.LoopTask
+import com.example.loom8control.engine.MidiTransportSink
+import com.example.loom8control.engine.UsbMidiDeviceSummary
+import com.example.loom8control.midi.BleMidiLink
+import com.example.loom8control.midi.MidiSystem
+import com.example.loom8control.midi.UsbMidiBridge
+import com.example.loom8control.protocol.LcpConstants
+import kotlin.concurrent.Volatile
+import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * The bridge between the APC Key 25 MK2 (USB MIDI) and the FM-1 (USB MIDI or BLE MIDI): the engine, both links, which of them
+ * the FM-1 is on, the settings, and what the screens show. The same on every platform; what keeps it running is the [Host]'s.
+ */
+class LoomSession(
+    private val loop: EngineLoop,
+    private val configStore: LoomConfigStore,
+    usb: MidiSystem,
+    ble: (BleMidiLink.Listener) -> BleMidiLink,
+    private val host: Host,
+    initialReqId: Int = Random.nextInt(0, 127),
+) {
+    /** What the platform does around the bridge. Called from any thread. */
+    interface Host {
+        /** The bridge is in use: keep it alive with the screen off, where the platform can. */
+        fun keepRunning()
+
+        /** A device came or went: is any of them linked? */
+        fun onLinksChanged(anyLinked: Boolean)
+
+        fun onDashboardChanged(dashboard: LoomDashboardState)
+    }
+
+    @Volatile
+    private var bridgeStopped = false
+
+    @Volatile
+    private var uiVisible = false
+
+    private val _config = MutableStateFlow(configStore.load())
+    val config: StateFlow<LoomConfig> = _config.asStateFlow()
+
+    private val _dashboardState = MutableStateFlow(LoomDashboardState())
+    val dashboardState: StateFlow<LoomDashboardState> = _dashboardState.asStateFlow()
+
+    private val _connectionState = MutableStateFlow(ConnectionState())
+    val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
+
+    private val transportSink: MidiTransportSink = object : MidiTransportSink {
+        override fun sendToApcControl(message: ByteArray) {
+            if (bridgeStopped) return
+            usbBridge.sendToApcControl(message)
+        }
+
+        override fun sendToApcControlBatch(messages: ByteArray) {
+            if (bridgeStopped) return
+            usbBridge.sendToApcControl(messages)
+        }
+
+        override fun sendToFm1(message: ByteArray) {
+            if (bridgeStopped) return
+            if (usbBridge.isUsbFm1Connected()) {
+                usbBridge.sendToUsbFm1(message)
+            } else if (bleClient.isConnectedAndReady()) {
+                bleClient.sendMidi(message)
+            }
+        }
+
+        override fun isFm1TransportReady(): Boolean =
+            !bridgeStopped && (usbBridge.isUsbFm1Connected() || bleClient.isConnectedAndReady())
+    }
+
+    private val engine: LoomControlEngine = LoomControlEngine(
+        sink = transportSink,
+        initialConfig = _config.value,
+        initialReqId = initialReqId,
+    )
+
+    private val tick: LoopTask = LoopTask { onTick() }
+
+    private fun onTick() {
+        if (bridgeStopped) return
+        engine.tick(loop.nowMs())
+        publishIfDirty()
+        loop.postDelayed(tick, if (uiVisible || engine.isActivelyAnimating()) 16L else 50L)
+    }
+
+    private val bleListener: BleMidiLink.Listener = object : BleMidiLink.Listener {
+        override fun onBleStateChanged(
+            state: BleConnectionState,
+            deviceName: String?,
+            deviceAddress: String?,
+            mtuPayload: Int,
+            error: String?,
+        ) {
+            val wasReady = _connectionState.value.bleState == BleConnectionState.CONNECTED
+            _connectionState.update {
+                it.copy(
+                    bleState = state,
+                    bleDeviceName = deviceName,
+                    bleDeviceAddress = deviceAddress,
+                    bleMtuPayload = mtuPayload,
+                    activeFm1Transport = computeActiveFm1Transport(
+                        usbConnected = usbBridge.isUsbFm1Connected(),
+                        bleConnected = state == BleConnectionState.CONNECTED,
+                    ),
+                    lastTransportError = error,
+                )
+            }
+            if (bridgeStopped) return
+
+            val nowMs = loop.nowMs()
+            if (state == BleConnectionState.CONNECTED) {
+                if (deviceAddress != null) {
+                    persistLastBleDevice(deviceAddress, deviceName)
+                }
+                // If USB FM-1 is not active, bind the LCP session to BLE
+                if (!usbBridge.isUsbFm1Connected()) {
+                    engine.onFm1TransportConnected(nowMs)
+                    publishDashboardImmediately()
+                }
+                linksChanged()
+            } else if (wasReady && !usbBridge.isUsbFm1Connected()) {
+                val reason = error ?: "FM-1 Bluetooth disconnected"
+                engine.onFm1TransportDisconnected(reason)
+                publishDashboardImmediately()
+                linksChanged()
+            }
+            host.onDashboardChanged(_dashboardState.value)
+        }
+
+        override fun onBleDevicesUpdated(devices: List<DiscoveredBleDevice>, scanning: Boolean) {
+            _connectionState.update {
+                it.copy(
+                    discoveredBleDevices = devices,
+                    bleScanning = scanning,
+                )
+            }
+        }
+
+        override fun onBleMidiMessageReceived(message: ByteArray) {
+            if (bridgeStopped || usbBridge.isUsbFm1Connected()) return
+            engine.onFm1MidiMessage(message, loop.nowMs())
+            publishIfDirty()
+        }
+    }
+
+    private val usbListener: UsbMidiBridge.Listener = object : UsbMidiBridge.Listener {
+        override fun onApcControlReceived(message: ByteArray) {
+            if (bridgeStopped) return
+            engine.onApcControlMessage(message, loop.nowMs())
+            publishIfDirty()
+        }
+
+        override fun onApcKeysReceived(message: ByteArray) {
+            if (bridgeStopped) return
+            engine.onApcKeysMessage(message, loop.nowMs())
+            publishIfDirty()
+        }
+
+        override fun onApcConnectionChanged(
+            connected: Boolean,
+            deviceId: Int?,
+            deviceName: String?,
+            controlPortLabel: String?,
+            keysPortLabel: String?,
+        ) {
+            _connectionState.update {
+                it.copy(
+                    apcConnected = connected,
+                    apcDeviceId = deviceId,
+                    apcDeviceName = deviceName,
+                    apcControlPortLabel = controlPortLabel,
+                    apcKeysPortLabel = keysPortLabel,
+                )
+            }
+            if (!bridgeStopped) {
+                if (connected) {
+                    host.keepRunning()
+                    engine.onApcConnected(loop.nowMs())
+                } else {
+                    engine.onApcDisconnected()
+                }
+                publishDashboardImmediately()
+                linksChanged()
+                host.onDashboardChanged(_dashboardState.value)
+            }
+        }
+
+        override fun onUsbFm1Received(message: ByteArray) {
+            if (bridgeStopped) return
+            engine.onFm1MidiMessage(message, loop.nowMs())
+            publishIfDirty()
+        }
+
+        override fun onUsbFm1ConnectionChanged(
+            connected: Boolean,
+            deviceId: Int?,
+            deviceName: String?,
+            error: String?,
+        ) {
+            if (connected && !bridgeStopped && bleClient.isConnectedAndReady()) {
+                // Send BYE over BLE before switching FM-1 over to USB so FM-1 drops TO_BLE_HOST cleanly
+                bleClient.sendMidi(buildByeSysex())
+                bleClient.disconnect(clearTarget = false)
+            }
+
+            _connectionState.update {
+                it.copy(
+                    usbFm1Connected = connected,
+                    usbFm1DeviceId = deviceId,
+                    usbFm1DeviceName = deviceName,
+                    activeFm1Transport = computeActiveFm1Transport(
+                        usbConnected = connected,
+                        bleConnected = bleClient.isConnectedAndReady(),
+                    ),
+                    lastTransportError = error ?: if (connected) null else it.lastTransportError,
+                )
+            }
+            if (bridgeStopped) return
+
+            val nowMs = loop.nowMs()
+            if (connected) {
+                host.keepRunning()
+                engine.onFm1TransportConnected(nowMs)
+            } else if (!bleClient.isConnectedAndReady()) {
+                engine.onFm1TransportDisconnected("FM-1 USB disconnected")
+                // In Auto mode, gracefully fall back to remembered BLE FM-1 if configured
+                val cfg = _config.value
+                if (cfg.fm1TransportPreference == Fm1TransportPreference.AUTO &&
+                    cfg.autoReconnectBle &&
+                    !cfg.lastBleAddress.isNullOrBlank()
+                ) {
+                    bleClient.connect(
+                        address = cfg.lastBleAddress,
+                        displayName = cfg.lastBleName ?: "FM-1",
+                        isAutoReconnect = true,
+                    )
+                }
+            }
+            publishDashboardImmediately()
+            linksChanged()
+            host.onDashboardChanged(_dashboardState.value)
+        }
+
+        override fun onUsbDevicesListChanged(devices: List<UsbMidiDeviceSummary>) {
+            _connectionState.update { it.copy(usbMidiDevices = devices) }
+        }
+    }
+
+    private val bleClient: BleMidiLink = ble(bleListener)
+    private val usbBridge: UsbMidiBridge = UsbMidiBridge(usb, usbListener)
+
+    /** Opens the links there are and goes on from there. Once, when the platform is ready. */
+    fun start() {
+        _dashboardState.value = engine.buildUiState()
+        loop.post { startBridgeInternal(_config.value) }
+    }
+
+    fun isBridgeStopped(): Boolean = bridgeStopped
+
+    fun hasAnyUsbMidiConnected(): Boolean = usbBridge.hasAnyUsbMidiConnected()
+
+    fun setUiVisible(visible: Boolean) {
+        loop.post {
+            uiVisible = visible
+            if (visible) {
+                _dashboardState.value = engine.buildUiState()
+            }
+        }
+    }
+
+    /** The [Host] says whether the bridge goes on with the screen off, and why not when it tried and couldn't. */
+    fun setRunningInBackground(running: Boolean, error: String? = null) {
+        _connectionState.update {
+            it.copy(
+                serviceRunningInBackground = running,
+                lastTransportError = error ?: it.lastTransportError,
+            )
+        }
+    }
+
+    fun startOrRestartBridge() {
+        bridgeStopped = false
+        _connectionState.update {
+            it.copy(
+                bridgeStopped = false,
+                lastTransportError = null,
+            )
+        }
+        host.keepRunning()
+        loop.post {
+            startBridgeInternal(_config.value)
+        }
+    }
+
+    fun startBleScan() {
+        if (bridgeStopped) startOrRestartBridge()
+        loop.post { bleClient.startScan() }
+    }
+
+    fun stopBleScan() {
+        loop.post { bleClient.stopScan() }
+    }
+
+    fun connectBle(address: String, name: String) {
+        if (bridgeStopped) startOrRestartBridge()
+        host.keepRunning()
+        loop.post {
+            // If currently on USB FM-1, send BYE first so FM-1 clears TO_USB cleanly
+            if (usbBridge.isUsbFm1Connected()) {
+                engine.sendByeIfReady()
+                usbBridge.setAutoConnectFm1(false)
+                usbBridge.disconnectUsbFm1()
+            }
+            bleClient.setAutoReconnect(_config.value.autoReconnectBle)
+            bleClient.connect(address, name, isAutoReconnect = false)
+        }
+    }
+
+    fun disconnectBle() {
+        loop.post {
+            if (bleClient.isConnectedAndReady()) {
+                engine.sendByeIfReady()
+                engine.onFm1TransportDisconnected("FM-1 Bluetooth disconnected")
+            }
+            bleClient.disconnect(clearTarget = false)
+            publishDashboardImmediately()
+        }
+    }
+
+    fun connectUsbFm1(deviceId: Int) {
+        if (bridgeStopped) startOrRestartBridge()
+        host.keepRunning()
+        loop.post {
+            if (bleClient.isConnectedAndReady()) {
+                engine.sendByeIfReady()
+                bleClient.disconnect(clearTarget = false)
+            }
+            usbBridge.connectUsbFm1ById(deviceId)
+        }
+    }
+
+    fun disconnectUsbFm1() {
+        loop.post {
+            if (usbBridge.isUsbFm1Connected()) {
+                engine.sendByeIfReady()
+            }
+            usbBridge.disconnectUsbFm1()
+        }
+    }
+
+    /** A touch on the app's screen, done on the engine's own thread and shown at once. */
+    fun withEngine(action: LoomControlEngine.() -> Unit) {
+        if (bridgeStopped) return
+        loop.post {
+            engine.action()
+            publishDashboardImmediately()
+        }
+    }
+
+    fun selectTrack(trackNumber1: Int) = withEngine { selectTrack(trackNumber1, loop.nowMs()) }
+
+    fun pickOption(row: Int, value: Int) = withEngine { pickOption(row, value, loop.nowMs()) }
+
+    fun toggleTrackMute(trackNumber1: Int) = withEngine { toggleTrackMute(trackNumber1, loop.nowMs()) }
+
+    fun selectAuxTrack(trackId0: Int) = withEngine { selectAuxTrack(trackId0, loop.nowMs()) }
+
+    fun setFm1TransportPreference(pref: Fm1TransportPreference) {
+        if (bridgeStopped) startOrRestartBridge()
+        loop.post {
+            val prev = _config.value.fm1TransportPreference
+            val updated = _config.value.copy(fm1TransportPreference = pref)
+            _config.value = updated
+            configStore.save(updated)
+
+            when (pref) {
+                Fm1TransportPreference.USB -> {
+                    if (bleClient.isConnectedAndReady()) {
+                        engine.sendByeIfReady()
+                    }
+                    bleClient.setAutoReconnect(false)
+                    bleClient.disconnect(clearTarget = false)
+                    usbBridge.setAutoConnectFm1(true)
+                    if (!usbBridge.isUsbFm1Connected()) {
+                        usbBridge.refreshDevices()
+                        if (!usbBridge.isUsbFm1Connected()) {
+                            usbBridge.connectFirstDetectedUsbFm1()
+                        }
+                    }
+                }
+                Fm1TransportPreference.BLUETOOTH -> {
+                    if (usbBridge.isUsbFm1Connected()) {
+                        engine.sendByeIfReady()
+                    }
+                    usbBridge.setAutoConnectFm1(false)
+                    usbBridge.disconnectUsbFm1()
+                    bleClient.setAutoReconnect(updated.autoReconnectBle)
+                    if (!bleClient.isConnectedAndReady() && !updated.lastBleAddress.isNullOrBlank()) {
+                        bleClient.connect(
+                            address = updated.lastBleAddress,
+                            displayName = updated.lastBleName ?: "FM-1",
+                            isAutoReconnect = true,
+                        )
+                    }
+                }
+                Fm1TransportPreference.AUTO -> {
+                    bleClient.setAutoReconnect(updated.autoReconnectBle)
+                    usbBridge.setAutoConnectFm1(true)
+                    if (prev != Fm1TransportPreference.AUTO && !usbBridge.isUsbFm1Connected()) {
+                        usbBridge.refreshDevices()
+                    }
+                    if (!usbBridge.isUsbFm1Connected() &&
+                        !bleClient.isConnectedAndReady() &&
+                        updated.autoReconnectBle &&
+                        !updated.lastBleAddress.isNullOrBlank()
+                    ) {
+                        bleClient.connect(
+                            address = updated.lastBleAddress,
+                            displayName = updated.lastBleName ?: "FM-1",
+                            isAutoReconnect = true,
+                        )
+                    }
+                }
+            }
+            publishDashboardImmediately()
+        }
+    }
+
+    fun selectUsbApc(deviceId: Int) {
+        if (bridgeStopped) startOrRestartBridge()
+        loop.post { usbBridge.selectApcDeviceById(deviceId) }
+    }
+
+    fun refreshUsbDevices() {
+        if (bridgeStopped) startOrRestartBridge()
+        loop.post { usbBridge.refreshDevices() }
+    }
+
+    fun updateConfig(transform: (LoomConfig) -> LoomConfig) {
+        loop.post {
+            val prev = _config.value
+            val updated = transform(prev)
+            _config.value = updated
+            configStore.save(updated)
+            bleClient.setAutoReconnect(shouldAutoReconnectBle(updated))
+            usbBridge.setSwapApcPorts(updated.swapApcPorts)
+            usbBridge.setAutoConnectFm1(shouldAutoConnectUsbFm1(updated))
+            engine.updateConfig(updated, loop.nowMs())
+            publishDashboardImmediately()
+        }
+    }
+
+    fun requestResync() {
+        if (bridgeStopped) startOrRestartBridge()
+        loop.post {
+            engine.requestResync(loop.nowMs())
+            publishDashboardImmediately()
+        }
+    }
+
+    fun refreshApcLeds() {
+        if (bridgeStopped) startOrRestartBridge()
+        loop.post {
+            engine.refreshApcLeds(loop.nowMs())
+        }
+    }
+
+    /** Lets go of both links until [startOrRestartBridge]. */
+    fun stopBridge() {
+        bridgeStopped = true
+        loop.cancel(tick)
+        loop.post {
+            bleClient.stopScan()
+            engine.shutdownCleanly()
+            bleClient.setAutoReconnect(false)
+            bleClient.disconnect(clearTarget = false)
+            usbBridge.pause()
+            engine.onFm1TransportDisconnected("Bridge stopped — open Devices to start")
+            publishDashboardImmediately()
+        }
+        _connectionState.update {
+            it.copy(
+                serviceRunningInBackground = false,
+                bridgeStopped = true,
+                activeFm1Transport = ActiveFm1Transport.NONE,
+                usbFm1Connected = false,
+                usbFm1DeviceId = null,
+                usbFm1DeviceName = null,
+                apcConnected = false,
+                apcDeviceId = null,
+                apcDeviceName = null,
+                apcControlPortLabel = null,
+                apcKeysPortLabel = null,
+                bleScanning = false,
+            )
+        }
+    }
+
+    /** The end: says goodbye to the FM-1, darkens the APC and closes everything, then calls [onDone] on the loop. */
+    fun destroy(onDone: () -> Unit = {}) {
+        bridgeStopped = true
+        loop.cancel(tick)
+        loop.post {
+            try {
+                engine.shutdownCleanly()
+                bleClient.destroy()
+                usbBridge.destroy()
+            } finally {
+                onDone()
+            }
+        }
+        _connectionState.update { it.copy(serviceRunningInBackground = false, bridgeStopped = true) }
+    }
+
+    private fun startBridgeInternal(cfg: LoomConfig) {
+        if (bridgeStopped) return
+        val allowUsbFm1 = shouldAutoConnectUsbFm1(cfg)
+        bleClient.setAutoReconnect(shouldAutoReconnectBle(cfg))
+        usbBridge.start(swapPorts = cfg.swapApcPorts, autoConnectFm1 = allowUsbFm1)
+
+        // Start BLE reconnect if allowed and no USB FM-1 was immediately detected
+        if (shouldAutoReconnectBle(cfg) && !usbBridge.hasDetectedUsbFm1() && !usbBridge.isUsbFm1Connected()) {
+            val lastAddr = cfg.lastBleAddress
+            if (!lastAddr.isNullOrBlank()) {
+                bleClient.connect(
+                    address = lastAddr,
+                    displayName = cfg.lastBleName ?: "FM-1",
+                    isAutoReconnect = true,
+                )
+            }
+        }
+
+        if (!transportSink.isFm1TransportReady()) {
+            engine.onFm1TransportDisconnected("Tap link dot to connect FM-1")
+            publishDashboardImmediately()
+        }
+
+        loop.cancel(tick)
+        loop.postDelayed(tick, 0L)
+        host.onDashboardChanged(_dashboardState.value)
+    }
+
+    private fun shouldAutoConnectUsbFm1(cfg: LoomConfig): Boolean =
+        cfg.fm1TransportPreference != Fm1TransportPreference.BLUETOOTH
+
+    private fun shouldAutoReconnectBle(cfg: LoomConfig): Boolean =
+        cfg.autoReconnectBle && cfg.fm1TransportPreference != Fm1TransportPreference.USB
+
+    private fun computeActiveFm1Transport(
+        usbConnected: Boolean,
+        bleConnected: Boolean,
+    ): ActiveFm1Transport = when {
+        usbConnected -> ActiveFm1Transport.USB
+        bleConnected -> ActiveFm1Transport.BLUETOOTH
+        else -> ActiveFm1Transport.NONE
+    }
+
+    private fun buildByeSysex(): ByteArray = byteArrayOf(
+        LcpConstants.SYSEX_START.toByte(),
+        LcpConstants.H0.toByte(),
+        LcpConstants.H1.toByte(),
+        LcpConstants.H2.toByte(),
+        LcpConstants.VER.toByte(),
+        LcpConstants.CMD_BYE.toByte(),
+        0x01,
+        LcpConstants.SYSEX_END.toByte(),
+    )
+
+    private fun publishDashboardImmediately() {
+        engine.consumeUiDirty()
+        val snap = engine.buildUiState()
+        _dashboardState.value = snap
+        host.onDashboardChanged(snap)
+    }
+
+    private fun persistLastBleDevice(address: String, name: String?) {
+        val current = _config.value
+        if (current.lastBleAddress == address && current.lastBleName == name) return
+        val updated = current.copy(lastBleAddress = address, lastBleName = name)
+        _config.value = updated
+        configStore.save(updated)
+    }
+
+    private fun publishIfDirty() {
+        if (engine.consumeUiDirty()) {
+            val snapshot = engine.buildUiState()
+            _dashboardState.value = snapshot
+            host.onDashboardChanged(snapshot)
+        }
+    }
+
+    private fun linksChanged() {
+        host.onLinksChanged(
+            !bridgeStopped &&
+                (bleClient.isConnectedAndReady() || usbBridge.isUsbFm1Connected() || usbBridge.isApcConnected()),
+        )
+    }
+}
