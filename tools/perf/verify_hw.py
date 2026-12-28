@@ -135,7 +135,7 @@ UNMUTE_WAIT = 12.0                              # seconds: the longest echo and 
 REC_DEVICE = os.environ.get("FM1_AUDIO", "LOOM-8 FM-1")
 
 GLO_ALL = [
-    "Mix", "FX I", "FX II", "Master EQ", "Master FX",
+    "Mix", "FX 1", "FX 2", "Master EQ", "Master FX",
     "Master filter", "Master out", "LFO", "Debug",
 ]
 EG_STD = [
@@ -303,9 +303,9 @@ def build_factory_packs(out_dir: Path, host_bin: Path | None = None, verify: boo
                     play_xy.write_text(
                         f"master 4096\nrestore {pack_path}\nexpect restore_rc 0\nwait 300\nlisten\n"
                         f"tap GLO\nwait 300\ntap SEL\nwait 300\nrow Projects\nwait 200\ntap SEL\nwait 300\n"
-                        f"row PROJ {other}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {other}\n"
+                        f"row PROJECT {other}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {other}\n"
                         f"tap SEL\nwait 300\nrow Projects\nwait 200\ntap SEL\nwait 300\n"
-                        f"row PROJ {slot}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {slot}\n"
+                        f"row PROJECT {slot}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {slot}\n"
                         f"tap HOME\nwait 300\ntap HOME\nwait 300\nstats reset\ntap PLAY\n"
                         f"wait 1000\nsaid Play\nwait 90000\nexpect playing 0\nstats\n"
                     )
@@ -395,8 +395,8 @@ def where(retries: int = 5) -> str:
             for f in _dev.frames(_fr.SR, 0.85, until=lambda f: f[:2] == b"\x10\x00")
             if f and f[0] == 16
         )
-        if s.strip():
-            return s
+        if s.strip():                           # (FX I, FX II: before 0.45)
+            return re.sub(r"\bFX (II?)\b", lambda m: f"FX {len(m[1])}", s)
         time.sleep(0.15)
     return s
 
@@ -695,13 +695,13 @@ def open_proj(slot: int) -> bool:
         run("turn", "SELECT", -5, "wait", 200)
         s = where()
     for _ in range(8):
-        if re.search(rf"\bPROJ {slot}\b", s, re.I):
+        if re.search(rf"\bPROJ(ECT)? {slot}\b", s, re.I):     # (PROJ: before 0.45)
             break
         run("turn", "SELECT", 1, "wait", 180)
         s = where()
     else:
-        raise SystemExit(f"verify_hw: no PROJ {slot} in PROJECTS list: {s!r}")
-    tail = s.lower().split(f"proj {slot}")[1][:12]
+        raise SystemExit(f"verify_hw: no PROJECT {slot} in PROJECTS list: {s!r}")
+    tail = re.split(rf"\bproj(?:ect)? {slot}\b", s.lower())[1][:12]
     if "open" in tail:
         close_lists()
         return False
@@ -713,7 +713,7 @@ def open_proj(slot: int) -> bool:
         if " list." not in s and "?" not in s:
             return True
         time.sleep(0.4)
-    raise SystemExit(f"verify_hw: load PROJ {slot} did not finish: {s!r}")
+    raise SystemExit(f"verify_hw: load PROJECT {slot} did not finish: {s!r}")
 
 
 def load_slot_song(slot: int) -> str:
@@ -1096,7 +1096,7 @@ def ui_and_mirror_checks(out_dir: Path, do_mirror: bool = True, preset_steps: in
             h = mirror_grab(out_dir / "lcd_filter_curve.png")
             if h:
                 shots["filter_curve"] = h
-    for gp in ("Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO"):
+    for gp in ("Mix", "FX 1", "FX 2", "Master EQ", "Master FX", "Master filter", "Master out", "LFO"):
         screens[f"glo_{gp}"] = glo(gp)
 
     # All 14 engines + preset stepping (tests PRESET_TPL unpacking)
