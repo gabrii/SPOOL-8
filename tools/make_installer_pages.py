@@ -27,7 +27,8 @@ from urllib.parse import quote
 SRC = Path(__file__).resolve().parents[1]
 BASE = SRC / "base"
 PAGE = SRC / "tools" / "installer_page"
-sys.path.insert(0, str(BASE / "tools"))
+sys.path[:0] = [str(BASE / "tools"), str(PAGE)]
+import drawings as draw  # noqa: E402
 from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
@@ -38,60 +39,14 @@ LOOM = "https://charlesvestal.github.io/fm1-loom/"
 GOOGLE_PLAY = None
 APP_STORE = None
 
-# the threads of the FM-1's boot splash (app/app.c app_splash, THEMES[THEME_BW] in app/pages.c): the eight tracks' inks, the weft
-INKS = ("#ff5caa", "#28ccc0", "#f4c83c", "#6898ff", "#ff8840", "#28af50", "#b288ff", "#d6b088")
-WEFT = "#3a3a40"
 
-# the cloth under the logo: four bars, a line for each track. x a step, - its length, . none
-CLOTH = (
-    ("x...x...x...x...", "x...x...x...x...", "x...x...x...x...", "x...x...x..xx.x."),
-    ("....x.......x...", "....x.......x..x", "....x.......x...", "....x..x....x.xx"),
-    ("x.x.x.x.x.xxx.x.", "x.x.x.x.x.x.x.xx", "x.x.x.x.x.xxx.x.", "x.x.xxx.x.x.xxxx"),
-    ("x--.x.x-..x-.x..", "x--.x.x-..x---..", "x--.x.x-..x-.x..", "x-x-..x-x-..x---"),
-    ("x-------....x---", "x-------........", "x-------....x---", "x-----x-----x---"),
-    ("..x..x..x..x..x.", ".x..x..x..x..x..", "..x..x..x..x..x.", "x.x.x.x.x.x.x.x."),
-    ("x---------------", "--------x-------", "x---------------", "--------x-------"),
-    ("................", "......x-x-..x---", "................", "..x-x-x---..x-x-"),
-)
-STEP_W, LINE_H = 20, 12
-
-
-def threads(w=8, pitch=16, rows=12, row=3):
-    """the warp, a group for each row of the weft (the page weaves them in from both sides)"""
-    return "".join(f'<g style="--j:{j};--from:{-8 if j & 1 else 8}px">' + "".join(
-        f'<rect x="{i * pitch}" y="{j * row}" width="{w}" height="{row if (i + j) & 1 else row * 2 / 3:g}" '
-        f'fill="{ink if (i + j) & 1 else WEFT}"/>' for i, ink in enumerate(INKS)) + "</g>" for j in range(rows))
-
-
-def mark():
-    """the same threads, small, for the bar at the top"""
-    return f'<svg viewBox="0 0 53 21" aria-hidden="true">{threads(4, 7, 7, 3)}</svg>'
-
-
-def warp(step):
-    """the threads beside a step of the install, its own in color"""
-    return '<div class="warp" aria-hidden="true">' + "".join(
-        f'<i{" class=on" if i == step - 1 else ""} style="--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
-
-
-def cloth():
-    out = []
-    for i, (ink, bars) in enumerate(zip(INKS, CLOTH)):
-        y = i * LINE_H + 4
-        for m in re.finditer(r"x-*|\.", "".join(bars)):
-            x, w, on = m.start() * STEP_W, len(m.group(0)) * STEP_W - 4, m.group(0) != "."
-            out.append(f'<rect x="{x}" y="{y if on else y + 3}" width="{w}" height="{8 if on else 2}" fill="{ink if on else WEFT}"/>')
-    w = STEP_W * 64
-    return (f'<svg><defs><pattern id="cloth" width="{w}" height="100" patternUnits="userSpaceOnUse">{"".join(out)}</pattern></defs>'
-            f'<rect width="100%" height="100%" fill="url(#cloth)"/></svg>')
-
-
-def store(href, small, name):
-    return f'<a class="store" href="{href}">{small}<b>{name}</b></a>' if href else f'<span class="store">{small}<b>{name}</b></span>'
+def store(href, logo, small, name):
+    text = f"{logo}<span>{small}<b>{name}</b></span>"
+    return f'<a class="store" href="{href}">{text}</a>' if href else f'<span class="store">{text}</span>'
 
 
 def icon():
-    bars = "".join(f'<rect x="{3 + i * 7}" y="4" width="5" height="24" rx="2.5" fill="{c}"/>' for i, c in enumerate(INKS[:4]))
+    bars = "".join(f'<rect x="{3 + i * 7}" y="4" width="5" height="24" rx="2.5" fill="{c}"/>' for i, c in enumerate(draw.INKS[:4]))
     return quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">{bars}</svg>')
 
 
@@ -143,12 +98,12 @@ def page(version, base, builds, conf, day):
     repo = conf["repo"]
     apk = f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk"
     fill = {
-        "ICON": icon(), "MARK": mark(), "THREADS": threads(), "CLOTH": cloth(), "CLOTH_W": str(STEP_W * 64), "STEPS": "64",
-        **{f"WARP_{n}": warp(n) for n in (1, 2, 3)},
+        "ICON": icon(), "MARK": draw.mark(), "MOCKUP": draw.mockup(), "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
+        **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
         "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
         "DIFF": repo + "#differences-from-upstream", "LICENSE": conf["licence"],
-        "ANDROID": store(GOOGLE_PLAY, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, "Download the APK", "Android"),
-        "IPHONE": store(APP_STORE, "On the App Store" if APP_STORE else "Coming soon", "iPhone"),
+        "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
+        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store" if APP_STORE else "Coming soon", "iPhone"),
         "NEEDS": "It needs Android 11 or later" + (", or iOS 16 or later on an iPhone with USB-C." if APP_STORE else ". The iPhone version is on its way."),
         "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
@@ -156,7 +111,8 @@ def page(version, base, builds, conf, day):
     text = re.sub(r"(?s)<header .*</footer>", lambda m: whole_names(m.group(0)), text)
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
-    return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta))
+    play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "meters": draw.METERS, "turns": draw.TURNS}
+    return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
 
 
 def main(pkg_path, version, out_dir, card_path, day=None):
