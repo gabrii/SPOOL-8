@@ -4,6 +4,10 @@
 
 A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), plus a companion app for external controllers, and [a few other changes](#differences-from-upstream).
 
+[![An FM-1, a phone with the app and an APC Key 25 MK2 side by side, playing the same drum pattern](https://img.youtube.com/vi/bbFwvlO99q8/maxresdefault.jpg)](https://youtu.be/bbFwvlO99q8)
+
+[▶ Watch it in action on YouTube](https://youtu.be/bbFwvlO99q8)
+
 - **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>
   1. LOOM-8 first, from [its own installer](https://charlesvestal.github.io/fm1-loom/install/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/install/card/), for an m-card or a USB drive), which also brings its sounds.
   2. Extra sounds, if you want them, from [its samples page](https://charlesvestal.github.io/fm1-loom/samples/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/samples/card/)): the drum breaks, which the slice engine's presets need and LOOM-8 SD already has, and samples of your own.
