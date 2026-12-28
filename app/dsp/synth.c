@@ -81,7 +81,7 @@ NAMES(EG_KNOB, NENGINE * 4,
     "cc", "cc", "cc", "cc",                      /* (midi: each knob named by its CC, tp_info_par) */
     "wave", "accent", "slide", "tune",     "sample", "position", "spray", "scan",
     "material", "bright", "damp", "position",    "chord", "spread", "rotate", "detune",
-    "inst", "vel", "tune", "mod");
+    "instrument", "vel", "tune", "mod");
 /* each engine's plain sound (INIT), 0..127; bellows' four are discrete 1..8, knit's voices 1..7, the Braids engines'
  * models a name each (synth.h NCANE ...) */
 static const uint8_t EG_DEF[NENGINE][4] = {{0, 20, 1, 0},  {40, 25, 0, 0}, {0, 40, 0, 0},  {3, 4, 2, 5},
@@ -3535,7 +3535,7 @@ static void slc_retrigger(voice_t *v)            /* a mono retrigger: the playin
  * it as a request in o[], which the render applies: o[0] a note to start, o[1] the note, o[2] accented, o[3] a slide;
  * o[4] the slot to be set up first (a fresh voice: eng_init). The gate follows v->held. c.ex[0..NACIDP-1]: the 303's pots this chunk (voice_chunk: ACID_PAR
  * into ACID_POT), ex[NACIDP] the pitch's factor (bend, octave, an LFO). Its pages: Engine wave, accent, slide, tune;
- * Envelope attack, decay, acc dec, length; Filter cutoff, reso, env mod, low cut; Sub drive, its type, shaper. The voice's level is 1 while it sounds; it ends
+ * Envelope attack, decay, accent dec, length; Filter cutoff, reso, env mod, low cut; Sub drive, its type, shaper. The voice's level is 1 while it sounds; it ends
  * when its 303 has been silent BASS303_IDLE_HOLD samples (the 303 stays warm between notes, as X0X's) */
 #define ACID_NONE 0xFFu
 #define ACID_VOL 118                              /* the 303's volume pot (-4 dB): its plain note as loud as the engines' */
@@ -5762,24 +5762,36 @@ void synth_idle(synth_t *s, const int8_t *ord, int nord, uint32_t n)
     }
 }
 synth_tap_t synth_tap[2];
-static float tap_was[2][SY_CHUNK];                  /* the bus's L + R before the voice (each core's) */
+static float tap_was[2][TAP_W][SY_CHUNK];           /* the bus's L + R (TAP_W 2: each) before the voice (each core's) */
 /* the voice's m samples from frame at into its track's sample of the sink: what it added to the bus (L + R now, less
- * before), over its pan's gains (the constant-power pair: a mono source comes back at its level) */
+ * before), over its pan's gains (the constant-power pair: a mono source comes back at its level). TAP_W 2: its left and
+ * right as they are, the pan and the width in them */
 static __attribute__((noinline)) void tap_voice(const synth_tap_t *tp, const voice_t *v, const float *l, const float *r,
-                                                const float *was, uint32_t at, int m)
+                                                const float (*was)[SY_CHUNK], uint32_t at, int m)
 {
+#if TAP_W == 2
+    const float k = tp->k;
+#else
     const float k = tp->k / (v->pan_l + v->pan_r);
+#endif
     const uint32_t st = tp->stride, n = (uint32_t)m;
     uint32_t j = 0, e = at < tp->run ? (tp->run - at < n ? tp->run - at : n) : 0u;   /* (to the ring's end, then on) */
-    int16_t *q = tp->p + at * st + v->trk;
+    int16_t *q = tp->p + at * st + v->trk * TAP_W;
     for (;;) {
         for (; j < e; j++, q += st) {
-            float x = fm_clampf((l[j] + r[j] - was[j]) * k, -65536.0f, 65536.0f) + (float)*q;
+#if TAP_W == 2
+            float x = fm_clampf((l[j] - was[0][j]) * k, -65536.0f, 65536.0f) + (float)q[0];
+            float y = fm_clampf((r[j] - was[1][j]) * k, -65536.0f, 65536.0f) + (float)q[1];
+            q[0] = (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : (int32_t)x);
+            q[1] = (int16_t)(y > 32767.0f ? 32767 : y < -32768.0f ? -32768 : (int32_t)y);
+#else
+            float x = fm_clampf((l[j] + r[j] - was[0][j]) * k, -65536.0f, 65536.0f) + (float)*q;
             *q = (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : (int32_t)x);
+#endif
         }
         if (j >= n)
             break;
-        q = tp->p2 + (at + j - tp->run) * st + v->trk;
+        q = tp->p2 + (at + j - tp->run) * st + v->trk * TAP_W;
         e = n;
     }
 }
@@ -5842,9 +5854,15 @@ static void voice_render(synth_t *s, int core, int vi, float *l, float *r, float
                 tc += clk() - tk;
         }
         if (v_sounding(v) && tap && synth_tap[core != 0].p && v->trk < NTRK) {   /* (the USB audio input's tracks) */
-            float *was = tap_was[core != 0];
-            for (uint32_t j = 0; j < m; j++)
-                was[j] = l[i + j] + r[i + j];
+            float (*was)[SY_CHUNK] = tap_was[core != 0];
+            for (uint32_t j = 0; j < m; j++) {
+#if TAP_W == 2
+                was[0][j] = l[i + j];
+                was[1][j] = r[i + j];
+#else
+                was[0][j] = l[i + j] + r[i + j];
+#endif
+            }
             voice_samples(s, v, l + i, r + i, s1 + i, s2 + i, (int)m);
             tap_voice(&synth_tap[core != 0], v, l + i, r + i, was, i, (int)m);
         } else if (v_sounding(v))
@@ -6256,7 +6274,12 @@ static void bus_out(synth_t *s, int core, int trk, float *bl, float *br, float *
             r[j] += or_;
             s1[j] += mono * k1;
             s2[j] += mono * k2;
+#if TAP_W == 2
+            bl[j] = ol;                          /* (for the tap: the pair) */
+            br[j] = or_;
+#else
             bl[j] = ol + or_;                    /* (for the tap) */
+#endif
         }
     } else {                                     /* wet only (the Mix page's): the sends as ever, the dry faded out
                                                   * (or back) over ~5 ms, linear across the piece */
@@ -6271,7 +6294,12 @@ static void bus_out(synth_t *s, int core, int trk, float *bl, float *br, float *
             r[j] += or_ * d;
             s1[j] += mono * k1;
             s2[j] += mono * k2;
+#if TAP_W == 2
+            bl[j] = ol;
+            br[j] = or_;
+#else
             bl[j] = ol + or_;
+#endif
         }
         t->wetq = (uint8_t)q1;
     }
@@ -6283,18 +6311,26 @@ static void bus_out(synth_t *s, int core, int trk, float *bl, float *br, float *
     if (synth_tap[core != 0].p) {                /* the track's share of the USB audio input (tap_voice's, the pair's
                                                   * sum over the centre's gains) */
         const synth_tap_t *tp = &synth_tap[core != 0];
+#if TAP_W == 2
+        const float k = tp->k;
+#else
         const float k = tp->k * 0.70710678f;
+#endif
         const uint32_t st = tp->stride;
         uint32_t e = at < tp->run ? (tp->run - at < n ? tp->run - at : n) : 0u;   /* (to the ring's end, then on) */
-        int16_t *q = tp->p + at * st + trk;
+        int16_t *q = tp->p + at * st + trk * TAP_W;
         for (j = 0;;) {
             for (; j < e; j++, q += st) {
-                float x = fm_clampf(bl[j] * k, -65536.0f, 65536.0f) + (float)*q;
-                *q = (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : (int32_t)x);
+                float x = fm_clampf(bl[j] * k, -65536.0f, 65536.0f) + (float)q[0];
+                q[0] = (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : (int32_t)x);
+#if TAP_W == 2
+                x = fm_clampf(br[j] * k, -65536.0f, 65536.0f) + (float)q[1];
+                q[1] = (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : (int32_t)x);
+#endif
             }
             if (j >= n)
                 break;
-            q = tp->p2 + (at + j - tp->run) * st + trk;
+            q = tp->p2 + (at + j - tp->run) * st + trk * TAP_W;
             e = n;
         }
     }
@@ -6514,7 +6550,7 @@ int synth_voices_used(const synth_t *s)
 static const tp_info_t FIXED[NTP_SOUND + 13] = {
     {NM(engine), 0, NENGINE - 1, 0, PK_NAMES, EG_NAME}, {NM_BLANK, 0, 127, 0, PK_NN, 0}, {NM_BLANK, 0, 127, 0, PK_NN, 0},
     {NM_BLANK, 0, 127, 0, PK_NN, 0},                          {NM_BLANK, 0, 127, 0, PK_NN, 0},
-    {NM(mode), 0, 3, VM_POLY, PK_NAMES, VMODE_N},         {NM(porta), 0, 127, 0, PK_NUM, 0},
+    {NM(mode), 0, 3, VM_POLY, PK_NAMES, VMODE_N},         {NM(glide), 0, 127, 0, PK_NUM, 0},
     {NM(bend), 0, 8, 2, PK_NAMES, BEND_N},                {NM(volume), 0, 127, 100, PK_PCT, 0},
     {NM(attack), 0, ENV_HI, 0, PK_MS, 0},                 {NM(decay), 0, ENV_HI, 60, PK_MS, 0},
     {NM(sustain), 0, 127, 100, PK_PCT, 0},                {NM(release), 0, ENV_HI, 40, PK_MS, 0},
@@ -6522,8 +6558,8 @@ static const tp_info_t FIXED[NTP_SOUND + 13] = {
     {NM(sustain), 0, 127, 0, PK_PCT, 0},                  {NM(release), 0, ENV_HI, 40, PK_MS, 0},
     {NM(cutoff), 0, 127, 110, PK_HZ, 0},                  {NM(reso), 0, 127, 20, PK_PCT, 0},
     {NM(env), 0, 127, 64, PK_BIP, 0},                     {NM(keytrack), 0, 127, 64, PK_PCT, 0},
-    {NM(type), 0, NFT - 1, FT_LP24, PK_NAMES, FTYPE_N},    {NM(fx_I), 0, 127, 0, PK_PCT, 0},
-    {NM(fx_II), 0, 127, 0, PK_PCT, 0},
+    {NM(type), 0, NFT - 1, FT_LP24, PK_NAMES, FTYPE_N},    {NM(fx_1), 0, 127, 0, PK_PCT, 0},
+    {NM(fx_2), 0, 127, 0, PK_PCT, 0},
     {NM(type), 0, NLT - 1, LT_OFF, PK_NAMES, LTYPE_N},    {NM(rate), 0, 127, 3, PK_HZ_SYNC, 0},
     {NM(amount), 0, 127, 64, PK_BIP, 0},                  {NM(target), 0, NLD - 1, LD_FILTER, PK_NAMES, LDEST_N},
     {NM(control), 0, 3, 0, PK_NUM, 0},                      {NM(shape), 0, 4, 1, PK_NAMES, VSHAPE_N},
@@ -6553,7 +6589,7 @@ static const tp_info_t DRUMP[DP_N] = {{NM(model), 0, NDM - 1, 0, PK_NAMES, DM_NA
                                       {NM(cutoff), 0, 127, 127, PK_HZ, 0}, {NM(reso), 0, 127, 0, PK_PCT, 0},
                                       {NM(env), 0, 127, 64, PK_BIP, 0}, {NM(drive), 0, 127, 0, PK_PCT, 0},
                                       {NM(type), 0, NDF - 1, DF_OFF, PK_NAMES, DFTYPE_N},
-                                      {NM(fx_I), 0, 127, 0, PK_PCT, 0}, {NM(fx_II), 0, 127, 0, PK_PCT, 0}};
+                                      {NM(fx_1), 0, 127, 0, PK_PCT, 0}, {NM(fx_2), 0, 127, 0, PK_PCT, 0}};
 static const tp_info_t DFE_P[DFE_N] = {{NM(attack), 0, 127, 0, PK_DMS, 0}, {NM(decay), 0, 127, 127, PK_DECAY, 0}};
 /* a drumline track's kit values: TP_A..TP_R (the Kit env page until 2026-12-14: played as saved, no page) and Kit Filter
  * (the bus: TP_CUT..TP_KTRK) */
@@ -6569,11 +6605,11 @@ static const tp_info_t NONE_P = {NM_NONE, 0, 0, 0, PK_NUM, 0};
 static const tp_info_t ACID_F_P[4] = {{NM(cutoff), 0, 127, 64, PK_NUM, 0}, {NM(reso), 0, 127, 64, PK_PCT, 0},
                                       {NM(env_mod), 0, 127, 64, PK_PCT, 0}, {NM(low_cut), 0, 127, 86, PK_NUM, 0}};
 static const tp_info_t ACID_E_P[4] = {{NM(attack), 0, 127, 32, PK_NUM, 0}, {NM(decay), 0, 127, 64, PK_NUM, 0},
-                                      {NM(acc_dec), 0, 127, 7, PK_NUM, 0}, {NM(length), 0, 127, 51, PK_NUM, 0}};
+                                      {NM(accent_dec), 0, 127, 7, PK_NUM, 0}, {NM(length), 0, 127, 51, PK_NUM, 0}};
 static const tp_info_t ACID_X_P[4] = {{NM(drive), 0, 127, 0, PK_PCT, 0}, {NM(type), 0, 2, 1, PK_NAMES, ACIDD_N},
                                       {NM(shaper), 0, 127, 27, PK_PCT, 0}, {NM_NONE, 0, 0, 0, PK_NUM, 0}};
 NAMES(ACIDF_N, 4, "cutoff", "reso", "env mod", "low cut");
-NAMES(ACIDE_N, 4, "attack", "decay", "acc dec", "length");
+NAMES(ACIDE_N, 4, "attack", "decay", "accent dec", "length");
 static const tp_info_t LFO_PARAM_ACID = {NM(target), 0, 3, 0, PK_NAMES, ACIDF_N};
 static const tp_info_t LFO_PARAM_ACIDE = {NM(target), 0, 3, 0, PK_NAMES, ACIDE_N};
 /* its mode and filter type: one each, named (the pages read a type's name by its value, whatever it is) */
@@ -6680,10 +6716,10 @@ static const tp_info_t RAND_P[8] = {
     {NM(new_note), 0, 127, 32, PK_PCT, 0},  /* P2: chance the pitch phrase re-rolls each cycle */
     {NM(new_beat), 0, 127, 32, PK_PCT, 0}, /* P3: chance the rhythm phrase re-rolls each cycle */
     {NM(oct_down), 0, 3, 0, PK_NUM, 0},     /* P4: octaves below the step's (synth.h rand_oct_lo) */
-    {NM(late_pc), 0, 127, 0, PK_PCT, 0},   /* AP1: chance the next step is pushed late */
+    {NM(late), 0, 127, 0, PK_PCT, 0},   /* AP1: chance the next step is pushed late */
     {NM(length), 1, 64, 16, PK_NUM, 0},    /* AP2: the generator cycle in grid steps */
-    {NM(vel_pc), 0, 127, 0, PK_PCT, 0},    /* AP3: chance the velocity is scaled */
-    {NM(gate_pc), 0, 127, 0, PK_PCT, 0}};  /* AP4: chance the gate is scaled */
+    {NM(vel), 0, 127, 0, PK_PCT, 0},    /* AP3: chance the velocity is scaled */
+    {NM(gate), 0, 127, 0, PK_PCT, 0}};  /* AP4: chance the gate is scaled */
 /* the LFO's knobs per type (synth.h): speed / amount / dest / x / x2 */
 static const tp_info_t LFO_SPEED_DUCK = {NM(source), 0, DUCK_KICK, 0, PK_NAMES, DUCK_N};
 static const tp_info_t LFO_AMT[NLT] = {{NM_NONE, 0, 0, 0, PK_NUM, 0}, {NM(amount), 0, 127, 64, PK_BIP, 0},

@@ -1202,7 +1202,7 @@ private fun sampleLinkedState(themeIx: Int = 2): LoomDashboardState {
             KnobCellUi(1, "Master", "100", true, true, false, false, true, 100f / 127f, null, th.text, optionCount = 128, valueIndex = 100),
             KnobCellUi(2, "Select", "2/5", true, true, false, false, true, 0.25f, null, th.text, optionCount = 5, isPages = true, valueIndex = 1),
             KnobCellUi(3, "Presets", "warm bass", true, true, false, false, true, 0.4f, null, t2, isList = true, optionCount = 21, valueIndex = 8),
-            KnobCellUi(4, "Algo", "T2", true, true, false, false, true, 1f / 11f, null, t2, isList = true, optionCount = 12, valueIndex = 1),
+            KnobCellUi(4, "Algorithm", "T2", true, true, false, false, true, 1f / 11f, null, t2, isList = true, optionCount = 12, valueIndex = 1),
         ),
         row2Knobs = listOf(
             KnobCellUi(5, "Attack", "1 ms", true, true, false, false, true, 4f / 159f, null, t2),

@@ -202,8 +202,8 @@ object LcpConstants {
     val AUX_NAMES: Map<Int, String> = mapOf(
         AUX_BRAIN to "COND",
         AUX_PUNCH to "THROW",
-        AUX_FX1 to "FX I",
-        AUX_FX2 to "FX II",
+        AUX_FX1 to "FX 1",
+        AUX_FX2 to "FX 2",
         AUX_WEAVE to "WEAVE",
         AUX_MOD to "MOD",
     )
@@ -211,8 +211,8 @@ object LcpConstants {
     val AUX_FULL_NAMES: Map<Int, String> = mapOf(
         AUX_BRAIN to "Conductor",
         AUX_PUNCH to "Throws",
-        AUX_FX1 to "FX I",
-        AUX_FX2 to "FX II",
+        AUX_FX1 to "FX 1",
+        AUX_FX2 to "FX 2",
         AUX_WEAVE to "Weave",
         AUX_MOD to "Modulation",
     )
@@ -263,7 +263,7 @@ object LcpConstants {
         4 to "Engine", 5 to "Notes", 6 to "Output", 7 to "Sub", 8 to "Osc 2", 9 to "Mod",
         10 to "Amp Env", 11 to "Filter", 12 to "Filter Env", 13 to "Kit Filter",
         14 to "Mod Env 1", 15 to "Mod Env 2", 16 to "Insert 1", 17 to "Insert 2",
-        18 to "Sends", 19 to "FX I", 20 to "FX II", 21 to "Throws",
+        18 to "Sends", 19 to "FX 1", 20 to "FX 2", 21 to "Throws",
         22 to "LFO", 23 to "LFO 2", 24 to "Players", 25 to "Players 2", 26 to "Hold",
         27 to "Weave", 28 to "Mix", 29 to "Master EQ", 30 to "Master FX",
         31 to "Master Filter", 32 to "Master Out", 33 to "LFO",
@@ -276,23 +276,23 @@ object LcpConstants {
     val DRUM_RGB: Array<Rgb8> = arrayOf(
         Rgb8(255, 0, 0),     // 1 Kick (5)
         Rgb8(255, 84, 0),    // 2 Snare (9)
-        Rgb8(255, 255, 0),   // 3 Closed Hat (13)
-        Rgb8(255, 255, 76),  // 4 Open Hat (12)
+        Rgb8(255, 255, 0),   // 3 Hat (13)
+        Rgb8(255, 255, 76),  // 4 Open (12)
         Rgb8(255, 76, 135),  // 5 Clap (56)
-        Rgb8(0, 169, 255),   // 6 Tom 1 (37)
-        Rgb8(0, 85, 255),    // 7 Tom 2 (41)
-        Rgb8(135, 76, 255),  // 8 Perc 1 (48)
-        Rgb8(255, 76, 255),  // 9 Perc 2 (52)
-        Rgb8(0, 255, 0),     // 10 Perc 3 (21)
-        Rgb8(76, 255, 136),  // 11 Perc 4 (28)
+        Rgb8(0, 169, 255),   // 6 Ltom (37)
+        Rgb8(0, 85, 255),    // 7 Htom (41)
+        Rgb8(135, 76, 255),  // 8 Conga (48)
+        Rgb8(255, 76, 255),  // 9 Shaker (52)
+        Rgb8(0, 255, 0),     // 10 String (21)
+        Rgb8(76, 255, 136),  // 11 FM (28)
     )
 
+    /** The FM-1's own names of a kit's eleven sounds (`DL_SOUND_NAME`, `app/dsp/drumline.c`). */
     val DRUM_NAMES: Array<String> = arrayOf(
-        "Kick", "Snare", "Closed Hat", "Open Hat", "Clap",
-        "Tom 1", "Tom 2", "Perc 1", "Perc 2", "Perc 3", "Perc 4",
+        "Kick", "Snare", "Hat", "Open", "Clap", "Ltom", "Htom", "Conga", "Shaker", "String", "FM",
     )
 
-    /** The FM-1's own names of a kit's eleven sounds, as short as its large type writes them. */
+    /** The same, as short as the FM-1's large type writes them. */
     val DRUM_TAGS: Array<String> = arrayOf(
         "KICK", "SNR", "HAT", "OPEN", "CLAP", "LTOM", "HTOM", "CGA", "SHK", "STRG", "FM",
     )
@@ -302,7 +302,7 @@ object LcpConstants {
         wirePage == 2 || wirePage in 4..12 || wirePage == 14 || wirePage == 15 || wirePage == 18 ||
             wirePage == 22 || wirePage == 23 || wirePage == 38 || wirePage == 40
 
-    val DEFAULT_R1_NAMES = listOf("Master", "Select", "Presets", "Algo")
+    val DEFAULT_R1_NAMES = listOf("Master", "Select", "Presets", "Algorithm")
     val DEFAULT_R2_NAMES = listOf("Attack", "Decay", "Sustain", "Release")
 
     data class Rgb8(val r: Int, val g: Int, val b: Int) {

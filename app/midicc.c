@@ -1,17 +1,18 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* LOOM-8's MIDI CC map: a CC on a track's channel (its own, 1-8, unless set: engine_ch_tracks), 9 / 10 (FX I / II)
+/* LOOM-8's MIDI CC map: a CC on a track's channel (its own, 1-8, unless set: engine_ch_tracks), 9 / 10 (FX 1 / 2)
  * or 11 (the master) while no track is set to them, or any other channel (the instrument track selected, inst_trk;
- * none with Setup's OTHER CHANNELS on ignore)
+ * none with Setup's OTHER CHANS on ignore)
  * sets a parameter as its knob would, scaled onto the parameter's range (CC 113-116 on any channel: KNOB 1-4 of the
  * page shown, cc_page_knob); a track's CC
- * is also recorded into its own lane while recording. Channel 11's Program Change and notes 36-67 pick scenes 1-32.
+ * is also recorded into its own lane while recording. Channel 11's Program Change and notes 36-67 pick scenes 1-32,
+ * its notes 72-95 hold throws (cc_throw).
  * The other way: a mapped value changed by hand (a knob, a SEL list row) goes out as its CC, with CC OUT on; a scene
  * change as its Program Change, with SCENES OUT on. The packets come from engine.c's ring (raw, from the interrupt),
  * looked up here in the main loop. Part of app.c's unity build, after ui.c: is_aux, is_drum, inst_trk, set_tp. */
 
 #define CC_NONE 0xFFu                         /* (the map's "nothing here") */
 #define CC_MUTE 0xFEu                         /* the track's mute, not a parameter */
-#define CC_KSEND1 0xFDu                       /* a kit: every sound's send I / II by an offset */
+#define CC_KSEND1 0xFDu                       /* a kit: every sound's send 1 / 2 by an offset */
 #define CC_KSEND2 0xFCu
 #define CC_S2MIX 0xFBu                        /* insert 2's mix (TP_S2MIX: past a byte, and past TP_DRUM0) */
 /* tracks 1-8: the CC, what it sets on a synth, on a kit */
@@ -25,8 +26,8 @@ static const struct { uint8_t cc, syn, kit; } CC_TRK[] = {
 #define CC_KMUTE 16
 #define CC_KPAN 80
 #define CC_KLEVEL 102
-/* FX I / II: the return level (7, and 19: the slot's mix), the three knobs (its slot 1's), low-pass / high-pass; fx1:
- * FX I only (93, its feed into FX II) */
+/* FX 1 / 2: the return level (7, and 19: the slot's mix), the three knobs (its slot 1's), low-pass / high-pass; fx1:
+ * FX 1 only (93, its feed into FX 2) */
 static const struct { uint8_t cc; uint16_t par; uint8_t fx1; } CC_FX[] = {
     {7, TP_CMIX, 0}, {16, TP_CAMT, 0}, {17, TP_CTONE, 0}, {18, TP_S1K3, 0}, {19, TP_CMIX, 0}, {74, TP_CUT, 0},
     {75, TP_FENV, 0}, {93, TP_SEND2, 1}};
@@ -151,6 +152,15 @@ static void cc_scene(int n)                   /* as a white key on Arrange: made
     cc_scene_quiet = (uint8_t)n;               /* quiet for whichever scene lands next, even this one again */
     scene_go(n, scene_when());
 }
+/* the master's channel's notes 72-83 the drums' throws, 84-95 the melodic tracks': an octave's white and black notes in
+ * the order of the throw keys' (seq.h PX_*). Held as those keys are: LATCH, white 16's both groups and REC too */
+static void cc_throw(int n, int on)
+{
+    static const uint8_t PX[NPUNCH] = {PX_MUTE, PX_WARBLE, PX_STUTTER, PX_PAN, PX_REPEAT, PX_ECHO, PX_OCTAVE, PX_BUILD,
+                                       PX_CHOP, PX_FLOOR, PX_RING, PX_JUMBLE};
+    if (n >= 0 && n < 2 * NPUNCH)
+        punch_fx(PX[n % NPUNCH] + (n >= NPUNCH ? PX_MEL : 0), on);
+}
 /* ---- the keys from MIDI in ---- */
 /* A note for the track on the screen (its own channel, or 12 to 16) does here, in the main loop, what a key on the
  * FM-1's keyboard does beside playing it (engine.c midi_in has played it, and queues it while eng_midi_trk is its
@@ -245,7 +255,7 @@ static void cc_in(uint32_t pkt)
         ctl_midi_pkt(pkt);
         return;
     }
-    int m = engine_ch_tracks(ch);              /* (0: FX I's, FX II's or the master's) */
+    int m = engine_ch_tracks(ch);              /* (0: FX 1's, FX 2's or the master's) */
     if (ty == 0xC0) {                         /* Program Change: on the master's channel, the scene */
         if (!m && ch == CH_MASTER)
             cc_scene(d1);
@@ -255,6 +265,7 @@ static void cc_in(uint32_t pkt)
         if (!m && ch == CH_MASTER) {                /* the master's channel's notes 36-67: scenes 1-32 */
             if (ty == 0x90 && v && d1 >= 36 && d1 <= 67)
                 cc_scene(d1 - 36);
+            cc_throw(d1 - CC_THROW0, ty == 0x90 && v);
         } else                                /* a track's note: the main loop's key (step record, chord mode, the
                                                * notes a step writes) */
             key_midi(ch, d1, ty == 0x90 && v, v);
@@ -263,7 +274,7 @@ static void cc_in(uint32_t pkt)
     if (ty != 0xB0)
         return;
     cc_rel = (proj.rsv[3] & CC_IN_ENDLESS) != 0;   /* (a turn of nothing: cc_par, cc_master, cc_kit_send) */
-    if (d1 >= CC_PAGE_K1 && d1 < CC_PAGE_K1 + 4) {   /* (not on a channel ignored: OTHER CHANNELS) */
+    if (d1 >= CC_PAGE_K1 && d1 < CC_PAGE_K1 + 4) {   /* (not on a channel ignored: OTHER CHANS) */
         if (!m && ch > CH_MASTER && eng_midi_trk >= NTRK)
             return;
         cc_page_knob(d1 - CC_PAGE_K1, v);

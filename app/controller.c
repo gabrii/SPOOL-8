@@ -345,7 +345,7 @@ static void ctl_emit_hello_reply(uint32_t to, uint8_t req)
 {
     int kt = ctl_kit_trk(inst_trk());
     uint8_t kn0 = kt >= 0 ? (uint8_t)(kit_note0(proj.trk[kt].par) & 0x7Fu) : KIT_NOTE0;
-    uint8_t rep[12] = {req, LCP_VER, 0u, 43u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
+    uint8_t rep[12] = {req, LCP_VER, 0u, 45u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
                        NTRK, NSCENE, kn0, ctl.proj_gen, proj_slot < NPROJ ? proj_slot : LCP_NONE_7, ctl.rev};
     ctl_emit(to, LCP_MSG_HELLO_REPLY, rep, 12u, 0);
 }
@@ -703,7 +703,7 @@ static void ctl_param_resolve(int trk, int pid, ctl_pdesc_t *o)
 
     /* Row 1 (PIDs 0..3): FM-1 Top 4 Encoders (Master, Select, Presets, Algorithm) */
     if (pid < 4) {
-        NAMES(CTL_TOP, 4, "master", "select", "presets", "algo");
+        NAMES(CTL_TOP, 4, "master", "select", "presets", "algorithm");
         ctl_opts_t w;
         ctl_top(pid, &w);
         o->name = nm_at(CTL_TOP, pid);
@@ -1583,12 +1583,17 @@ static int ctl_pick(int r, int i)
         ctl_opts(r, &o);
         if (o.n < 1 || (!o.lst && (o.cur - i < 0 ? i - o.cur : o.cur - i) >= (d < 0 ? -d : d)))
             break;
+        if (knob_r && o.lst == 2 && (dir > 0 ? o.cur > i : o.cur < i)) {   /* (passed: CHANCE goes by 5 %. The nearer) */
+            if ((was - i) * dir > (i - o.cur) * dir)
+                knob_do(r & 3, -dir);
+            break;
+        }
         still = o.cur == was ? still + 1 : 0;
         if (still > 2)                           /* (its end: a row in an order of its own, the reverb's types) */
             dir = -dir, still = 0;
     }
     accel_off = off;
-    return o.n > 0 && (o.cur == i || !o.lst) ? LCP_ERR_OK : LCP_ERR_RANGE;
+    return o.n > 0 && (o.cur == i || o.lst != 1) ? LCP_ERR_OK : LCP_ERR_RANGE;
 }
 static int ctl_ask_opts(int r)
 {
