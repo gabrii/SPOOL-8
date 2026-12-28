@@ -34,6 +34,7 @@ from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
 FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
+SMK_37 = "https://www.m-vave.com/product.html?id=smk-37-elite"
 M_CARD = "https://github.com/jvitkauskas/m-card"
 APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
 LINKEDIN = "https://www.linkedin.com/in/gabriel-gavilan/"
@@ -106,9 +107,12 @@ def page(version, base, builds, conf, day):
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
         "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
-        "IOS": "<li><b>iOS</b><p>An iPhone with iOS 16 or later and USB-C.</p></li>" if APP_STORE else
-               '<li class="next"><b>iOS</b><p>Coming soon.</p></li>', "LINKEDIN": LINKEDIN,
-        "ASK": repo + "/issues/new?title=" + quote("Support for another controller: "), "LICENSE": conf["licence"],
+        "LINKEDIN": LINKEDIN, "SMK37": SMK_37, "BAND": draw.band(), "UP": draw.turn_up(APP_STORE),
+        "ART_FM1": draw.alone(draw.fm1(), draw.FM1_W, draw.FM1_H, 236), "ART_SMK37": draw.alone(draw.smk37(), 632, 247, 320, True),
+        "ART_ANDROID": draw.alone(draw.phone(), draw.PHONE_W, draw.PHONE_H, 206), "ART_APC": draw.alone(draw.apc(0), draw.APC_W, draw.APC_H, 340),
+        "IOS": '<div class="device"><h4>iOS</h4><p>An iPhone with iOS 16 or later and USB-C.</p><div class="art">' + draw.alone(draw.phone(True), draw.PHONE_W, draw.PHONE_H, 206) + "</div></div>" if APP_STORE else
+               '<div class="device next"><h4>iOS <span class="when">Coming soon</span></h4><div class="art wire">' + draw.alone(draw.iphone(), draw.PHONE_W, draw.PHONE_H, 206, True) + "</div></div>",
+        "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store" if APP_STORE else "Coming soon", "iPhone"),
         "NEEDS": "It needs Android 11 or later" + (", or iOS 16 or later on an iPhone with USB-C." if APP_STORE else ". The iPhone version is on its way."),

@@ -51,10 +51,10 @@
   .star { text-decoration: none; padding-inline: .08em; }
   .mockup { display: block; width: 100%; height: auto; }
   .tall { display: none; }
-  .mockup text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+  .mockup text, .art text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
   .pad { opacity: .16; }
   .pad.on { opacity: 1; }
-  .press.on { fill: var(--ink); }
+  .press.on { fill: #ebebee; }
   .hero .lede { font-size: 1.125rem; line-height: 1.5; color: var(--muted); max-width: 32rem; }
   /* as it plays, the threads are dim, and those in use lit over them; a key's shows only then */
   .threads path { opacity: var(--threads, 1); }
@@ -117,17 +117,30 @@
   a.store:hover { filter: brightness(1.08); }
   span.store { color: var(--muted); border: 2px dashed var(--rule); }
 
+  /* the devices wired up, synth to phone to controller: those to come are outlines, and their threads gray */
   .devices { padding-block: 5.5rem 0; }
-  .kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 3.5rem; margin-top: 2.2rem; }
-  .kinds h3 { margin-bottom: 1.3rem; }
-  .kinds ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.3rem; }
-  .kinds li { padding-left: 1.7rem; position: relative; }
-  .kinds li::before { content: ""; position: absolute; left: 0; top: .4rem; width: 12px; height: 12px; border-radius: 3px; background: #ff5caa; }
-  .kinds > :nth-child(2) li::before { background: #28ccc0; }
-  .kinds > :nth-child(3) li::before { background: #f4c83c; }
-  .kinds li.next::before { background: none; border: 2px solid var(--muted); box-sizing: border-box; }
-  .kinds b { font-size: 1.15rem; }
-  .kinds p { margin: .2rem 0 0; color: var(--muted); max-width: 30rem; }
+  .kinds { --gap: 2.5rem; --row: 2.2rem; display: grid; grid-template: auto auto auto / repeat(3, minmax(0, 1fr)); gap: var(--row) var(--gap); margin-top: 2rem; isolation: isolate; }
+  .kind { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+  .kind h3 { margin: 0 0 -.9rem; }
+  .device { display: flex; flex-direction: column; }
+  .device h4 { font-size: 1.2rem; line-height: 1.3; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
+  .device h4 a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
+  .device h4 a:hover { text-decoration-color: currentColor; }
+  .device p { margin: .2rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+  .when { font-weight: 500; font-size: .85rem; color: var(--muted); border: 1px solid var(--muted); border-radius: 2rem; padding: 0 .65rem; }
+  .art { position: relative; height: 150px; margin-top: auto; padding-top: .8rem; box-sizing: content-box; display: grid; place-items: center start; }
+  .art svg { position: relative; z-index: 1; display: block; max-width: 100%; height: auto; }
+  .wire::before { content: ""; position: absolute; left: calc(100px - 100% - var(--gap)); bottom: 45.5px; width: calc(100% + var(--gap)); height: 59px; background: {{BAND}}; }
+  .next .wire::before { background: repeating-linear-gradient(var(--weft) 0 3px, transparent 3px 8px); }
+  .up { position: relative; }
+  .up i { position: absolute; left: calc(100px - 100% - var(--gap)); right: calc(50% + 26.5px - 8px * var(--i)); top: calc(-75px - var(--row)); bottom: calc(101.5px - 8px * var(--i));
+          border: solid var(--weft); border-width: 0 3px 3px 0; border-bottom-right-radius: calc(8px + 8px * var(--i)); }
+  .up.on i { border-color: var(--c); }
+  .plan rect, .plan circle { fill: var(--ground); stroke: var(--weft); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .plan .edge { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 7 5; }
+  .yours { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem; margin-top: 2.5rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
+  .yours h3, .yours p { margin: 0; }
+  .yours p { max-width: 46rem; }
 
   .back { padding-block: 5.5rem 4.5rem; }
   .back p { max-width: 38rem; }
@@ -149,10 +162,16 @@
     .tall { display: block; max-width: 46rem; }
   }
   @media (max-width: 60rem) {
-    .cols, .app .in, .kinds { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .cols, .app .in { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
     .side { position: static; }
     .steps > li:first-child > div:last-child { padding-top: 0; }
     .stores { grid-template-columns: 1fr 1fr; }
+    .kinds { display: block; }
+    .kind { grid-template: auto auto / 1fr 1fr; gap: 1rem 2.5rem; }
+    .kind + .kind { margin-top: 3rem; }
+    .kind h3 { margin: 0; grid-column: 1 / -1; }
+    .art { height: auto; margin-top: 0; padding-top: 1rem; }
+    .wire::before, .up { display: none; }
   }
   @media (max-width: 44rem) {
     .in { padding-inline: 20px; }
@@ -170,6 +189,10 @@
     .side, .app, .devices, .back { padding-top: 3.5rem; }
     .app { padding-bottom: 3.5rem; }
     .steps > li { gap: 1.2rem; }
+    .kind { display: block; }
+    .kind h3 { margin-bottom: 1rem; }
+    .device + .device { margin-top: 2rem; }
+    .yours { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
     .warp i:not(.on) { display: none; }
     .warp i:nth-child(even) { background-position-y: 0; }
     .steps > li > div:last-child { padding-bottom: 2.8rem; }
@@ -188,7 +211,6 @@
       <a href="#app">App</a>
       <a href="{{NEWS}}">What's new</a>
       <a href="{{LOOM}}backup/">Backup</a>
-      <a href="{{LOOM}}manual/">LOOM-8 manual</a>
       <a href="{{REPO}}">Source</a>
     </nav>
   </div>
@@ -266,32 +288,41 @@
   <section class="in devices" id="devices">
     <h2>Supported devices</h2>
     <div class="kinds">
-      <div>
+      <div class="kind">
         <h3>Synths</h3>
-        <ul>
-          <li><b><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a></b></li>
-          <li><b>FM-1 SD</b>
-            <p>An FM-1 running LOOM-8 SD, with a card slot added by the <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> mod.</p></li>
-          <li><b>FM-1 USB</b>
-            <p>An FM-1 running LOOM-8 SD, with a USB drive. The drive takes the USB port, so the app connects over Bluetooth.</p></li>
-        </ul>
+        <div class="device">
+          <h4><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a></h4>
+          <p>On its own, with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or with a USB drive.</p>
+          <div class="art">{{ART_FM1}}</div>
+        </div>
+        <div class="device next">
+          <h4><a href="{{SMK37}}" target="_blank" rel="noopener">M-VAVE SMK-37<span class="sr"> (opens in a new tab)</span></a> <span class="when">Planned</span></h4>
+          <p>Pro and Elite.</p>
+          <div class="art">{{ART_SMK37}}</div>
+        </div>
       </div>
-      <div>
+      <div class="kind">
         <h3>Bridge</h3>
-        <ul>
-          <li><b>Android</b>
-            <p>A phone with Android 11 or later.</p></li>
-          {{IOS}}
-        </ul>
+        <div class="device">
+          <h4>Android</h4>
+          <p>Version 11 or later.</p>
+          <div class="art wire">{{ART_ANDROID}}</div>
+        </div>
+        {{IOS}}
       </div>
-      <div>
+      <div class="kind">
         <h3>Controllers</h3>
-        <ul>
-          <li><b><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></b></li>
-          <li class="next"><b>Yours?</b>
-            <p>Want support for another controller? <a href="{{ASK}}">Open an issue</a> to gather interest, or reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a> to find a way for me to test on and support your desired device.</p></li>
-        </ul>
+        <div class="device">
+          <h4><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></h4>
+          <p>Connected to the phone by USB.</p>
+          <div class="art wire">{{ART_APC}}</div>
+        </div>
+        {{UP}}
       </div>
+    </div>
+    <div class="yours">
+      <h3>Yours?</h3>
+      <p>Not on the list? <a href="{{ASK}}">Open an issue</a> to gather interest, or reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a> to find a way for me to test on and support your desired device.</p>
     </div>
   </section>
 
