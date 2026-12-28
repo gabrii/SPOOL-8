@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""LOOM-8 Control's GitHub Pages site: one page, which sends people to LOOM-8's own installer and samples first and
+"""LOOM-8 Control's site, https://gabrii.com/loom/: one page, which sends people to LOOM-8's own installer and samples first and
 then puts LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
 
 Outputs:
