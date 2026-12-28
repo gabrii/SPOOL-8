@@ -39,9 +39,10 @@ APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
 LINKEDIN = "https://www.linkedin.com/in/gabriel-gavilan/"
 
 # the app's pages in the stores, once it has them. Until then Android's button downloads the release's APK, and iPhone's
-# says that it's coming
+# goes to how to put the release's .ipa on one
 GOOGLE_PLAY = None
-APP_STORE = "#app"                                     # (a placeholder until the app is there)
+APP_STORE = None
+IPHONE_HOW = "/tree/loom-control/clients/ios#install-it-without-building"
 
 
 def store(href, logo, small, name):
@@ -110,7 +111,7 @@ def page(version, base, builds, conf, day):
         "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
-        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone"),
+        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone"),
         "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")
