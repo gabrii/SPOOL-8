@@ -123,13 +123,11 @@ def fm1():
     return "".join(out)
 
 
-ISLAND = (11, 38, 6, 24, 3)                           # (the iPhone's, on its side)
-
-
 def phone(island=False):
-    """the app: the tracks with their meters at the left, the eight knobs' values at the right, REC and PLAY under them"""
+    """the app: the tracks with their meters at the left, the eight knobs' values at the right, REC and PLAY under them.
+    island: on an iPhone"""
     out = [box(0, 0, PHONE_W, PHONE_H, 18, "#141418", BODY), box(5, 5, PHONE_W - 10, PHONE_H - 10, 13, "#000"),
-           box(*ISLAND, WEFT) if island else f'<circle cx="14" cy="50" r="3" fill="{WEFT}"/>']
+           box(11, 38, 6, 24, 3, WEFT) if island else f'<circle cx="14" cy="50" r="3" fill="{WEFT}"/>']
     for i, ink in enumerate(INKS):
         y = 10.5 + 10.3 * i
         out += [box(24, y, 5, 7, 1.5, ink), box(33, y + 1, 36, 5, 2.5, "#26262c"),
@@ -152,29 +150,9 @@ def apc(right):
     return "".join(out)
 
 
-# ---- the supported devices, each in a drawing of its own: those to come only as a dashed outline
-def alone(what, w, h, width, plan=False):
-    return f'<svg class="{"plan" if plan else "real"}" viewBox="-2 -2 {w + 4} {h + 4}" width="{width}" aria-hidden="true">{what}</svg>'
-
-
-def outline(w, h, r, parts):
-    return f'<rect class="edge" width="{w}" height="{h}" rx="{r}"/>' + "".join(
-        f'<circle cx="{p[0]:g}" cy="{p[1]:g}" r="{p[2]:g}"/>' if len(p) == 3 else
-        f'<rect x="{p[0]:g}" y="{p[1]:g}" width="{p[2]:g}" height="{p[3]:g}" rx="{p[4]:g}"/>' for p in parts)
-
-
-def smk37():
-    """M-VAVE's SMK-37 Elite: two wheels, the screen over four buttons, eight knobs over 16 pads, four faders, 37 keys from a C"""
-    parts = [(16 + 32 * i, 26, 22, 60, 9) for i in range(2)] + [(84, 12, 52, 52, 7)] + [(84 + 27 * (i % 2), 72 + 17 * (i // 2), 25, 14, 3) for i in range(4)]
-    parts += [(173 + 38 * i, 24, 11) for i in range(8)] + [(157 + 38 * (i % 8), 44 + 30 * (i // 8), 32, 25, 4) for i in range(16)]
-    parts += [part for x in (487, 524, 562, 600) for part in ((x - 2, 12, 4, 58, 2), (x - 11, 20, 22, 12, 3))] + [(471, 82, 146, 20, 5)]
-    parts += [(18 + 27 * i, 122, 27, 116, 3) for i in range(22)] + [(18 + 27 * (i + 1) - 8, 122, 16, 68, 3) for i in range(21) if i % 7 not in (2, 6)]
-    return outline(632, 247, 14, parts)
-
-
-def iphone():
-    parts = [ISLAND] + [(24, 10.5 + 10.3 * i, 45, 7, 3) for i in range(8)] + [(77 + 33 * (i % 4), 9.5 + 36.5 * (i // 4), 30, 34, 5) for i in range(8)]
-    return outline(PHONE_W, PHONE_H, 18, parts)
+# ---- the supported devices, each in a drawing of its own
+def alone(what, w, h, width):
+    return f'<svg viewBox="-2 -2 {w + 4} {h + 4}" width="{width}" aria-hidden="true">{what}</svg>'
 
 
 def band():
@@ -182,14 +160,9 @@ def band():
     return ", ".join(f"linear-gradient({ink} 0 0) 0 {8 * i}px / 100% 3px no-repeat" for i, ink in enumerate(INKS))
 
 
-def across():
-    """the threads that join the two synths' rows, before the phones"""
-    return '<div class="across" aria-hidden="true">' + "".join(f'<i style="--i:{i}"></i>' for i in range(8)) + "</div>"
-
-
-def turn_up(on):
-    """the iPhone's threads, which turn up into the APC over them"""
-    return f'<div class="up{" on" if on else ""}" aria-hidden="true">' + "".join(f'<i style="--i:{i};--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
+def turn(to):
+    """the iPhone's threads, a row lower: down out of the FM-1 to it, or from it up into the APC"""
+    return f'<div class="turn {to}" aria-hidden="true">' + "".join(f'<i style="--i:{i};--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
 
 
 def way(points, r=7):
