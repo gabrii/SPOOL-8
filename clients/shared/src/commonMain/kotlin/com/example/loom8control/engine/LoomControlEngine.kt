@@ -2023,7 +2023,7 @@ class LoomControlEngine(
         }
 
         val playPill = HeaderPillUi(
-            text = if (play == 2) "CLK" else "▶",
+            text = if (play == 2) "CLK" else PLAY,
             bgRgb = if (play == 1) th.panel2 else th.panel,
             fgRgb = when (play) {
                 1 -> th.text
@@ -2173,7 +2173,7 @@ class LoomControlEngine(
                     val s0 = trackSeqPage * 16 + 1
                     val s1 = min(trackPatLen, s0 + 15)
                     val mp = trackMaxPage() + 1
-                    val pgHint = if (isBarRowVisible()) "  ·  Hold a bar to copy" else if (mp > 1) "  ·  ◀ ▶ page" else ""
+                    val pgHint = if (isBarRowVisible()) "  ·  Hold a bar to copy" else if (mp > 1) "  ·  $BACK $PLAY page" else ""
                     val pTag = if (curP in 0..7) " P${curP + 1}" else ""
                     "SEQ  ·  ${trackLabel(seqT0)}$pTag  ·  Steps $s0–$s1 (Bar ${trackSeqPage + 1}/$mp)$pgHint"
                 }
@@ -2184,7 +2184,7 @@ class LoomControlEngine(
                 val s1 = min(drumPatLen, s0 + 15)
                 val mp = drumMaxPage() + 1
                 val label = if (hd != null) LcpConstants.DRUM_NAMES.getOrElse(hd - 1) { "#$hd" } else "ALL DRUMS"
-                val pgHint = if (mp > 1) "  ·  ◀ ▶ page" else ""
+                val pgHint = if (mp > 1) "  ·  $BACK $PLAY page" else ""
                 val kitHint = if (hd != null) "  ·  ▲▼ kit" else ""
                 "DRUM SEQ  ·  $label  ·  Steps $s0–$s1 (Pg ${drumPage + 1}/$mp)$pgHint$kitHint"
             }

@@ -74,6 +74,7 @@ import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.KnobCellUi
 import com.example.loom8control.engine.LinkStatus
 import com.example.loom8control.engine.LoomDashboardState
+import com.example.loom8control.engine.PLAY
 import com.example.loom8control.engine.TrackRowUi
 import com.example.loom8control.engine.TrackStatusKind
 import com.example.loom8control.protocol.LcpConstants
@@ -1178,7 +1179,7 @@ private fun sampleLinkedState(themeIx: Int = 2): LoomDashboardState {
         modePill = HeaderPillUi("SCNS 1", th.panel, th.dim),
         susPill = HeaderPillUi("SUS", th.text, th.bg),
         recPill = HeaderPillUi("REC", th.rec, th.text),
-        playPill = HeaderPillUi("▶", th.panel2, th.text),
+        playPill = HeaderPillUi(PLAY, th.panel2, th.text),
         sceneText = "Scene 1→4",
         sceneActiveHighlight = true,
         bpmText = "126.0",

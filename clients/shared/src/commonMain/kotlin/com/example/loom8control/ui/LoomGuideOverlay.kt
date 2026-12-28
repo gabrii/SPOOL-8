@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.loom8control.engine.BACK
+import com.example.loom8control.engine.PLAY
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
 import com.example.loom8control.ui.theme.LocalLoomFontFamily
@@ -85,7 +87,7 @@ private enum class OverviewZone(
 ) {
     PADS("8×5 RGB Pads", "Scenes, Patterns, Track & Drum Sequencers, live meters & Track Select (lime Pad 8 = Aux)", GuideTab.SEQUENCER),
     SOFT_KEYS("Soft Keys Strip", "Clip Stop, Solo, Mute, Rec Arm (hold settings), Select & Stop All (Seq)", GuideTab.SOLO_MUTE),
-    BOTTOM("Arrows & Shortcuts", "▲▼ presets · ◀▶ page · Vol Mix · Pan Arp/LFO · Send Sends · Dev Edit/Env", GuideTab.KNOBS),
+    BOTTOM("Arrows & Shortcuts", "▲▼ presets · $BACK$PLAY page · Vol Mix · Pan Arp/LFO · Send Sends · Dev Edit/Env", GuideTab.KNOBS),
     KNOBS("8 Encoders (K1–K8)", "K1–K4: Master, Select, Presets, Algorithm · K5–K8: Always mirror FM-1", GuideTab.KNOBS),
     RIGHT_CTRL("Sustain, Shift & Transport", "Sustain, Oct −/+, Play/Pause, Rec (hold settings) & Shift (tap views)", GuideTab.TRANSPORT),
 }
@@ -445,7 +447,7 @@ fun LoomGuideOverlay(
                                         .padding(horizontal = 7.dp, vertical = 2.dp),
                                 ) {
                                     Text(
-                                        text = if (isPlaying) "PAUSE ❚❚" else "PLAY ▶",
+                                        text = if (isPlaying) "PAUSE ❚❚" else "PLAY $PLAY",
                                         color = palette.text,
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
@@ -552,7 +554,7 @@ private fun OverviewZonesSlider(
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
-                                text = "DEMO ▶",
+                                text = "DEMO $PLAY",
                                 color = palette.bg,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1439,7 +1441,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "sc_copy",
             title = "Copy Scene (Hold + Tap)",
-            detail = "Hold a scene and tap an empty slot to copy it there. A filled slot turns ORANGE first: tap it again to replace it. You can also hold, flip the page with ◀/▶, let go, then tap.",
+            detail = "Hold a scene and tap an empty slot to copy it there. A filled slot turns ORANGE first: tap it again to replace it. You can also hold, flip the page with $BACK/$PLAY, let go, then tap.",
             durationMs = 4_600L,
         ),
         GuideActionInfo(
@@ -1450,8 +1452,8 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         ),
         GuideActionInfo(
             id = "sc_page",
-            title = "Pages (◀/▶) & Home",
-            detail = "Tap blinking ▶ on the bottom row for Scenes 17–32, or tap Clip Stop again to return to Home 4-row meters.",
+            title = "Pages ($BACK/$PLAY) & Home",
+            detail = "Tap blinking $PLAY on the bottom row for Scenes 17–32, or tap Clip Stop again to return to Home 4-row meters.",
             durationMs = 4_400L,
         ),
     )
@@ -1504,8 +1506,8 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         ),
         GuideActionInfo(
             id = "seq_knobs",
-            title = "Hold Step → Knobs & Move (◀/▶)",
-            detail = "Hold any step pad to edit VELOCITY, LENGTH & CHANCE on K5–K8 (tap Shift for NUDGE). ◀/▶ blink meanwhile: tap them to slide the step across beats & pages. Let go and it stays there.",
+            title = "Hold Step → Knobs & Move ($BACK/$PLAY)",
+            detail = "Hold any step pad to edit VELOCITY, LENGTH & CHANCE on K5–K8 (tap Shift for NUDGE). $BACK/$PLAY blink meanwhile: tap them to slide the step across beats & pages. Let go and it stays there.",
             durationMs = 4_600L,
         ),
         GuideActionInfo(
@@ -1522,8 +1524,8 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         ),
         GuideActionInfo(
             id = "seq_page",
-            title = "16-Step Pages (◀/▶) & Exit",
-            detail = "When a pattern exceeds 16 steps, blinking ◀/▶ flip its bars in sync with FM-1. Tap Stop All again (or Device for Edit) to exit.",
+            title = "16-Step Pages ($BACK/$PLAY) & Exit",
+            detail = "When a pattern exceeds 16 steps, blinking $BACK/$PLAY flip its bars in sync with FM-1. Tap Stop All again (or Device for Edit) to exit.",
             durationMs = 4_400L,
         ),
     )
@@ -1592,7 +1594,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "kn_arrows",
             title = "Tap Shift, Presets (▲/▼) & Engine",
-            detail = "Tap Shift to rotate FM-1 sub-pages; ▲/▼ step presets (Hold Drum+▲/▼ swaps one kit drum; Shift+▲/▼ steps engine); ◀/▶ paginate or move a held Sequencer step.",
+            detail = "Tap Shift to rotate FM-1 sub-pages; ▲/▼ step presets (Hold Drum+▲/▼ swaps one kit drum; Shift+▲/▼ steps engine); $BACK/$PLAY paginate or move a held Sequencer step.",
             durationMs = 4_600L,
         ),
         GuideActionInfo(
@@ -1606,8 +1608,8 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
     GuideTab.TRANSPORT -> listOf(
         GuideActionInfo(
             id = "tr_playrec",
-            title = "Play ▶/❚❚ & Tap Rec ●",
-            detail = "Tap ▶/❚❚ below the knobs to start playback, or quick-tap ● (fires on release) to record & play immediately in tempo unison.",
+            title = "Play $PLAY/❚❚ & Tap Rec ●",
+            detail = "Tap $PLAY/❚❚ below the knobs to start playback, or quick-tap ● (fires on release) to record & play immediately in tempo unison.",
             durationMs = 4_800L,
         ),
         GuideActionInfo(
@@ -1625,7 +1627,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "tr_vel",
             title = "Fixed Velocity (Shift + Volume)",
-            detail = "Hold Shift and tap Volume (bottom row, right of ▶) to send every key at the FM-1's full built-in velocity; once more for your own. The app's status row shows VEL while it is on.",
+            detail = "Hold Shift and tap Volume (bottom row, right of $PLAY) to send every key at the FM-1's full built-in velocity; once more for your own. The app's status row shows VEL while it is on.",
             durationMs = 3_800L,
         ),
         GuideActionInfo(
@@ -1673,13 +1675,13 @@ private fun buildFrame(
     var stopAllFg = palette.dim
     var stopAllGlow: Color? = null
 
-    val bottomLabels = listOf("▲", "▼", "◀", "▶", "VOL", "PAN", "SND", "DEV")
+    val bottomLabels = listOf("▲", "▼", BACK, PLAY, "VOL", "PAN", "SND", "DEV")
     val bottomBg = MutableList(8) { redBtnDim }
     val bottomFg = MutableList(8) { Color(0xFFD6A4A8) }
     val bottomGlow = MutableList<Color?>(8) { null }
 
     // Real right-side layout below K5..K8: Sustain, Oct-, Oct+, Play, Rec, and Shift below Sustain
-    val rightLabels = listOf("SUS", "OCT-", "OCT+", "▶/❚❚", "●", "SHIFT")
+    val rightLabels = listOf("SUS", "OCT-", "OCT+", "$PLAY/❚❚", "●", "SHIFT")
     val rightBg = MutableList(6) { Color(0xFF282B34) }
     val rightFg = MutableList(6) { palette.dim }
     val rightGlow = MutableList<Color?>(6) { null }
@@ -1877,7 +1879,7 @@ private fun buildFrame(
             fillScenes(activeIdx = 1, filled = setOf(1, 2, 3, 4, 9, 10))
             softBg[0] = brightWhite; softFg[0] = palette.bg; softGlow[0] = brightWhite
             bottomBg[3] = redBtnLit; bottomFg[3] = brightWhite
-            caption = "Tap any card below to highlight that zone · tap DEMO ▶ for looping animations"
+            caption = "Tap any card below to highlight that zone · tap DEMO $PLAY for looping animations"
         }
 
         GuideTab.SCENES -> when (actionId) {
@@ -2066,8 +2068,8 @@ private fun buildFrame(
                 }
                 caption = when {
                     inHome -> "Clip Stop toggled off → Home view (4-row meters · tap Shift for pages)"
-                    flippedPage2 -> "Scenes Page 2 (S17–S32) — blinking ◀ returns to Page 1"
-                    else -> "Tap blinking ▶ on bottom row to flip to Scenes 17–32"
+                    flippedPage2 -> "Scenes Page 2 (S17–S32) — blinking $BACK returns to Page 1"
+                    else -> "Tap blinking $PLAY on bottom row to flip to Scenes 17–32"
                 }
             }
         }
@@ -2386,7 +2388,7 @@ private fun buildFrame(
                     if (arrowBlinkOn) {
                         for (b in 2..3) { bottomBg[b] = redBtnLit; bottomFg[b] = brightWhite; bottomGlow[b] = redBtnLit }
                     }
-                    caption = "Hold Step 1 → K5–K8 mirror VEL, LEN & CHANCE · blinking ◀/▶ move the step"
+                    caption = "Hold Step 1 → K5–K8 mirror VEL, LEN & CHANCE · blinking $BACK/$PLAY move the step"
                 }
 
                 "seq_bars" -> {
@@ -2452,7 +2454,7 @@ private fun buildFrame(
                             else -> FingerPose(pRight.x, pRight.y, FingerPhase.HOVER, alpha = fingerAlpha)
                         }
                     }
-                    caption = if (onPage2) "Page 2 (Steps 17–32) synced with FM-1 — blinking ◀ returns to Page 1" else "Blinking ▶ paginates 16-step bars when pattern length > 16"
+                    caption = if (onPage2) "Page 2 (Steps 17–32) synced with FM-1 — blinking $BACK returns to Page 1" else "Blinking $PLAY paginates 16-step bars when pattern length > 16"
                 }
             }
         }
@@ -2799,7 +2801,7 @@ private fun buildFrame(
                     val pT1 = m.touchPointOf(ApcTarget.Pad(4, 0))
                     val pT8 = m.touchPointOf(ApcTarget.Pad(4, 7))
                     when {
-                        timeMs < 1_750L -> FingerPose(k4.x, k4.y, FingerPhase.PRESS, badge = "ALGO ▶", alpha = fingerAlpha)
+                        timeMs < 1_750L -> FingerPose(k4.x, k4.y, FingerPhase.PRESS, badge = "ALGO $PLAY", alpha = fingerAlpha)
                         timeMs < 2_550L -> {
                             val k = easeInOut((timeMs - 1_750L) / 800f)
                             FingerPose(lerp(k4.x, pT1.x, k), lerp(k4.y, pT1.y, k), FingerPhase.HOVER, alpha = fingerAlpha)
@@ -2852,14 +2854,14 @@ private fun buildFrame(
                             val k = easeInOut((timeMs - 1_450L) / 1_000f)
                             FingerPose(lerp(pUp.x, pRight.x, k), lerp(pUp.y, pRight.y, k), FingerPhase.HOVER, alpha = fingerAlpha)
                         }
-                        rightTap -> FingerPose(pRight.x, pRight.y, FingerPhase.PRESS, tapPulse = (timeMs - 2_450L) / 600f, badge = "PAGE ▶", alpha = fingerAlpha)
+                        rightTap -> FingerPose(pRight.x, pRight.y, FingerPhase.PRESS, tapPulse = (timeMs - 2_450L) / 600f, badge = "PAGE $PLAY", alpha = fingerAlpha)
                         else -> FingerPose(pRight.x, pRight.y, FingerPhase.HOVER, alpha = fingerAlpha)
                     }
                 }
                 caption = when {
-                    timeMs >= 2_550L -> "◀ / ▶ paginate Scenes, Track Seq & Drum Seq · Tap Shift to cycle FM-1 pages"
+                    timeMs >= 2_550L -> "$BACK / $PLAY paginate Scenes, Track Seq & Drum Seq · Tap Shift to cycle FM-1 pages"
                     upTap -> "▲ / ▼ step presets · Shift+▲/▼ step engine · Hold Drum+▲/▼ swaps one kit drum"
-                    else -> "▲/▼ presets · Shift+▲/▼ engine · Tap Shift pages · blinking ◀/▶ paginate"
+                    else -> "▲/▼ presets · Shift+▲/▼ engine · Tap Shift pages · blinking $BACK/$PLAY paginate"
                 }
             }
 
@@ -2967,7 +2969,7 @@ private fun buildFrame(
                 caption = when {
                     recording -> "Live Recording — Play & Rec blink in BPM unison"
                     playing -> "Playing — Play pulses white at FM-1's BPM (Stop All stays solid in Sequencer)"
-                    else -> "Play ▶/❚❚ and Rec ● sit on the right under K7 & K8"
+                    else -> "Play $PLAY/❚❚ and Rec ● sit on the right under K7 & K8"
                 }
             }
 
@@ -3021,7 +3023,7 @@ private fun buildFrame(
                 rightBg[5] = brightWhite; rightFg[5] = palette.bg; rightGlow[5] = brightWhite
                 holdAnchor = HoldAnchor(ApcTarget.RightCtrl(5), "HOLD SHIFT")
                 primaryFinger = fingerOver(ApcTarget.Pad(4, 4), Triple(ApcTarget.Bottom(4), 1_300L, "FIXED VEL"))
-                caption = if (timeMs >= 1_300L) "Every key at full velocity, like the FM-1's own keys (VEL in the app)" else "Hold Shift, then tap Volume (bottom row under T5, right of ▶)"
+                caption = if (timeMs >= 1_300L) "Every key at full velocity, like the FM-1's own keys (VEL in the app)" else "Hold Shift, then tap Volume (bottom row under T5, right of $PLAY)"
             }
 
             "tr_undo" -> {

@@ -305,7 +305,7 @@ private fun DevicesTabContent(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Background service and all USB / Bluetooth MIDI links are paused.",
+                        text = (if (platformWords.hasBackgroundService) "Background service and all" else "All") + " USB / Bluetooth MIDI links are paused.",
                         color = palette.dim,
                         fontSize = 12.sp,
                     )
@@ -540,7 +540,7 @@ private fun Fm1DeviceCard(
                 if (!connection.usbFm1Connected && fm1UsbCandidates.isEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Plug FM-1 into your phone or powered USB-C hub to link automatically. (Set Setup → USB PORT to Device.)",
+                        text = "Plug FM-1 into your ${platformWords.device} or powered USB-C hub to link automatically. (Set Setup → USB PORT to Device.)",
                         color = palette.dim,
                         fontSize = 11.sp,
                         lineHeight = 15.sp,
@@ -947,21 +947,21 @@ private fun ApcDeviceCard(
                     TroubleshootingStepRow(
                         number = "2",
                         title = "Watch the APC pads when plugging in",
-                        body = "The pads and LEDs should blink once as soon as the keyboard gets power. If it stays completely dark, your phone's USB-C port cannot supply the 500 mA it asks for — plug it in through a powered USB-C hub or power splitter.",
+                        body = "The pads and LEDs should blink once as soon as the keyboard gets power. If it stays completely dark, ${platformWords.noPower}",
                         palette = palette,
                         accent = accent,
                     )
                     TroubleshootingStepRow(
                         number = "3",
-                        title = "Check phone USB security settings",
-                        body = "Unlock your phone before connecting, and verify that features like Samsung Auto Blocker or USB data restrictions aren't blocking external devices.",
+                        title = platformWords.securityTitle,
+                        body = platformWords.securityBody,
                         palette = palette,
                         accent = accent,
                     )
                     TroubleshootingStepRow(
                         number = "4",
                         title = "Detected, but pads or keys don't react?",
-                        body = "Tap Swap Ports above. Some Android devices and USB hubs expose the Control and Keys MIDI ports in reverse order.",
+                        body = "Tap Swap Ports above. ${platformWords.portsReversed}",
                         palette = palette,
                         accent = accent,
                     )
@@ -1024,8 +1024,11 @@ private fun BackgroundServiceCard(
     onStartBackgroundService: () -> Unit,
     onStopBackgroundService: () -> Unit,
 ) {
+    // (without a service of its own the bridge runs as long as the app is on screen)
+    val inBackground = connection.serviceRunningInBackground
+    val asGoodAsItGets = inBackground || !platformWords.hasBackgroundService
     SectionCard(
-        title = "BACKGROUND BRIDGE SERVICE",
+        title = if (platformWords.hasBackgroundService) "BACKGROUND BRIDGE SERVICE" else "MIDI BRIDGE",
         palette = palette,
     ) {
         Row(
@@ -1040,7 +1043,7 @@ private fun BackgroundServiceCard(
             ) {
                 val dotColor = when {
                     connection.bridgeStopped -> palette.rec
-                    connection.serviceRunningInBackground -> palette.ok
+                    asGoodAsItGets -> palette.ok
                     else -> palette.warn
                 }
                 Box(
@@ -1053,7 +1056,8 @@ private fun BackgroundServiceCard(
                     Text(
                         text = when {
                             connection.bridgeStopped -> "Stopped"
-                            connection.serviceRunningInBackground -> "Running in Background"
+                            inBackground -> "Running in Background"
+                            asGoodAsItGets -> "Running"
                             else -> "Active in App Only"
                         },
                         color = palette.text,
@@ -1063,7 +1067,8 @@ private fun BackgroundServiceCard(
                     Text(
                         text = when {
                             connection.bridgeStopped -> "Tap Start Bridge to reconnect USB & Bluetooth MIDI."
-                            connection.serviceRunningInBackground -> "Keeps APC & FM-1 linked while screen is off."
+                            inBackground -> "Keeps APC & FM-1 linked while screen is off."
+                            asGoodAsItGets -> "Keep the app on screen: it lets go of the APC & FM-1 in the background."
                             else -> "Tap Start Service to keep bridge alive in background."
                         },
                         color = palette.dim,
@@ -1074,7 +1079,7 @@ private fun BackgroundServiceCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            if (connection.bridgeStopped || !connection.serviceRunningInBackground) {
+            if (connection.bridgeStopped || !asGoodAsItGets) {
                 ActionChip(
                     label = if (connection.bridgeStopped) "START BRIDGE" else "START SERVICE",
                     bg = palette.ok,

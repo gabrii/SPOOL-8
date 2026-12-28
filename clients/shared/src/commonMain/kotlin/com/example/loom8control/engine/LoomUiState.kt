@@ -140,7 +140,7 @@ data class LoomDashboardState(
     val modePill: HeaderPillUi = HeaderPillUi("SCNS 1", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].dim),
     val susPill: HeaderPillUi = HeaderPillUi("SUS", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
     val recPill: HeaderPillUi = HeaderPillUi("REC", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
-    val playPill: HeaderPillUi = HeaderPillUi("▶", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
+    val playPill: HeaderPillUi = HeaderPillUi(PLAY, LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
     val sceneText: String = "Scene —",
     val sceneActiveHighlight: Boolean = false,
     val bpmText: String = "120.0",
