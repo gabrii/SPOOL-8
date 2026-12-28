@@ -45,7 +45,7 @@
   .top nav a:hover { color: var(--ink); }
 
   /* the title in the drawing's free corner; on a narrower page over it */
-  .hero { display: grid; padding-block: 2.6rem 2.2rem; }
+  .hero { display: grid; padding-block: 2.2rem 1.8rem; }
   .hero > * { grid-area: 1 / 1; }
   .pitch { align-self: start; max-width: 36rem; }
   .star { text-decoration: none; padding-inline: .08em; }
@@ -379,14 +379,14 @@ $("go").addEventListener("click", async () => {
 });
 
 /* the drawing, played once as the page opens and again under the pointer. The pattern's steps are on the APC's pads and the
-   phone's meters. Each knob is turned in its turn, on the FM-1 or on the APC: its thread lights up from there to the phone and on
+   phone's and the FM-1's meters. Each knob is turned in its turn, on the FM-1 or on the APC: its thread lights up from there to the phone and on
    to the other, where it turns too, and is dim again after. A button goes the same way, and a key from one keyboard to the
    other. Never for those who ask for less motion */
 {
   const { pattern, stepWidth, melody, meters, turns } = /*PLAY*/;
   const N = pattern[0].length, STEP = 240, LOOP = N * STEP, HOP = 220, FADE = 250, EASE = 400, TICK = 20;   // (ms)
   const show = $("show"), all = (c) => [...show.querySelectorAll(c)];
-  const pads = all(".pad"), levels = all(".level"), knobs = all(".turn"), notes = all(".note"), values = all(".value"), bars = all(".bar"),
+  const pads = all(".pad"), levels = all(".level"), rises = all(".rise"), cells = all(".cell"), knobs = all(".turn"), notes = all(".note"), values = all(".value"), bars = all(".bar"),
     buttons = all(".press");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const within = (x) => Math.min(1, Math.max(0, x));
@@ -421,13 +421,23 @@ $("go").addEventListener("click", async () => {
   const pose = (t, rest) => {
     const level = (track) => mix(heard[track][Math.floor(t / TICK)], meters[track], rest);
     const turn = (k, on) => mix(angle(k, on, t), turns[k], rest);
-    const ink = (e, share) => { e.style.fill = `color-mix(in srgb, var(--ink) ${100 * share}%, ${e.getAttribute("fill")})`; };
+    const ink = (e, share, color = "var(--ink)") => { e.style.fill = `color-mix(in srgb, ${color} ${100 * share}%, ${e.getAttribute("fill")})`; };
     show.style.setProperty("--threads", mix(.2, 1, rest));
     for (const p of pads) p.style.opacity = mix(.16, 1, within(level(p.dataset.t) - p.dataset.r + 1));
     for (const l of levels) l.setAttribute("width", 9 * level(l.dataset.t));
+    for (const r of rises) {
+      const height = 4 * level(r.dataset.t);
+      r.setAttribute("height", height);
+      r.setAttribute("y", r.dataset.foot - height);
+    }
+    for (const c of cells) {                             // (the track whose knob is turned)
+      const share = mix(glow(turned[c.dataset.k], "fm1", t), 0, rest), color = c.nextElementSibling.getAttribute("fill");
+      ink(c, .4 * share, color);
+      c.style.stroke = `color-mix(in srgb, ${color} ${100 * share}%, transparent)`;
+    }
     for (const k of knobs) k.setAttribute("transform", `rotate(${turn(+k.dataset.k, k.dataset.on)})`);
-    for (const b of bars) b.setAttribute("width", 22 * (turn(+b.dataset.k, "phone") + 135) / 270);
-    for (const v of values) v.textContent = Math.round((turn(+v.dataset.k, "phone") + 135) / 270 * 127);
+    for (const b of bars) b.setAttribute("width", b.dataset.w * (turn(+b.dataset.k, b.dataset.on) + 135) / 270);
+    for (const v of values) v.textContent = Math.round((turn(+v.dataset.k, v.dataset.on) + 135) / 270 * 127);
     for (const b of buttons) ink(b, mix(glow(pressed[b.dataset.press], b.dataset.on, t), 1, rest));
     for (const n of notes) ink(n, mix(Math.max(...played.filter((p) => p.key === +n.dataset.key).map((p) => glow(p, n.dataset.on, t))), 0, rest));
     for (const { path, length, what, from } of lit) {
