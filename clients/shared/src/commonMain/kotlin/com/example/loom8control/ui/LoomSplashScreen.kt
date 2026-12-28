@@ -17,12 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.loom8control.R
+import com.example.loom8control.resources.Res
+import com.example.loom8control.resources.loom_mark
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.painterResource
 
 /**
  * Brief (~2 s) dark boot splash displaying the edge-aligned LOOM-8 CONTROL vector mark
@@ -62,7 +63,7 @@ fun LoomSplashScreen(
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            painter = painterResource(Res.drawable.loom_mark),
             contentDescription = "LOOM-8 Control",
             modifier = Modifier
                 .size(340.dp)
@@ -85,7 +86,7 @@ private fun LoomSplashScreenPreview() {
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                painter = painterResource(Res.drawable.loom_mark),
                 contentDescription = "LOOM-8 Control",
                 modifier = Modifier.size(340.dp),
             )

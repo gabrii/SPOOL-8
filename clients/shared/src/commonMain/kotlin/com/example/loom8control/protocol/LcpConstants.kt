@@ -1,6 +1,6 @@
 package com.example.loom8control.protocol
 
-import java.util.UUID
+import kotlin.math.pow
 
 /**
  * LOOM Control Protocol (LCP v1) wire constants, APC Key 25 MK2 palette/LED definitions,
@@ -8,9 +8,9 @@ import java.util.UUID
  */
 object LcpConstants {
     // Standard BLE MIDI GATT UUIDs (MMA / Apple BLE-MIDI 1.0 & FM-1 firmware)
-    val BLE_MIDI_SERVICE_UUID: UUID = UUID.fromString("03B80E5A-EDE8-4B33-A751-6CE34EC4C700")
-    val BLE_MIDI_CHARACTERISTIC_UUID: UUID = UUID.fromString("7772E5DB-3868-4112-A1A9-F2669D106BF3")
-    val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
+    const val BLE_MIDI_SERVICE_UUID = "03B80E5A-EDE8-4B33-A751-6CE34EC4C700"
+    const val BLE_MIDI_CHARACTERISTIC_UUID = "7772E5DB-3868-4112-A1A9-F2669D106BF3"
+    const val CCCD_UUID = "00002902-0000-1000-8000-00805F9B34FB"
 
     // LCP v1 SysEx framing (unified USB & BLE): F0 7D 4C 50 01 <msg> [<payload...>] F7 ("LP")
     const val SYSEX_START = 0xF0
@@ -310,7 +310,7 @@ object LcpConstants {
 
         /** Black reads better on it than white (WCAG's relative luminance). */
         fun isLight(): Boolean {
-            fun lin(c: Int): Double = (c / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+            fun lin(c: Int): Double = (c / 255.0).let { if (it <= 0.04045) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
             return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.179
         }
     }

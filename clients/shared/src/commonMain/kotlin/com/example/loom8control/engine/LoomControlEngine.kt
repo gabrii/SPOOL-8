@@ -2,7 +2,6 @@ package com.example.loom8control.engine
 
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.protocol.LcpConstants.Rgb8
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -186,7 +185,7 @@ class LoomControlEngine(
     private var askReqId: Int = 0
     private var pendingPick: Int? = null
     private var lastPickMs: Long = 0L
-    private val menuTitles = java.util.TreeMap<Int, String>() // by depth, down to the open one
+    private val menuTitles = HashMap<Int, String>() // by depth, down to the open one
 
     // --- Hold-SOLO / Hold-MUTE / Hold-REC modifiers & Shift tap-to-cycle ---
     private var soloHeld: Boolean = false
@@ -441,7 +440,7 @@ class LoomControlEngine(
         val isQuestion = flagHas(flags, LcpConstants.MF_ASK)
         val first = u14(b(msg, 11), b(msg, 12))
         if (!isQuestion) {
-            menuTitles.tailMap(depth, true).clear()
+            menuTitles.keys.removeAll { it >= depth }
             menuTitles[depth] = title
         }
         // Firmware before MENU_OPTS answers each keepalive with the same list under a new number: its rows stay on the
@@ -462,7 +461,7 @@ class LoomControlEngine(
             isFiles = flagHas(flags, LcpConstants.MF_FILES),
             first = first,
             total = u14(b(msg, 13), b(msg, 14)),
-            path = menuTitles.headMap(depth).values.toList(),
+            path = menuTitles.keys.filter { it < depth }.sorted().map { menuTitles.getValue(it) },
         )
         if (prev?.gen != gen) closeRowOptions()
         if (menuClosing > 0 && prev != null && depth < prev.depth) {
@@ -2039,7 +2038,7 @@ class LoomControlEngine(
             else -> "Scene ${sceneActive + 1}" to false
         }
 
-        val bpmTxt = String.format(Locale.US, "%.1f", bpmX10 / 10.0)
+        val bpmTxt = "${bpmX10 / 10}.${bpmX10 % 10}"
         val linkDot = when (link) {
             LinkStatus.LINKED -> LcpConstants.STATUS_OK
             LinkStatus.LINKING, LinkStatus.SYNCING -> LcpConstants.STATUS_WARN
@@ -2072,7 +2071,7 @@ class LoomControlEngine(
                 isSelected = isSel,
                 patternText = patStr,
                 // (small letters, as most presets have; "T2" until the FM-1 has said its name)
-                name = tt.name.take(12).let { if (it == "T$t") it else it.lowercase(Locale.ROOT) },
+                name = tt.name.take(12).let { if (it == "T$t") it else it.lowercase() },
                 inkRgb = ink,
                 isEffectivelyMuted = effMuted,
                 meterNormalized = m,

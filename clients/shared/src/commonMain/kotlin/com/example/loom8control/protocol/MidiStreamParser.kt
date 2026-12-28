@@ -1,7 +1,5 @@
 package com.example.loom8control.protocol
 
-import java.io.ByteArrayOutputStream
-
 /**
  * Stateful raw MIDI byte-stream parser for Android MidiManager callbacks (USB MIDI, etc.).
  * Handles multiple messages packed in a single callback buffer, running status, interleaved
@@ -16,7 +14,7 @@ class MidiStreamParser(
     private var gotData: Int = 0
     private val dataBuf = IntArray(2)
     private var inSysEx: Boolean = false
-    private val sysExBuf = ByteArrayOutputStream(128)
+    private val sysExBuf = ByteSink(128)
 
     fun reset() {
         runningStatus = 0

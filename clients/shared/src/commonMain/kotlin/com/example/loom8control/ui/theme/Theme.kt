@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 
@@ -23,15 +24,15 @@ private val LoomDarkColorScheme = darkColorScheme(
 fun LOOM8ControlTheme(
     content: @Composable () -> Unit,
 ) {
+    val font = rememberLoomFontFamily()
+    val style = remember(font) { TextStyle(fontFamily = font, fontFeatureSettings = "tnum") }
     MaterialTheme(
         colorScheme = LoomDarkColorScheme,
-        typography = Typography,
+        typography = remember(style) { loomTypography(style) },
     ) {
         CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(
-                fontFamily = LoomFontFamily,
-                fontFeatureSettings = "tnum",
-            ),
+            LocalLoomFontFamily provides font,
+            LocalTextStyle provides style,
             content = content,
         )
     }

@@ -1,7 +1,5 @@
 package com.example.loom8control.protocol
 
-import java.io.ByteArrayOutputStream
-
 /**
  * MMA / Apple BLE-MIDI 1.0 packet encoder and decoder matching FM-1's base/bt/ble/ble_midi.c.
  *
@@ -59,7 +57,7 @@ object BleMidiEncoder {
         var idx = 1
         var isFirstPacket = true
         while (idx < dataEndExclusive || isFirstPacket) {
-            val chunk = ByteArrayOutputStream(mtu)
+            val chunk = ByteSink(mtu)
             chunk.write(header.toInt())
             if (isFirstPacket) {
                 chunk.write(tsLow.toInt())
@@ -98,7 +96,7 @@ class BleMidiDecoder(
     private var gotData: Int = 0
     private val dataBuf = IntArray(2)
     private var inSysEx: Boolean = false
-    private val sysExBuf = ByteArrayOutputStream(128)
+    private val sysExBuf = ByteSink(128)
 
     fun reset() {
         runningStatus = 0

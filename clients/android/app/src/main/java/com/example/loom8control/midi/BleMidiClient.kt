@@ -28,6 +28,7 @@ import com.example.loom8control.protocol.BleMidiDecoder
 import com.example.loom8control.protocol.BleMidiEncoder
 import com.example.loom8control.protocol.LcpConstants
 import java.util.ArrayDeque
+import java.util.UUID
 
 /**
  * Direct Android BluetoothGatt BLE-MIDI 1.0 client for M-VAVE FM-1 (LOOM-8).
@@ -434,8 +435,8 @@ class BleMidiClient(
                     emitState(BleConnectionState.DISCONNECTED, targetName, targetAddress, "GATT service discovery failed ($status)")
                     return@post
                 }
-                val service = g.getService(LcpConstants.BLE_MIDI_SERVICE_UUID)
-                val ch = service?.getCharacteristic(LcpConstants.BLE_MIDI_CHARACTERISTIC_UUID)
+                val service = g.getService(SERVICE_UUID)
+                val ch = service?.getCharacteristic(CHARACTERISTIC_UUID)
                 if (ch == null) {
                     closeGattInternal()
                     emitState(BleConnectionState.DISCONNECTED, targetName, targetAddress, "Device does not expose BLE MIDI service")
@@ -449,7 +450,7 @@ class BleMidiClient(
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             handler.post {
                 if (g !== gatt) return@post
-                if (descriptor.uuid == LcpConstants.CCCD_UUID) {
+                if (descriptor.uuid == CCCD_UUID) {
                     if (status == BluetoothGatt.GATT_SUCCESS) {
                         isReady = true
                         decoder.reset()
@@ -468,7 +469,7 @@ class BleMidiClient(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
             @Suppress("DEPRECATION")
             val payload = characteristic.value?.copyOf() ?: return
-            if (characteristic.uuid == LcpConstants.BLE_MIDI_CHARACTERISTIC_UUID) {
+            if (characteristic.uuid == CHARACTERISTIC_UUID) {
                 handler.post { handleInboundBlePacket(g, payload) }
             }
         }
@@ -478,7 +479,7 @@ class BleMidiClient(
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray,
         ) {
-            if (characteristic.uuid == LcpConstants.BLE_MIDI_CHARACTERISTIC_UUID) {
+            if (characteristic.uuid == CHARACTERISTIC_UUID) {
                 val copy = value.copyOf()
                 handler.post { handleInboundBlePacket(g, copy) }
             }
@@ -519,7 +520,7 @@ class BleMidiClient(
     private fun enableMidiNotifications(g: BluetoothGatt, ch: BluetoothGattCharacteristic) {
         if (!hasConnectPermission()) return
         g.setCharacteristicNotification(ch, true)
-        val cccd = ch.getDescriptor(LcpConstants.CCCD_UUID)
+        val cccd = ch.getDescriptor(CCCD_UUID)
         if (cccd == null) {
             // Rare device without CCCD: treat ready immediately
             isReady = true
@@ -614,6 +615,9 @@ class BleMidiClient(
     companion object {
         private const val TAG = "BleMidiClient"
         private const val MAX_WRITE_QUEUE = 256
-        private val MIDI_PARCEL_UUID = ParcelUuid(LcpConstants.BLE_MIDI_SERVICE_UUID)
+        private val SERVICE_UUID: UUID = UUID.fromString(LcpConstants.BLE_MIDI_SERVICE_UUID)
+        private val CHARACTERISTIC_UUID: UUID = UUID.fromString(LcpConstants.BLE_MIDI_CHARACTERISTIC_UUID)
+        private val CCCD_UUID: UUID = UUID.fromString(LcpConstants.CCCD_UUID)
+        private val MIDI_PARCEL_UUID = ParcelUuid(SERVICE_UUID)
     }
 }

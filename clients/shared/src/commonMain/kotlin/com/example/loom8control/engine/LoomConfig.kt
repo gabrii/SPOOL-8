@@ -1,8 +1,5 @@
 package com.example.loom8control.engine
 
-import android.content.Context
-import android.content.SharedPreferences
-
 enum class EncoderFormat(val wireName: String, val label: String) {
     SIGNED("signed", "Signed (1..63 / 127..65)"),
     OFFSET("offset", "Offset 64 (64 +/- d)");
@@ -54,9 +51,18 @@ data class LoomConfig(
     val lastBleName: String? = null,
 )
 
-class LoomConfigStore(context: Context) {
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+/** Where a platform keeps settings (Android's SharedPreferences, iOS's NSUserDefaults). */
+interface KeyValueStore {
+    fun getString(key: String, default: String?): String?
+    fun getInt(key: String, default: Int): Int
+    fun getLong(key: String, default: Long): Long
+    fun getBoolean(key: String, default: Boolean): Boolean
+
+    /** All of [values] at once: String, Int, Long, Boolean, or null for none. */
+    fun putAll(values: Map<String, Any?>)
+}
+
+class LoomConfigStore(private val prefs: KeyValueStore) {
 
     fun load(): LoomConfig = LoomConfig(
         encoderFormat = EncoderFormat.fromWireName(prefs.getString(KEY_ENCODER_FORMAT, null)),
@@ -78,26 +84,27 @@ class LoomConfigStore(context: Context) {
     )
 
     fun save(config: LoomConfig) {
-        prefs.edit()
-            .putString(KEY_ENCODER_FORMAT, config.encoderFormat.wireName)
-            .putInt(KEY_SENSITIVITY, config.sensitivity)
-            .putInt(KEY_KIT_TRACK, config.kitTrack)
-            .putBoolean(KEY_SHOW_STOPPED_METERS, config.showStoppedMeters)
-            .putInt(KEY_PRESET_UP_DIR, config.presetUpDir)
-            .putInt(KEY_METER_MS, config.meterMs)
-            .putLong(KEY_DELETE_HOLD_MS, config.deleteHoldMs)
-            .putBoolean(KEY_KEEP_SCREEN_ON, config.keepScreenOn)
-            .putBoolean(KEY_AUTO_RECONNECT_BLE, config.autoReconnectBle)
-            .putBoolean(KEY_SWAP_APC_PORTS, config.swapApcPorts)
-            .putInt(KEY_THEME_OVERRIDE, config.themeOverride.id)
-            .putString(KEY_FM1_TRANSPORT_PREF, config.fm1TransportPreference.wireName)
-            .putString(KEY_LAST_BLE_ADDRESS, config.lastBleAddress)
-            .putString(KEY_LAST_BLE_NAME, config.lastBleName)
-            .apply()
+        prefs.putAll(
+            mapOf(
+                KEY_ENCODER_FORMAT to config.encoderFormat.wireName,
+                KEY_SENSITIVITY to config.sensitivity,
+                KEY_KIT_TRACK to config.kitTrack,
+                KEY_SHOW_STOPPED_METERS to config.showStoppedMeters,
+                KEY_PRESET_UP_DIR to config.presetUpDir,
+                KEY_METER_MS to config.meterMs,
+                KEY_DELETE_HOLD_MS to config.deleteHoldMs,
+                KEY_KEEP_SCREEN_ON to config.keepScreenOn,
+                KEY_AUTO_RECONNECT_BLE to config.autoReconnectBle,
+                KEY_SWAP_APC_PORTS to config.swapApcPorts,
+                KEY_THEME_OVERRIDE to config.themeOverride.id,
+                KEY_FM1_TRANSPORT_PREF to config.fm1TransportPreference.wireName,
+                KEY_LAST_BLE_ADDRESS to config.lastBleAddress,
+                KEY_LAST_BLE_NAME to config.lastBleName,
+            ),
+        )
     }
 
     companion object {
-        private const val PREFS_NAME = "loom8_control_prefs"
         private const val KEY_ENCODER_FORMAT = "encoder_format"
         private const val KEY_SENSITIVITY = "sensitivity"
         private const val KEY_KIT_TRACK = "kit_track"

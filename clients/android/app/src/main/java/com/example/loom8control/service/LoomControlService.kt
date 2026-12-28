@@ -35,6 +35,7 @@ import com.example.loom8control.engine.LoomConfigStore
 import com.example.loom8control.engine.LoomControlEngine
 import com.example.loom8control.engine.LoomDashboardState
 import com.example.loom8control.engine.MidiTransportSink
+import com.example.loom8control.engine.SharedPreferencesStore
 import com.example.loom8control.engine.UsbMidiDeviceSummary
 import com.example.loom8control.midi.BleMidiClient
 import com.example.loom8control.midi.UsbMidiBridge
@@ -144,7 +145,7 @@ class LoomControlService : Service() {
         }
         engineHandler = Handler(engineThread.looper)
 
-        configStore = LoomConfigStore(this)
+        configStore = LoomConfigStore(SharedPreferencesStore(this))
         val loadedConfig = configStore.load()
         _config.value = loadedConfig
 
@@ -322,7 +323,7 @@ class LoomControlService : Service() {
                             !cfg.lastBleAddress.isNullOrBlank()
                         ) {
                             bleClient.connect(
-                                address = cfg.lastBleAddress,
+                                address = cfg.lastBleAddress.orEmpty(),
                                 displayName = cfg.lastBleName ?: "FM-1",
                                 isAutoReconnect = true,
                             )
@@ -562,7 +563,7 @@ class LoomControlService : Service() {
                     bleClient.setAutoReconnect(updated.autoReconnectBle)
                     if (!bleClient.isConnectedAndReady() && !updated.lastBleAddress.isNullOrBlank()) {
                         bleClient.connect(
-                            address = updated.lastBleAddress,
+                            address = updated.lastBleAddress.orEmpty(),
                             displayName = updated.lastBleName ?: "FM-1",
                             isAutoReconnect = true,
                         )
@@ -580,7 +581,7 @@ class LoomControlService : Service() {
                         !updated.lastBleAddress.isNullOrBlank()
                     ) {
                         bleClient.connect(
-                            address = updated.lastBleAddress,
+                            address = updated.lastBleAddress.orEmpty(),
                             displayName = updated.lastBleName ?: "FM-1",
                             isAutoReconnect = true,
                         )

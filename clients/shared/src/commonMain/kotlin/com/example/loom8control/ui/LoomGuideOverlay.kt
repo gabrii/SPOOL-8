@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
-import com.example.loom8control.ui.theme.LoomFontFamily
+import com.example.loom8control.ui.theme.LocalLoomFontFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -822,7 +823,9 @@ private fun ApcHardwareCanvas(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val textMeasurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer()
+    val font = LocalLoomFontFamily.current
+    val textMeasurer = remember(measurer, font) { LabelMeasurer(measurer, font) }
 
     Canvas(modifier = modifier) {
         val m = ApcLayoutMetrics(size.width, size.height)
@@ -1085,7 +1088,7 @@ private fun DrawScope.drawSoftButtonChrome(
 private fun DrawScope.drawSoftButton(
     rect: Rect,
     visual: ButtonVisual,
-    textMeasurer: TextMeasurer,
+    textMeasurer: LabelMeasurer,
     fontSizeSp: Float,
     cornerDp: Float,
 ) {
@@ -1161,7 +1164,7 @@ private fun DrawScope.drawAnimatedFinger(
     pose: FingerPose,
     palette: LoomUiPalette,
     accent: Color,
-    textMeasurer: TextMeasurer,
+    textMeasurer: LabelMeasurer,
 ) {
     val contact = Offset(pose.x, pose.y)
 
@@ -1257,7 +1260,7 @@ private fun DrawScope.drawFingerCapsule(
     isDown: Boolean,
     accent: Color,
     palette: LoomUiPalette,
-    textMeasurer: TextMeasurer,
+    textMeasurer: LabelMeasurer,
     badge: String?,
     badgeColor: Color,
     alpha: Float,
@@ -1387,18 +1390,21 @@ private fun DrawScope.drawFingerCapsule(
     }
 }
 
+/** Measures the labels drawn on the APC, in the app's font. */
+private class LabelMeasurer(val measurer: TextMeasurer, val font: FontFamily)
+
 private fun DrawScope.drawCenteredLabel(
-    textMeasurer: TextMeasurer,
+    textMeasurer: LabelMeasurer,
     text: String,
     rect: Rect,
     color: Color,
     fontSizeSp: Float,
     weight: FontWeight,
 ) {
-    val result = textMeasurer.measure(
+    val result = textMeasurer.measurer.measure(
         text = text,
         style = TextStyle(
-            fontFamily = LoomFontFamily,
+            fontFamily = textMeasurer.font,
             fontWeight = weight,
             fontSize = fontSizeSp.sp,
             color = color,

@@ -52,7 +52,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -515,7 +514,6 @@ private fun CapsText(text: String, color: Color, fontSize: TextUnit, fontWeight:
             fontWeight = fontWeight,
             lineHeight = 1.2.em,
             letterSpacing = 0.sp,
-            platformStyle = PlatformTextStyle(includeFontPadding = false),
         ),
         maxLines = 1,
         softWrap = false,
@@ -1032,7 +1030,6 @@ private fun TextMeasurer.fitWidth(text: String, density: Density, style: TextSty
 private fun fitStyle(fontWeight: FontWeight): TextStyle = LocalTextStyle.current.copy(
     fontWeight = fontWeight,
     lineHeight = 1.em,
-    platformStyle = PlatformTextStyle(includeFontPadding = false),
     letterSpacing = 0.sp,
 )
 

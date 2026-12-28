@@ -9,11 +9,7 @@ import com.example.loom8control.engine.SlotFill.EMPTY
 import com.example.loom8control.engine.SlotFill.FILLED
 import com.example.loom8control.engine.SlotFill
 import com.example.loom8control.engine.SlotKind
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
 
 /** The rules themselves, the same for all three kinds; what they do over LCP is LoomClipboardEngineTest's. */
 class SlotClipboardTest {

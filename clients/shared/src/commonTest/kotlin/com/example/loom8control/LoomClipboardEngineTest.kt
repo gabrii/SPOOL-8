@@ -7,11 +7,7 @@ import com.example.loom8control.engine.MenuRowKind
 import com.example.loom8control.engine.OptionsUi
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.scrollToShow
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
 
 /** Copying, the bar row, undo and the mirrored SEL list, from APC presses to the LCP sent and the pads lit. */
 class LoomClipboardEngineTest {

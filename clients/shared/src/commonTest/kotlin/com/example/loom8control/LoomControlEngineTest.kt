@@ -6,11 +6,7 @@ import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.LoomControlEngine
 import com.example.loom8control.engine.TrackStatusKind
 import com.example.loom8control.protocol.LcpConstants
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
 
 class LoomControlEngineTest {
 
@@ -153,8 +149,8 @@ class LoomControlEngineTest {
         val engine = LoomControlEngine(transport, LoomConfig(sensitivity = 1))
         bootLinkedSession(engine, transport, t0 = 1000L)
         // Describe PID 0 (K1) as a 5-option enum (lo=0, hi=4 -> span=4 -> 7 ticks per step)
-        val nameBytes = "mode".toByteArray()
-        val txtBytes = "sine".toByteArray()
+        val nameBytes = "mode".encodeToByteArray()
+        val txtBytes = "sine".encodeToByteArray()
         val descPayload = mutableListOf(
             2, 0, 0, LcpConstants.PF_AVAIL,
             0, 0, 4, 0, 0, 0,
@@ -391,8 +387,8 @@ class LoomControlEngineTest {
         transport.drainLcpCommands()
 
         // Provide PID 0 (master) descriptor so K1 is active
-        val nb = "master".toByteArray(Charsets.US_ASCII)
-        val tb = "100".toByteArray(Charsets.US_ASCII)
+        val nb = "master".encodeToByteArray()
+        val tb = "100".encodeToByteArray()
         engine.onFm1MidiMessage(
             lcpFrame(
                 LcpConstants.MSG_PARAM_DESC, 2, 0, 0, LcpConstants.PF_AVAIL,
@@ -650,8 +646,8 @@ class LoomControlEngineTest {
         bootLinkedSession(engine, transport, t0 = 1000L)
 
         // Register continuous parameter (span 0..127 -> 1 tick per step) on K1 (pid 0)
-        val nameBytes = "Cut".toByteArray()
-        val txtBytes = "64".toByteArray()
+        val nameBytes = "Cut".encodeToByteArray()
+        val txtBytes = "64".encodeToByteArray()
         val descPayload = mutableListOf(
             2, 0, 0, LcpConstants.PF_AVAIL,
             0, 0, 127, 0, 64, 0,
@@ -745,8 +741,8 @@ class LoomControlEngineTest {
 
         // Register available params on K1 (pid 0) and K6 (pid 5)
         for (pid in listOf(0, 5)) {
-            val nm = "P$pid".toByteArray()
-            val tx = "50".toByteArray()
+            val nm = "P$pid".encodeToByteArray()
+            val tx = "50".encodeToByteArray()
             val p = mutableListOf(2, 0, pid, LcpConstants.PF_AVAIL, 0, 0, 127, 0, 50, 0, nm.size)
             nm.forEach { p.add(it.toInt()) }
             p.add(tx.size)
@@ -1433,8 +1429,8 @@ class LoomControlEngineTest {
             name: String,
             txt: String,
         ): ByteArray {
-            val nm = name.toByteArray()
-            val tx = txt.toByteArray()
+            val nm = name.encodeToByteArray()
+            val tx = txt.encodeToByteArray()
             val p = mutableListOf(
                 rev, trk0, pid, flags,
                 lo and 0x7F, (lo ushr 7) and 0x7F,
@@ -1528,7 +1524,7 @@ class LoomControlEngineTest {
         val engine = LoomControlEngine(transport)
         bootLinkedSession(engine, transport, t0 = 1000L)
         // Track 1 is EG_KIT, initially kitNote0 = 36 from HELLO_REPLY
-        val nm = "kit".toByteArray(Charsets.US_ASCII)
+        val nm = "kit".encodeToByteArray()
         // Send MSG_TRACK_INFO with trailing kit0 = 48 (C3)
         val payload = intArrayOf(
             50, // rev
@@ -1568,8 +1564,8 @@ class LoomControlEngineTest {
         // Put FM-1 on Home > Arrange (page 0) on T2 (idx 1)
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 60, 1, 1, 0, 0), 1100L)
         fun desc(pid: Int, flags: Int, hi: Int, value: Int, name: String, txt: String) {
-            val nb = name.toByteArray(Charsets.US_ASCII)
-            val tb = txt.toByteArray(Charsets.US_ASCII)
+            val nb = name.encodeToByteArray()
+            val tb = txt.encodeToByteArray()
             engine.onFm1MidiMessage(
                 lcpFrame(
                     LcpConstants.MSG_PARAM_DESC,

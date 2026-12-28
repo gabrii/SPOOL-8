@@ -3,7 +3,6 @@ package com.example.loom8control
 import com.example.loom8control.engine.LoomControlEngine
 import com.example.loom8control.engine.MidiTransportSink
 import com.example.loom8control.protocol.LcpConstants
-import org.junit.Assert.assertEquals
 
 /** A firmware from before CLIP_PASTE, PATTERN_LEN, undo and the mirrored SEL lists. */
 internal const val OLD_CAPS = LcpConstants.CAP_STATE or LcpConstants.CAP_METERS or
