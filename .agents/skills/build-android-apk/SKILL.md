@@ -9,7 +9,7 @@ description: >-
 
 # Build, Sign & Install the LOOM-8 Control Android APK
 
-The Android companion app lives in `clients/android/` (the single source of truth) and builds completely from the CLI with Gradle, OpenJDK 21, and the installed Android SDK — allowing one agent session to edit both firmware (`app/controller.c`) and Android (`clients/android/`) together in lockstep.
+The companion app's engine, protocol and screens are in `clients/shared/` (Kotlin Multiplatform, the same for Android and iPhone); `clients/android/` is the Android app around them and the Gradle project of both. It builds completely from the CLI with Gradle, OpenJDK 21, and the installed Android SDK — allowing one agent session to edit both firmware (`app/controller.c`) and app (`clients/`) together in lockstep. The iPhone app: `clients/ios/README.md`.
 
 > **Execution & Delegation:** Delegate routine APK builds, unit-test runs, and `adb install` deploys to **fresh single-use cheaper subagents** *(Antigravity: `flash`; Claude Code: **Haiku** for builds/tests/installs, **Sonnet** for routine Kotlin edits)*. Keep complex engine state-machine design, final diff review, and PR authoring on the main/stronger model *(Antigravity main model; Claude Code **Opus**)*.
 
@@ -27,7 +27,7 @@ export ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name zipalign |
 
 ## 1. Run Unit Tests
 
-Always run JVM unit tests after modifying protocol constants (`LcpConstants.kt`) or engine logic (`LoomControlEngine.kt`):
+Always run the unit tests (they are in `clients/shared/src/commonTest/`; `testDebugUnitTest` runs them on the JVM, `:shared:iosSimulatorArm64Test` as iPhone code) after modifying protocol constants (`LcpConstants.kt`) or engine logic (`LoomControlEngine.kt`):
 
 ```sh
 cd /Users/gab/side/fm1-loom-controller/clients/android
@@ -58,9 +58,10 @@ SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 
 ## 3. Build & Sign Release APK (R8-Shrunk, ~2.5 MB)
 
-Before a release or milestone bump, update **both**:
+Before a release or milestone bump, update **all three**:
 1. `versionCode` and `versionName` in `clients/android/app/build.gradle.kts`
-2. The matching footer version string in `clients/android/app/src/main/java/com/example/loom8control/ui/ConnectionSettingsSheet.kt`
+2. The matching footer version string in `clients/shared/src/commonMain/kotlin/com/example/loom8control/ui/ConnectionSettingsSheet.kt`
+3. `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `clients/ios/Config.xcconfig` (the iPhone app's)
 
 Then build the R8-minified release APK:
 
@@ -72,6 +73,8 @@ ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease --console=pla
 ```
 
 ### Signing for Distribution (`loom-control-<ver>.apk`)
+
+**Start the release app once before publishing it** (emulator or phone): R8 has broken it at its start while the build, the unit tests and the debug app were all fine (`clients/android/app/keep-rules.pro` says how).
 
 `clients/android/app/build.gradle.kts` intentionally commits no keystore credentials. Sign `app-release-unsigned.apk` locally with `zipalign` + `apksigner` using your personal release keystore (e.g. `~/Untitled.jks`) — **never commit keystores or passwords**:
 

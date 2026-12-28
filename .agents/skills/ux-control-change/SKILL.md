@@ -10,7 +10,7 @@ description: >-
 
 # Cross-Stack UX & Control Change Workflow
 
-Use this workflow whenever a UX change spans the **FM-1 firmware (`app/`)** and/or the **Android companion app (`clients/android/`)**, keeping firmware, protocol, Android engine, Visual Guide, docs, and tests strictly in sync in a single PR branch targeting `loom-control`.
+Use this workflow whenever a UX change spans the **FM-1 firmware (`app/`)** and/or the **companion app (`clients/shared/`, for Android and iPhone)**, keeping firmware, protocol, Android engine, Visual Guide, docs, and tests strictly in sync in a single PR branch targeting `loom-control`.
 
 > **Execution, Review & PR Ownership:**
 > - **Complex cross-stack state machines & protocol design:** Implement directly with the main/stronger model *(Antigravity main model; Claude Code **Opus**)* whenever the change involves intricate multi-mode LED/input state machines, FM-1/Android sync invariants, or protocol changes (or whenever the user asks the main agent to do it directly).
@@ -68,7 +68,7 @@ Add focused tests in `tests/host/controller_test.py` exercising every new LCP co
 
 ## 3. Android Engine, Dashboard & Visual Guide
 
-Update the Android app in lockstep inside `clients/android/app/src/main/java/com/example/loom8control/`:
+Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/example/loom8control/` (Android and iPhone both run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
 
 1. **`protocol/LcpConstants.kt`:** Add new command/message IDs, `UI_NAV_*` opcodes, `PF_*` flags, `PAGE_NAMES` / `sectionFor` entries.
 2. **`engine/LoomUiState.kt`:** Extend enums (`MiddleView`, `PadMode`, etc.) and UI state fields if needed.
@@ -79,8 +79,8 @@ Update the Android app in lockstep inside `clients/android/app/src/main/java/com
    - Update `drawAllHardware()`, `drawHardwareButtons()`, `buildUiState()`, `releaseAllHeld()`, and `markDisconnected()`.
 4. **`ui/LoomDashboardScreen.kt`:** Keep Row 1 compact (`compact = true`; what it draws comes from each knob's flags, not its position) and Row 2 full-height with FM-1-exact `KnobValueBar` (bars, centered bipolar, feathered 1.5 px switch pills, `PF_GLOBAL` aux accent).
 5. **`ui/LoomGuideOverlay.kt`:** Keep the interactive Visual Guide in sync (Overview zones, action cards, and animated APC mockups — zero MIDI note/CC numbers in user-facing copy).
-6. **Version bump (for user-visible feature batches):** Bump `versionCode` / `versionName` in `clients/android/app/build.gradle.kts` AND the matching version footer string in `ui/ConnectionSettingsSheet.kt`.
-7. **`clients/android/app/src/test/.../LoomControlEngineTest.kt`:** Update changed expectations and add deterministic unit tests covering every new gesture, LED color/blink state, alias transition, and disconnect path.
+6. **Version bump (for user-visible feature batches):** Bump `versionCode` / `versionName` in `clients/android/app/build.gradle.kts` AND the matching version footer string in `ui/ConnectionSettingsSheet.kt` AND both versions in `clients/ios/Config.xcconfig`.
+7. **`clients/shared/src/commonTest/.../LoomControlEngineTest.kt`:** Update changed expectations and add deterministic unit tests covering every new gesture, LED color/blink state, alias transition, and disconnect path.
 
 ## 4. Update Documentation
 
@@ -90,7 +90,7 @@ Update the **LCP v1** tables and **APC Key 25 MK2 Control Highlights** in `READM
 
 ```sh
 # 1. Android unit tests + Debug & Release APK builds
-(cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease)
+(cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest :shared:iosSimulatorArm64Test assembleDebug assembleRelease)
 
 # 2. Install & launch Debug APK on connected Android phone (TLS mDNS auto-selects serial)
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')

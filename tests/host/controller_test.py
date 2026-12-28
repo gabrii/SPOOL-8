@@ -1823,7 +1823,7 @@ def test_step_length_knob():
 def test_app_names():
     """The Android app calls pages, tracks, engines and a kit's sounds what the firmware calls them."""
     import re
-    kt = (ROOT / "clients/android/app/src/main/java/com/example/loom8control/protocol/LcpConstants.kt").read_text()
+    kt = (ROOT / "clients/shared/src/commonMain/kotlin/com/example/loom8control/protocol/LcpConstants.kt").read_text()
 
     def names(path, table):
         body = re.search(r"NAMES\(%s, [^,]+,(.*?)\);" % table, (ROOT / path).read_text(), re.S).group(1)

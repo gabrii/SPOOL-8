@@ -64,7 +64,7 @@ git log --oneline origin/main..upstream/main
 git diff --submodule=log origin/main..upstream/main -- base
 ```
 
-Before merging, scan the upstream commit log for changes that **auto-merge without git conflicts** yet require adapting `app/controller.c` or `clients/android/`:
+Before merging, scan the upstream commit log for changes that **auto-merge without git conflicts** yet require adapting `app/controller.c` or `clients/shared/`:
 
 - **Previously fork-only features now upstream:** Check if any fork UX tweak, optimization, or MIDI fix has landed upstream — remove our fork duplicate cleanly in favor of upstream's version.
 - **`PAGE_NAME` enum (`app/pages.c`):** Did upstream insert, remove, or reorder pages? Update `ctl_wire_page()` in `app/controller.c` so existing LCP v1 wire page IDs (`0..37`, `38` Euclid, `39` Record Settings, `40` Step Edit, `41` `P_NOFX`) remain stable for installed Android APKs, and check `LcpConstants.kt` (`pageNameFor`, `sectionFor`, `isProjectWidePage`).
@@ -103,7 +103,7 @@ git submodule update --init --recursive
 ## 3. Adapt Firmware & Minimal App Compatibility
 
 - Apply any needed adaptations in `app/controller.c` — including bumping `fw_maj, fw_min` in `ctl_emit_hello_reply()` to match the new upstream version and updating `fw == (0, <min>)` assertions in `tests/host/controller_test.py`.
-- Keep `clients/android/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `LoomControlEngineTest.kt` to match.
+- Keep `clients/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `LoomControlEngineTest.kt` to match.
 
 ## 4. Verification Sequence
 
@@ -129,7 +129,7 @@ done
 ./app/build/host/loom_host /tmp/lsweep.xy /tmp/lsweep_out >/dev/null
 rm -rf /tmp/loom_scen /tmp/lsweep.xy /tmp/lsweep_out
 
-# 4. Run Android unit tests (if clients/android/ changed)
+# 4. Run the companion app's unit tests (if clients/ changed)
 (cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest --console=plain)
 
 # 5. Build BOTH real FM-1 release targets + verify UPKR boot_pack & record memory headroom
