@@ -1495,7 +1495,7 @@ class LoomControlEngineTest {
         val t2Ink = th.ink[1]
 
         // 1. Project-wide Row 2 pages use theme.aux even when T2 is selected; Row 1's track stays T2's
-        for (page in listOf(21, 19, 29)) { // Throws, FX I, Master EQ
+        for (page in listOf(21, 19, 29)) { // Throws, FX 1, Master EQ
             engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 2 + page, 1, 1, 0, page), 1100L + page)
             val ui = engine.buildUiState()
             assertEquals("Row 1 on page $page: the level white, the effect aux, the track in its ink", listOf(th.text, th.aux, th.aux, t2Ink), ui.row1Knobs.map { it.accentRgb })
@@ -1584,7 +1584,7 @@ class LoomControlEngineTest {
         desc(0, LcpConstants.PF_AVAIL, 127, 100, "master", "100")
         desc(1, LcpConstants.PF_AVAIL or LcpConstants.PF_REL_ONLY, 0, 0, "select", "1/2")
         desc(2, LcpConstants.PF_AVAIL or LcpConstants.PF_REL_ONLY, 0, 0, "presets", "S1")
-        desc(3, LcpConstants.PF_AVAIL or LcpConstants.PF_REL_ONLY, 0, 0, "algo", "T2")
+        desc(3, LcpConstants.PF_AVAIL or LcpConstants.PF_REL_ONLY, 0, 0, "algorithm", "T2")
         desc(4, LcpConstants.PF_AVAIL or LcpConstants.PF_GLOBAL, 180, 80, "TEMPO", "120.0")
         desc(5, LcpConstants.PF_AVAIL or LcpConstants.PF_GLOBAL or LcpConstants.PF_LIST, 4, 0, "GROOVE", "straight")
         desc(6, LcpConstants.PF_AVAIL or LcpConstants.PF_BIPOLAR, 198, 99, "AMOUNT", "0")
@@ -1596,7 +1596,7 @@ class LoomControlEngineTest {
         val th = LcpConstants.themeAt(2)
         assertEquals("HOME Arrange", "${ui.headerSectionText} ${ui.headerPageText}")
         assertEquals(listOf(true, false, false, false), ui.row1Knobs.map { it.showBar })
-        assertEquals(listOf("master", "select", "presets", "algo"), ui.row1Knobs.map { it.name })
+        assertEquals(listOf("master", "select", "presets", "algorithm"), ui.row1Knobs.map { it.name })
         // Row 2 mirrors Arrange: TEMPO/GROOVE use aux lime accent via PF_GLOBAL; AMOUNT/T2 PAT use T2 ink!
         assertEquals(th.aux, ui.row2Knobs[0].accentRgb)
         assertEquals(th.aux, ui.row2Knobs[1].accentRgb)

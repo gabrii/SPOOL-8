@@ -364,7 +364,7 @@ class LoomClipboardEngineTest {
         boot(); selected(0)
         val knob = LcpConstants.ROW_KNOB
         param(1, LcpConstants.PF_REL_ONLY or LcpConstants.PF_PAGES, 3, 1, "select", "2/3")
-        param(3, LcpConstants.PF_REL_ONLY or LcpConstants.PF_LIST, 4, 2, "algo", "MOD L3")
+        param(3, LcpConstants.PF_REL_ONLY or LcpConstants.PF_LIST, 4, 2, "algorithm", "MOD L3")
         param(4, 0, 128, 64, "cutoff", "50%")
         val dots = engine.buildUiState().row1Knobs[1]
         assertTrue(dots.isPages); assertEquals(3 to 1, dots.optionCount to dots.valueIndex)
@@ -378,7 +378,7 @@ class LoomClipboardEngineTest {
         engine.askOptions(knob + 3); sent()
         fm1(LcpConstants.MSG_MENU_OPTS, 0, knob + 3, 4, 2, 0, 4, 0, 0, 0, 0)
         assertEquals("names left to be counted", listOf("MOD L1", "MOD L2", "MOD L3", "MOD L4"), engine.buildUiState().options?.names)
-        param(3, LcpConstants.PF_REL_ONLY or LcpConstants.PF_LIST, 12, 2, "algo", "T3")
+        param(3, LcpConstants.PF_REL_ONLY or LcpConstants.PF_LIST, 12, 2, "algorithm", "T3")
         assertNull("it picks from others by now", engine.buildUiState().options)
 
         engine.askOptions(knob + 4)
