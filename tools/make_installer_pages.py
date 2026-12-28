@@ -33,6 +33,8 @@ from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
+FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
+M_CARD = "https://github.com/jvitkauskas/m-card"
 APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
 LINKEDIN = "https://www.linkedin.com/in/gabriel-gavilan/"
 
@@ -103,7 +105,9 @@ def page(version, base, builds, conf, day):
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
         "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
-        "DIFF": repo + "#differences-from-upstream", "APC": APC_KEY_25, "LINKEDIN": LINKEDIN,
+        "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
+        "IOS": "<li><b>iOS</b><p>An iPhone with iOS 16 or later and USB-C.</p></li>" if APP_STORE else
+               '<li class="next"><b>iOS</b><p>Coming soon.</p></li>', "LINKEDIN": LINKEDIN,
         "ASK": repo + "/issues/new?title=" + quote("Support for another controller: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store" if APP_STORE else "Coming soon", "iPhone"),

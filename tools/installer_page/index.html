@@ -68,14 +68,15 @@
   .playing .cloth::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay;
                            background: linear-gradient(90deg, #fff 20px, transparent 20px) var(--at) 0 / {{CLOTH_W}}px 100% repeat-x; }
 
-  .cols { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 5rem; padding-block: 5.5rem 0; }
-  .side { align-self: start; position: sticky; top: 6rem; }
+  .cols { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 5rem; }
+  .side { align-self: start; position: sticky; top: .5rem; padding-top: 5.5rem; }
   .side > :last-child { margin-bottom: 0; }
   .steps { list-style: none; margin: 0; padding: 0; }
   .steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2rem; }
-  .steps > li > div:last-child { padding-bottom: 3.6rem; }
-  .steps > li:last-child > div:last-child { padding-bottom: .4rem; }
-  /* the warp runs down all the steps; each brings its own thread over the weft */
+  .steps > li > div:last-child { align-self: start; padding-bottom: 3.6rem; }
+  .steps > li:first-child > div:last-child { padding-top: 5.5rem; }
+  .steps > li:last-child > div:last-child { padding-bottom: 5.5rem; }
+  /* the warp runs down all the steps, from the cloth above them to the section below; each brings its own thread over the weft */
   .warp { display: flex; gap: 6px; }
   .warp i { width: 6px; background: repeating-linear-gradient(var(--weft) 0 8px, var(--ground) 8px 16px); }
   .warp i:nth-child(even) { background-position-y: 8px; }
@@ -97,7 +98,7 @@
   #status { font-variant-numeric: tabular-nums; }
   #alert { color: var(--bad); }
 
-  .app { margin-top: 5.5rem; padding-block: 5.5rem; }
+  .app { padding-block: 5.5rem; }
   .app .in { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem 5rem; align-items: center; }
   /* one phone behind the other, on their sides: the iPhone's island and the Android's camera at the left */
   .phones { display: grid; }
@@ -116,12 +117,17 @@
   a.store:hover { filter: brightness(1.08); }
   span.store { color: var(--muted); border: 2px dashed var(--rule); }
 
-  .devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; }
-  .devices li { padding-left: 2rem; position: relative; }
-  .devices li::before { content: ""; position: absolute; left: 0; top: .5rem; width: 14px; height: 14px; border-radius: 3px; background: #ff5caa; }
-  .devices .next::before { background: none; border: 2px dashed var(--muted); }
-  .devices b { font: 700 1.65rem/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; }
-  .devices p { margin: .5rem 0 0; max-width: 34rem; }
+  .devices { padding-block: 5.5rem 0; }
+  .kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 3.5rem; margin-top: 2.2rem; }
+  .kinds h3 { margin-bottom: 1.3rem; }
+  .kinds ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.3rem; }
+  .kinds li { padding-left: 1.7rem; position: relative; }
+  .kinds li::before { content: ""; position: absolute; left: 0; top: .4rem; width: 12px; height: 12px; border-radius: 3px; background: #ff5caa; }
+  .kinds > :nth-child(2) li::before { background: #28ccc0; }
+  .kinds > :nth-child(3) li::before { background: #f4c83c; }
+  .kinds li.next::before { background: none; border: 2px solid var(--muted); box-sizing: border-box; }
+  .kinds b { font-size: 1.15rem; }
+  .kinds p { margin: .2rem 0 0; color: var(--muted); max-width: 30rem; }
 
   .back { padding-block: 5.5rem 4.5rem; }
   .back p { max-width: 38rem; }
@@ -143,8 +149,9 @@
     .tall { display: block; max-width: 46rem; }
   }
   @media (max-width: 60rem) {
-    .cols, .app .in { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .cols, .app .in, .kinds { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
     .side { position: static; }
+    .steps > li:first-child > div:last-child { padding-top: 0; }
     .stores { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 44rem) {
@@ -160,11 +167,13 @@
     .phone::before { left: 9px; }
     .iphone::before { width: 10px; height: 36px; }
     .android::before { width: 9px; height: 9px; }
-    .cols, .app, .back { padding-top: 3.5rem; }
-    .app { margin-top: 3.5rem; padding-bottom: 3.5rem; }
+    .side, .app, .devices, .back { padding-top: 3.5rem; }
+    .app { padding-bottom: 3.5rem; }
     .steps > li { gap: 1.2rem; }
     .warp i:not(.on) { display: none; }
+    .warp i:nth-child(even) { background-position-y: 0; }
     .steps > li > div:last-child { padding-bottom: 2.8rem; }
+    .steps > li:last-child > div:last-child { padding-bottom: 3.5rem; }
     h3 { font-size: 1.45rem; }
   }
   @media (max-width: 26rem) { .pair .button, .pair button { width: 100%; text-align: center; } }
@@ -254,15 +263,36 @@
     </div>
   </section>
 
-  <section class="in cols" id="devices">
-    <div class="side">
-      <h2>Supported devices</h2>
+  <section class="in devices" id="devices">
+    <h2>Supported devices</h2>
+    <div class="kinds">
+      <div>
+        <h3>Synths</h3>
+        <ul>
+          <li><b><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a></b></li>
+          <li><b>FM-1 SD</b>
+            <p>An FM-1 running LOOM-8 SD, with a card slot added by the <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> mod.</p></li>
+          <li><b>FM-1 USB</b>
+            <p>An FM-1 running LOOM-8 SD, with a USB drive. The drive takes the USB port, so the app connects over Bluetooth.</p></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Bridge</h3>
+        <ul>
+          <li><b>Android</b>
+            <p>A phone with Android 11 or later.</p></li>
+          {{IOS}}
+        </ul>
+      </div>
+      <div>
+        <h3>Controllers</h3>
+        <ul>
+          <li><b><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></b></li>
+          <li class="next"><b>Yours?</b>
+            <p>Want support for another controller? <a href="{{ASK}}">Open an issue</a> to gather interest, or reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a> to find a way for me to test on and support your desired device.</p></li>
+        </ul>
+      </div>
     </div>
-    <ul class="devices">
-      <li><b><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></b></li>
-      <li class="next"><b>Yours?</b>
-        <p>Want support for another controller? <a href="{{ASK}}">Open an issue</a> to gather interest, or gift me the device and I'll add it! Reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a>.</p></li>
-    </ul>
   </section>
 
   <section class="in back">
@@ -377,6 +407,12 @@ $("go").addEventListener("click", async () => {
     $("go").disabled = false;
   }
 });
+
+/* each step as tall as whole pieces of its threads (16 px), so that they run on into the next one's */
+{
+  const fit = new ResizeObserver((steps) => { for (const { target: s } of steps) s.parentElement.style.minHeight = `${Math.ceil(s.offsetHeight / 16) * 16}px`; });
+  for (const s of document.querySelectorAll(".steps > li > div:last-child")) fit.observe(s);
+}
 
 /* the drawing, played once as the page opens and again under the pointer. The pattern's steps are on the APC's pads and the
    phone's and the FM-1's meters. Each knob is turned in its turn, on the FM-1 or on the APC: its thread lights up from there to the phone and on

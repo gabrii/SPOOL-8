@@ -7,16 +7,17 @@ import re
 INKS = ("#ff5caa", "#28ccc0", "#f4c83c", "#6898ff", "#ff8840", "#28af50", "#b288ff", "#d6b088")
 WEFT, TEXT, DIM = "#3a3a40", "#ebebee", "#96969c"
 
-# four bars, a line for each track. x a step, - its length, . none
+# four bars, a line for each track. x a step, - its length (at the start, of the last one's), . none. The long notes change at
+# different steps, some held over each bar line, so that no gap runs down all the tracks
 PATTERN = tuple("".join(bars) for bars in (
     ("x...x...x...x...", "x...x...x...x...", "x...x...x...x...", "x...x...x..xx.x."),
     ("....x.......x...", "....x.......x..x", "....x.......x...", "....x..x....x.xx"),
     ("x.x.x.x.x.xxx.x.", "x.x.x.x.x.x.x.xx", "x.x.x.x.x.xxx.x.", "x.x.xxx.x.x.xxxx"),
-    ("x--.x.x-..x-.x..", "x--.x.x-..x---..", "x--.x.x-..x-.x..", "x-x-..x-x-..x---"),
+    ("x--.x.x-..x-..x-", "-..x.x---.x---..", "x--.x.x-..x-..x-", "-.x-..x-x-..x---"),
     ("x-------....x---", "x-------........", "x-------....x---", "x-----x-----x---"),
     ("..x..x..x..x..x.", ".x..x..x..x..x..", "..x..x..x..x..x.", "x.x.x.x.x.x.x.x."),
-    ("x---------------", "--------x-------", "x---------------", "--------x-------"),
-    ("................", "......x-x-..x---", "................", "..x-x-x---..x-x-"),
+    ("----------------", "------x---------", "--------------x-", "--------x-----x-"),
+    ("--..............", ".....x-x--..x---", "--..............", "..x-x-x---..x-x-"),
 ))
 STEP_W, LINE_H = 20, 12
 # the fifth track's notes, played on the keys: the FM-1's white keys from its first, an F
@@ -42,8 +43,9 @@ def cloth():
     out = []
     for i, (ink, steps) in enumerate(zip(INKS, PATTERN)):
         y = i * LINE_H + 4
-        for m in re.finditer(r"x-*|\.", steps):
-            x, w, on = m.start() * STEP_W, len(m.group(0)) * STEP_W - 4, m.group(0) != "."
+        for m in re.finditer(r"x-*|^-+|\.", steps):
+            on, over = m.group(0) != ".", m.end() == len(steps) and steps[0] == "-"
+            x, w = m.start() * STEP_W, len(m.group(0)) * STEP_W - (0 if over else 4)
             out.append(f'<rect x="{x}" y="{y if on else y + 3}" width="{w}" height="{8 if on else 2}" fill="{ink if on else WEFT}"/>')
     w = STEP_W * len(PATTERN[0])
     return (f'<svg><defs><pattern id="cloth" width="{w}" height="100" patternUnits="userSpaceOnUse">{"".join(out)}</pattern></defs>'
@@ -58,7 +60,7 @@ def cloth():
 R, WIRE, GAP = 11, 4, 9
 FM1_KNOBS = [(28, 36), (70, 36), (28, 92), (70, 92)] + [(262 + 29 * i, 36) for i in range(4)]
 APC_KNOBS = [(448 + 36 * (i % 4), 22 + 36 * (i // 4)) for i in range(8)]
-FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H = 376, 225, 216, 120, 632, 210
+FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H = 376, 225, 216, 100, 632, 210
 KEYS = sorted(set(MELODY))
 F = 3                                                 # (the FM-1's first white key, on the APC, whose first is a C)
 BODY = f' stroke="{WEFT}" stroke-width="2"'
@@ -124,14 +126,14 @@ def fm1():
 def phone():
     """the app: the tracks with their meters at the left, the eight knobs' values at the right, REC and PLAY under them"""
     out = [box(0, 0, PHONE_W, PHONE_H, 18, "#141418", BODY), box(5, 5, PHONE_W - 10, PHONE_H - 10, 13, "#000"),
-           f'<circle cx="14" cy="60" r="3" fill="{WEFT}"/>']
+           f'<circle cx="14" cy="50" r="3" fill="{WEFT}"/>']
     for i, ink in enumerate(INKS):
-        y = 13 + 12.4 * i
+        y = 10.5 + 10.3 * i
         out += [box(24, y, 5, 7, 1.5, ink), box(33, y + 1, 36, 5, 2.5, "#26262c"),
                 box(33, y + 1, 9 * METERS[i], 5, 2.5, ink, f' class="level" data-t="{i}"')]
-        x, y = 77 + 33 * (i % 4), 11 + 43 * (i // 4)
-        out += [box(x, y, 30, 40, 5, PANEL), value("phone", i, x + 15, y + 5, 22, 13)]
-    return "".join(out + [button(174, 98, 14, 8, "phone", 0), button(192, 98, 14, 8, "phone", 1)])
+        x, y = 77 + 33 * (i % 4), 9.5 + 36.5 * (i // 4)
+        out += [box(x, y, 30, 34, 5, PANEL), value("phone", i, x + 15, y + 3, 22, 12)]
+    return "".join(out + [button(174, 83, 14, 7, "phone", 0), button(192, 83, 14, 7, "phone", 1)])
 
 
 def apc(right):
@@ -168,7 +170,7 @@ def mockup(wide):
         x, y = at(f, *FM1_KNOBS[k])
         r, over = R * f[2], f[1] - 34 + GAP * i
         start = [[(x, y - r)], [(x, y - r)], [(x, y - r), at(f, 28, 64), at(f, 91, 64)], [(x + r, y), at(f, 106, 92)]][i]
-        end = [(left - 50 + GAP * i, over), (left - 50 + GAP * i, p[1] + 60 + 24 * i), (left, p[1] + 60 + 24 * i)] if wide else [(left, over)]
+        end = [(left - 50 + GAP * i, over), (left - 50 + GAP * i, p[1] + 52 + 22 * i), (left, p[1] + 52 + 22 * i)] if wide else [(left, over)]
         lines.append((f'data-leg="0" data-k="{k}"', INKS[k], start + [(start[-1][0], over)] + end))
     for i, k in enumerate((7, 6, 5, 4, "rec", "play")):  # KNOB 1-4 and the buttons: out of its side, up into the phone
         into = left + (40 + 2 * GAP * i if wide else 18 + 6.5 * i)
