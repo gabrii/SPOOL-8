@@ -124,7 +124,7 @@ gh release list -R gabrii/fm1-loom-control
 gh release view "lc-$VER" -R gabrii/fm1-loom-control --json tagName,name,isPrerelease,assets
 ```
 
-### 5. Publish the Site (`gh-pages`)
+### 5. Publish the Site (gabrii.com/loom)
 
 After the release, as the page links to its APK (the script checks that it's there):
 
@@ -132,7 +132,9 @@ After the release, as the page links to its APK (the script checks that it's the
 ./tools/publish_installer.sh "$VER"
 ```
 
-One page, <https://gabrii.github.io/fm1-loom-control/>: step 1 sends people to LOOM-8's own installer, step 2 to its samples page, step 3 writes `loom-$VER.fwsc` or `loom-card-$VER.fwsc` over the LOOM-8 or LOOM-8 SD it finds. It says "Updated to `$VER` on" the day the release was published. Once the app is in a store, put its address in `GOOGLE_PLAY` or `APP_STORE` in `tools/make_installer_pages.py`: the page's Android and iPhone buttons follow. Its source is `tools/installer_page/`; test it with `node tests/host/installer_page_test.mjs`. Both packages must carry their resource region (every `--release` build does).
+It goes to the folder `loom/` of [gabrii/gabrii.github.io](https://github.com/gabrii/gabrii.github.io), which GitHub Pages serves as gabrii.com. This repository's own `gh-pages` branch only sends the address the page had until 0.45, <https://gabrii.github.io/fm1-loom-control/>, on to it: leave it as it is.
+
+One page, <https://gabrii.com/loom/>: step 1 sends people to LOOM-8's own installer, step 2 to its samples page, step 3 writes `loom-$VER.fwsc` or `loom-card-$VER.fwsc` over the LOOM-8 or LOOM-8 SD it finds. It says "Updated to `$VER` on" the day the release was published. Once the app is in a store, put its address in `GOOGLE_PLAY` or `APP_STORE` in `tools/make_installer_pages.py`: the page's Android and iPhone buttons follow. Its source is `tools/installer_page/`; test it with `node tests/host/installer_page_test.mjs`. Both packages must carry their resource region (every `--release` build does).
 
 ### 6. Optional: Flash & Sanity-Check Attached FM-1
 

@@ -1,33 +1,45 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# Build LOOM-8 Control's site (tools/make_installer_pages.py) and push it to GitHub Pages.
-#   tools/publish_installer.sh 0.45 [TARGET_BRANCH]
-# Defaults TARGET_BRANCH to gh-pages. Run ./build.sh --release VERSION and ./build.sh --card --release VERSION first, and
-# publish the release lc-VERSION with its APK: the page links to it.
+# Build LOOM-8 Control's site (tools/make_installer_pages.py) and put it at https://gabrii.com/loom/: the folder loom/ of
+# gabrii/gabrii.github.io, the repository that GitHub Pages serves as gabrii.com. The rest of that repository stays as it is.
+#   tools/publish_installer.sh 0.45
+# Run ./build.sh --release VERSION and ./build.sh --card --release VERSION first, and publish the release lc-VERSION with
+# its APK: the page links to it.
+# SITE_REPO and SITE_DIR put it elsewhere: another repository that is there already, and the folder in it.
 set -e
 cd "$(dirname "$0")/.."
-V="${1:?usage: tools/publish_installer.sh VERSION [TARGET_BRANCH]}"
-BRANCH="${2:-gh-pages}"
+V="${1:?usage: tools/publish_installer.sh VERSION}"
+SITE_REPO="${SITE_REPO:-gabrii/gabrii.github.io}"
+SITE_DIR="${SITE_DIR:-loom}"
+case "$SITE_DIR" in ""|.*|/*|*..*) echo "SITE_DIR is a folder in $SITE_REPO, not '$SITE_DIR'"; exit 1;; esac
 PY="${PYTHON:-python3}"
 PKG="app/build/loom-$V.fwsc"
 CARD="app/build/loom-card-$V.fwsc"
 [ -f "$PKG" ] || { echo "no $PKG: run ./build.sh --release $V first"; exit 1; }
 [ -f "$CARD" ] || { echo "no $CARD: run ./build.sh --card --release $V first"; exit 1; }
-REMOTE="$(git remote get-url origin)"
-REPO="$(printf %s "$REMOTE" | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
+REPO="$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
 REL="$(gh release view "lc-$V" -R "$REPO" --json assets,publishedAt --jq '.publishedAt[:10], .assets[].name' 2>/dev/null || true)"
 printf '%s\n' "$REL" | grep -qx "loom-control-$V.apk" ||
     { echo "no loom-control-$V.apk in a release lc-$V of $REPO: publish that first, the page links to it"; exit 1; }
 "$PY" tools/make_installer_pages.py "$PKG" "$V" build/installer_pages "$CARD" "$(printf '%s\n' "$REL" | head -1)"
 SHA="$(git rev-parse --short HEAD)"
-cd build/installer_pages
-rm -rf .git
-git init -q -b "$BRANCH"
+
+rm -rf build/site_repo
+gh repo clone "$SITE_REPO" build/site_repo -- -q --depth 1
+cd build/site_repo
+# (as whoever made the site's last commit: this computer's address may be one for something else)
+git config user.name "$(git log -1 --format=%an)"
+git config user.email "$(git log -1 --format=%ae)"
+rm -rf "./$SITE_DIR"
+mkdir -p "$SITE_DIR"
+cp -R ../installer_pages/. "$SITE_DIR/"
+rm -f "$SITE_DIR/.nojekyll"                              # (it counts only at the top)
+touch .nojekyll
 git add -A
-git commit -q -m "Site for LOOM-8 Control $V (from $SHA)"
-git push -q -f "$REMOTE" "$BRANCH"
-rm -rf .git
-if [ "$BRANCH" = "gh-pages" ]; then
-    gh api -X POST "repos/$REPO/pages/builds" >/dev/null 2>&1 || true
+if git diff --cached --quiet; then
+    echo "$SITE_REPO has this site for $V already"
+else
+    git commit -q -m "LOOM-8 Control $V (from $SHA)"
+    git push -q origin HEAD
+    echo "pushed the site for $V to $SITE_REPO, in $SITE_DIR/"
 fi
-echo "pushed the site for $V to $BRANCH"
