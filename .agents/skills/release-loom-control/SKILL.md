@@ -3,13 +3,13 @@ name: release-loom-control
 description: >-
   Build, package, and publish a LOOM-8 Control release: Standard and SD Card firmware
   packages, signed Android APK, SHA256SUMS, GitHub Release under the lc-* tag convention,
-  and updated GitHub Pages Web Installers. Use when the user asks to cut or publish a
+  and the updated GitHub Pages site. Use when the user asks to cut or publish a
   new LOOM-8 Control release.
 ---
 
 # Release LOOM-8 Control
 
-Follow this runbook to publish a complete **LOOM-8 Control** release (firmware + Android APK + GitHub Release + Web Installers).
+Follow this runbook to publish a complete **LOOM-8 Control** release (firmware + Android APK + GitHub Release + site).
 
 > **Execution, Review & Release Ownership:** Delegate mechanical builds, APK compiles, checksums, and flashing to **fresh single-use cheaper subagents** *(Antigravity: `flash`; Claude Code: **Haiku** for builds/verification/flashing, **Sonnet** for routine edits)*. The main/stronger model *(Antigravity main model; Claude Code **Opus**)* reviews all build sizes/checksums and authors the release notes. Whenever restoring FM-1 backups over USB, use `tools/perf/verify_hw.py` (`FM1B_AUTO_RESTORE=1` restorer, zero physical `SEL` presses — never enable `FM1B_AUTO_RESTORE` in release builds).
 
@@ -70,15 +70,7 @@ Follow the `build-android-apk` skill (`clients/android/app/build/outputs/apk/rel
 - `apksigner verify --print-certs` succeeds.
 - `shasum -a 256 <apk>` differs from the previous release's APK.
 
-### 4. Publish Minimal GitHub Pages Web Installers (`gh-pages`)
-
-Updates both `https://gabrii.github.io/fm1-loom-control/install/` (Standard) and `/install/card/` (SD Card) plus backup pages and factory assets:
-
-```sh
-./tools/publish_installer.sh "$VER"
-```
-
-### 5. Assemble Release Assets, Tag, and Publish GitHub Release
+### 4. Assemble Release Assets, Tag, and Publish GitHub Release
 
 ```sh
 REL_DIR="/tmp/loom-release-$VER"
@@ -122,6 +114,16 @@ Verify the published release shows all 6 assets and zero leftover drafts:
 gh release list -R gabrii/fm1-loom-control
 gh release view "lc-$VER" -R gabrii/fm1-loom-control --json tagName,name,isPrerelease,assets
 ```
+
+### 5. Publish the Site (`gh-pages`)
+
+After the release, as the page links to its APK (the script checks that it's there):
+
+```sh
+./tools/publish_installer.sh "$VER"
+```
+
+One page, <https://gabrii.github.io/fm1-loom-control/>: step 1 sends people to LOOM-8's own installer, step 2 writes `loom-$VER.fwsc` or `loom-card-$VER.fwsc` over the LOOM-8 or LOOM-8 SD it finds. Its source is `tools/installer_page/`; test it with `node tests/host/installer_page_test.mjs`. Both packages must carry their resource region (every `--release` build does).
 
 ### 6. Optional: Flash & Sanity-Check Attached FM-1
 
