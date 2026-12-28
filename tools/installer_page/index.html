@@ -117,11 +117,14 @@
   a.store:hover { filter: brightness(1.08); }
   span.store { color: var(--muted); border: 2px dashed var(--rule); }
 
-  /* the devices wired up, synth to phone to controller: those to come are outlines, and their threads gray */
-  .devices { padding-block: 5.5rem 0; }
-  .kinds { --gap: 2.5rem; --row: 2.2rem; display: grid; grid-template: auto auto auto / repeat(3, minmax(0, 1fr)); gap: var(--row) var(--gap); margin-top: 2rem; isolation: isolate; }
+  /* the devices wired up, each synth to each phone to the controller: those to come are outlines, and their threads gray */
+  .devices { padding-block: 5.5rem 4.5rem; }
+  .kinds { --gap: 2.5rem; --row: 3.6rem; --line: 2px dashed color-mix(in srgb, var(--muted) 60%, var(--ground)); position: relative; display: grid; grid-template: auto auto auto / repeat(3, minmax(0, 1fr)); gap: 0 var(--gap); margin-top: 2rem; isolation: isolate; }
+  /* a line between what works and what is to come, under the threads */
+  .kinds:has(.kind:nth-child(2) .next)::before { content: ""; position: absolute; grid-row: 3; left: 0; right: 0; top: calc(var(--row) / 2 - 1px); border-top: var(--line); }
   .kind { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
-  .kind h3 { margin: 0 0 -.9rem; }
+  .kind h3 { margin: 0 0 1.3rem; }
+  .device + .device, .up { margin-top: var(--row); }
   .device { display: flex; flex-direction: column; }
   .device h4 { font-size: 1.2rem; line-height: 1.3; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
   .device h4 a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
@@ -132,7 +135,10 @@
   .art svg { position: relative; z-index: 1; display: block; max-width: 100%; height: auto; }
   .wire::before { content: ""; position: absolute; left: calc(100px - 100% - var(--gap)); bottom: 45.5px; width: calc(100% + var(--gap)); height: 59px; background: {{BAND}}; }
   .next .wire::before { background: repeating-linear-gradient(var(--weft) 0 3px, transparent 3px 8px); }
-  .up { position: relative; }
+  /* both synths are 240 px wide: between them and the phones, each thread of one row is joined to the same one of the other */
+  .kind .next, .up { position: relative; }
+  .across i { position: absolute; width: 3px; background: var(--weft); left: calc((100% + var(--gap) + 240px - 59px) / 2 + 8px * var(--i));
+              top: calc(-104.5px - var(--row) + 8px * var(--i)); bottom: calc(101.5px - 8px * var(--i)); }
   .up i { position: absolute; left: calc(100px - 100% - var(--gap)); right: calc(50% + 26.5px - 8px * var(--i)); top: calc(-75px - var(--row)); bottom: calc(101.5px - 8px * var(--i));
           border: solid var(--weft); border-width: 0 3px 3px 0; border-bottom-right-radius: calc(8px + 8px * var(--i)); }
   .up.on i { border-color: var(--c); }
@@ -142,8 +148,6 @@
   .yours h3, .yours p { margin: 0; }
   .yours p { max-width: 46rem; }
 
-  .back { padding-block: 5.5rem 4.5rem; }
-  .back p { max-width: 38rem; }
   footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
 
   dialog { width: min(30rem, calc(100vw - 32px)); border: 1px solid var(--rule); border-radius: 16px; padding: 1.6rem; background: var(--card); color: var(--ink); --track: #f4c83c; }
@@ -171,7 +175,8 @@
     .kind + .kind { margin-top: 3rem; }
     .kind h3 { margin: 0; grid-column: 1 / -1; }
     .art { height: auto; margin-top: 0; padding-top: 1rem; }
-    .wire::before, .up { display: none; }
+    .kinds .wire::before, .kinds::before, .across, .up { display: none !important; }
+    .kinds .device + .device { margin: 0 0 0 -1.25rem; padding-left: 1.25rem; border-left: var(--line); }
   }
   @media (max-width: 44rem) {
     .in { padding-inline: 20px; }
@@ -186,12 +191,12 @@
     .phone::before { left: 9px; }
     .iphone::before { width: 10px; height: 36px; }
     .android::before { width: 9px; height: 9px; }
-    .side, .app, .devices, .back { padding-top: 3.5rem; }
+    .side, .app, .devices { padding-top: 3.5rem; }
     .app { padding-bottom: 3.5rem; }
     .steps > li { gap: 1.2rem; }
     .kind { display: block; }
     .kind h3 { margin-bottom: 1rem; }
-    .device + .device { margin-top: 2rem; }
+    .kinds .device + .device { margin: 1.6rem 0 0; padding: 1.4rem 0 0; border: 0; border-top: var(--line); }
     .yours { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
     .warp i:not(.on) { display: none; }
     .warp i:nth-child(even) { background-position-y: 0; }
@@ -299,6 +304,7 @@
           <h4><a href="{{SMK37}}" target="_blank" rel="noopener">M-VAVE SMK-37<span class="sr"> (opens in a new tab)</span></a> <span class="when">Planned</span></h4>
           <p>Pro and Elite.</p>
           <div class="art">{{ART_SMK37}}</div>
+          {{ACROSS}}
         </div>
       </div>
       <div class="kind">
@@ -325,14 +331,9 @@
       <p>Not on the list? <a href="{{ASK}}">Open an issue</a> to gather interest, or reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a> to find a way for me to test on and support your desired device.</p>
     </div>
   </section>
-
-  <section class="in back">
-    <h2>Going back</h2>
-    <p>To return to LOOM-8 without Control, run <a href="{{LOOM}}install/">LOOM-8's installer</a> again. The same page can put M-VAVE's own firmware back.</p>
-  </section>
 </main>
 <footer class="in">
-  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE or Akai; FM-1 and APC Key 25 are trademarks of their owners.</p>
+  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE or Akai; FM-1 and APC Key 25 are trademarks of their owners.</p>
 </footer>
 
 <dialog id="confirm" aria-labelledby="ch" autofocus>

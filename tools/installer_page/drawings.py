@@ -182,6 +182,11 @@ def band():
     return ", ".join(f"linear-gradient({ink} 0 0) 0 {8 * i}px / 100% 3px no-repeat" for i, ink in enumerate(INKS))
 
 
+def across():
+    """the threads that join the two synths' rows, before the phones"""
+    return '<div class="across" aria-hidden="true">' + "".join(f'<i style="--i:{i}"></i>' for i in range(8)) + "</div>"
+
+
 def turn_up(on):
     """the iPhone's threads, which turn up into the APC over them"""
     return f'<div class="up{" on" if on else ""}" aria-hidden="true">' + "".join(f'<i style="--i:{i};--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
