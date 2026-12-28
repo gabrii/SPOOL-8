@@ -282,6 +282,19 @@ private fun HeaderBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.onHeaderLine(),
             )
+            state.headerDrum?.let { drum ->
+                Spacer(modifier = Modifier.width(7.dp))
+                Box(
+                    modifier = Modifier
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(drum.bgRgb.toComposeColor())
+                        .padding(horizontal = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CapsText(text = drum.text, color = drum.fgRgb.toComposeColor(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             if (state.headerSoundText.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(

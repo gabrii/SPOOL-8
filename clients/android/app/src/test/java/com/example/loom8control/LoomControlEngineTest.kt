@@ -2,10 +2,12 @@ package com.example.loom8control
 
 import com.example.loom8control.engine.LinkStatus
 import com.example.loom8control.engine.LoomConfig
+import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.LoomControlEngine
 import com.example.loom8control.engine.TrackStatusKind
 import com.example.loom8control.protocol.LcpConstants
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -448,6 +450,53 @@ class LoomControlEngineTest {
     }
 
     @Test
+    fun patternSelectKeepsTheMutedColumnsRedAboveThePatterns() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        var now = 1100L
+        var rev = 2
+        fun press(note: Int) {
+            now += 50
+            engine.onApcControlMessage(byteArrayOf(0x90.toByte(), note.toByte(), 127), now)
+            engine.onApcControlMessage(byteArrayOf(0x80.toByte(), note.toByte(), 0), now + 10)
+        }
+        fun noteMutes(mask: Int) {
+            now += 600
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_MUTE_STATE, rev++, mask, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), now)
+        }
+        fun pad(row: Int, trk: Int) = transport.apcPads[LoomControlEngine.indexToPad((row - 1) * 8 + trk - 1)]
+        val red = 2 to LcpConstants.PAD_RED
+        val off = 0 to 0
+
+        // Pattern select, first with the scene pads on (as at the start): T4 muted is red on Row 3 only
+        noteMutes(1 shl 3)
+        press(86)
+        val pattern4 = pad(4, 4)
+        val scene4 = pad(1, 4)
+        val scene12 = pad(2, 4)
+        assertEquals(red, pad(3, 4))
+        assertEquals(off, pad(3, 5))
+        assertTrue(red != pattern4 && red != scene4 && red != scene12)
+
+        // No pad mode: all three rows above the patterns, the patterns as they were
+        press(82)
+        assertEquals(listOf(red, red, red, pattern4), (1..4).map { pad(it, 4) })
+        assertEquals(listOf(off, off, off), (1..3).map { pad(it, 5) })
+
+        // Mutes that change meanwhile
+        noteMutes(1 shl 4)
+        assertEquals(listOf(off, off, off), (1..3).map { pad(it, 4) })
+        assertEquals(listOf(red, red, red), (1..3).map { pad(it, 5) })
+        noteMutes(1 shl 3)
+
+        // Drum pads: Row 3 again, the drums' own colors above
+        press(83)
+        assertEquals(red, pad(3, 4))
+        assertTrue(red != pad(1, 4) && red != pad(2, 4))
+    }
+
+    @Test
     fun holdMuteTogglesStandardNoteMuteImmediatelyAndClearsStuckMixMute() {
         val transport = FakeTransport()
         val engine = LoomControlEngine(transport)
@@ -763,10 +812,11 @@ class LoomControlEngineTest {
         }
         engine.onApcControlMessage(byteArrayOf(0x80.toByte(), 84, 0), 1840L)
 
-        // Opening Pattern Select in Home view cleanly clears ALL 3 upper rows (0..23)
+        // Opening Pattern Select in Home view clears ALL 3 upper rows (0..23) but for the muted T1's red
         engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 86, 127), 1900L)
         for (i in 0 until 24) {
-            assertEquals(0 to 0, transport.apcPads[LoomControlEngine.indexToPad(i)])
+            val expected = if (i % 8 == 0) 2 to LcpConstants.PAD_RED else 0 to 0
+            assertEquals(expected, transport.apcPads[LoomControlEngine.indexToPad(i)])
         }
     }
 
@@ -858,6 +908,126 @@ class LoomControlEngineTest {
         assertEquals(LcpConstants.BTN_BLINK, transport.apcBtns[71])
         engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 71, 127), 1330L)
         assertEquals(LcpConstants.UI_NAV_EDIT, transport.drainLcpCommands()[0][7].toInt() and 0xFF)
+    }
+
+    @Test
+    fun theHeaderNamesTheKitSoundEditedAndTheTrackListWritesNamesSmall() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        var rev = 1
+        fun info(trk0: Int, eng: Int, name: String) = engine.onFm1MidiMessage(
+            lcpFrame(
+                LcpConstants.MSG_TRACK_INFO, rev++, trk0, trk0, 0, eng, 0, 127, 0, 0, 0, 0, 0, name.length,
+                *name.map { it.code }.toIntArray(),
+            ),
+            1040L,
+        )
+        fun shows(trk0: Int, inst0: Int, sound0: Int, page: Int): HeaderPillUi? {
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, rev++, trk0, inst0, sound0, page), 1050L)
+            return engine.buildUiState().headerDrum
+        }
+        info(0, LcpConstants.EG_KIT, "Loom")
+        info(1, 0, "finger bass")
+
+        // The track list in small letters; the header keeps the FM-1's own
+        assertEquals("loom", engine.buildUiState().tracks[0].name)
+        assertEquals("finger bass", engine.buildUiState().tracks[1].name)
+        assertEquals("T2", LoomControlEngine(FakeTransport()).buildUiState().tracks[1].name) // (nothing heard yet)
+        shows(0, 0, 0, 4)
+        assertEquals("Loom", engine.buildUiState().headerSoundText)
+
+        // Each sound's own tag, no two the same, in its pad's color
+        val tags = (0..10).map { shows(0, 0, it, 5)!! }
+        assertEquals("CGA", tags[7].text)
+        assertEquals(11, tags.map { it.text }.toSet().size)
+        assertEquals(LcpConstants.DRUM_RGB.toList(), tags.map { it.bgRgb })
+        assertEquals(LcpConstants.Rgb8(0, 0, 0), tags[2].fgRgb)       // on yellow
+        assertEquals(LcpConstants.Rgb8(255, 255, 255), tags[6].fgRgb) // on blue
+
+        // The kit's envelope and its steps too; not the whole kit's pages, Mix, a synth or COND
+        assertEquals("SNR", shows(0, 0, 1, 10)?.text)
+        assertEquals("SNR", shows(0, 0, 1, 2)?.text)
+        for (page in listOf(0, 13, 16, 28)) assertNull(shows(0, 0, 1, page))
+        assertNull(shows(1, 1, 1, 4))
+        assertNull(shows(LcpConstants.AUX_BRAIN, 0, 1, 4))
+    }
+
+    @Test
+    fun viewButtonsStayOnASpecialTrackWithoutThatPage() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        var now = 1050L
+        var rev = 1
+        fun shows(trk0: Int, page: Int, inst0: Int = 6) {
+            now += 20
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, rev++, trk0, inst0, 0, page), now)
+            transport.drainLcpCommands()
+        }
+        fun press(note: Int): List<Pair<Int, Int>> {
+            now += 20
+            engine.onApcControlMessage(byteArrayOf(0x90.toByte(), note.toByte(), 127), now)
+            return transport.drainLcpCommands().map { (it[5].toInt() and 0xFF) to (it[7].toInt() and 0xFF) }
+        }
+        fun nav(op: Int) = listOf(LcpConstants.CMD_UI_NAV to op)
+        fun footer() = engine.buildUiState().footerText
+        val none = emptyList<Pair<Int, Int>>()
+        val pan = 69
+        val send = 70
+        val device = 71
+
+        // A track's envelope stays the view on the next track; on COND it is the engine page, solid
+        shows(5, 10, inst0 = 5)
+        shows(6, 10)
+        assertEquals(LcpConstants.BTN_BLINK, transport.apcBtns[device])
+        shows(LcpConstants.AUX_BRAIN, 4)
+        assertEquals(LcpConstants.BTN_WHITE, transport.apcBtns[device])
+
+        // DEVICE's 2nd press: no envelope on any of them, so nothing is sent and the light stays
+        val editPage = mapOf(LcpConstants.AUX_BRAIN to 4, LcpConstants.AUX_PUNCH to 21, LcpConstants.AUX_WEAVE to 4)
+        for ((trk0, page) in editPage) {
+            shows(trk0, page)
+            assertEquals(none, press(device))
+            assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no envelope", footer())
+            assertEquals(LcpConstants.BTN_WHITE, transport.apcBtns[device])
+        }
+        // From another page it still opens the track's own
+        shows(LcpConstants.AUX_BRAIN, 28)
+        assertEquals(nav(LcpConstants.UI_NAV_EDIT), press(device))
+
+        // PAN: COND and THROW have the arp's Weave page, but no LFO; WEAVE and MOD have neither
+        for (trk0 in listOf(LcpConstants.AUX_BRAIN, LcpConstants.AUX_PUNCH)) {
+            shows(trk0, editPage.getValue(trk0))
+            assertEquals(nav(LcpConstants.UI_NAV_ARP), press(pan))
+            shows(trk0, 27)
+            assertEquals(none, press(pan))
+            assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no LFO", footer())
+        }
+        for ((trk0, page) in mapOf(LcpConstants.AUX_WEAVE to 4, LcpConstants.AUX_MOD to 37)) {
+            shows(trk0, page)
+            assertEquals(none, press(pan))
+            assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no arp", footer())
+        }
+
+        // SEND: only MOD has none; the FX strips go to the instrument, as on the FM-1
+        assertEquals(none, press(send))
+        assertEquals("MOD has no sends", footer())
+        for ((trk0, page) in editPage + mapOf(LcpConstants.AUX_FX1 to 19)) {
+            shows(trk0, page)
+            assertEquals(nav(LcpConstants.UI_NAV_FX_SENDS), press(send))
+        }
+
+        // The pad and the button in quick succession, before the FM-1 has answered: the button is for the track tapped
+        val pad7 = LoomControlEngine.indexToPad(38)
+        val pad8 = LoomControlEngine.indexToPad(39)
+        shows(LcpConstants.AUX_BRAIN, 4)
+        shows(6, 4)
+        assertEquals(listOf(LcpConstants.CMD_SELECT_TRACK to LcpConstants.AUX_BRAIN), press(pad8))
+        assertEquals(none, press(device))
+        shows(LcpConstants.AUX_BRAIN, 4)
+        assertEquals(listOf(LcpConstants.CMD_SELECT_TRACK to 6), press(pad7))
+        assertEquals(nav(LcpConstants.UI_NAV_ENV), press(device))
     }
 
     @Test
@@ -1497,8 +1667,7 @@ class LoomControlEngineTest {
         // 7. Scroll Algorithm DOWN from T1 -> COND, then scroll DOWN from COND -> T8 -> restores Pad 8 to T8!
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 9, LcpConstants.AUX_BRAIN, 0, 0, 4), 1450L)
         assertEquals(6 to limeApc, transport.apcPads[pad8])
-        // Pressing DEVICE (Edit -> Env) while on COND falls back to instTrack T1: MUST preserve lime Pad 8!
-        engine.onApcControlMessage(byteArrayOf(0x90.toByte(), 71, 127), 1470L)
+        // The FM-1's own ENV button on COND falls back to T1: MUST preserve lime Pad 8!
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 10, 0, 0, 0, 10), 1480L)
         assertEquals(2 to limeApc, transport.apcPads[pad8])
         // Scrolling Algorithm to T8 (7) restores Pad 8 to T8 tan!

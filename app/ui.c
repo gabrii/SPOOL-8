@@ -7385,12 +7385,12 @@ static void leds(void)
                 if (playing() && s == ph)
                     k |= 1u << WHITE_K[i];
             }
-            for (i = 0; is_drum(trk) && i < NDRUM; i++) {   /* a kit's keys: the glow, dark when muted; a flash as each
-                                                      * plays; the one shown lit, dark for its flash */
-                const int slot = kit_slot(trk), hit = playing() && pad_hit((int)i);
-                if (i == ui.dsound % NDRUM ? !hit : hit)
+            for (i = 0; is_drum(trk) && i < NDRUM; i++) {   /* a kit's keys: the glow, dark when muted; lit as each
+                                                      * plays, the one shown too; stopped, the one shown lit */
+                const int slot = kit_slot(trk);
+                if (playing() ? pad_hit((int)i) : i == ui.dsound % NDRUM)
                     k |= 1u << BLACK_K[i];
-                else if (!hit && !(slot >= 0 && slot < NKITM && seq.kmute[slot] >> i & 1u) && !(mix_keys(trk) >> i & 1))
+                else if (!(slot >= 0 && slot < NKITM && seq.kmute[slot] >> i & 1u) && !(mix_keys(trk) >> i & 1))
                     dim |= 1u << BLACK_K[i];
             }
             if (is_drum(trk))

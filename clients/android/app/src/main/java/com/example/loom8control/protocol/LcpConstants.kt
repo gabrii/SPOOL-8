@@ -292,11 +292,27 @@ object LcpConstants {
         "Tom 1", "Tom 2", "Perc 1", "Perc 2", "Perc 3", "Perc 4",
     )
 
+    /** The FM-1's own names of a kit's eleven sounds, as short as its large type writes them. */
+    val DRUM_TAGS: Array<String> = arrayOf(
+        "KICK", "SNR", "HAT", "OPEN", "CLAP", "LTOM", "HTOM", "CGA", "SHK", "STRG", "FM",
+    )
+
+    /** The pages whose knobs (or steps) are one sound's on a kit, as the FM-1's own line names it: not the kit's bus. */
+    fun isDrumSoundPage(wirePage: Int): Boolean =
+        wirePage == 2 || wirePage in 4..12 || wirePage == 14 || wirePage == 15 || wirePage == 18 ||
+            wirePage == 22 || wirePage == 23 || wirePage == 38 || wirePage == 40
+
     val DEFAULT_R1_NAMES = listOf("Master", "Select", "Presets", "Algo")
     val DEFAULT_R2_NAMES = listOf("Attack", "Decay", "Sustain", "Release")
 
     data class Rgb8(val r: Int, val g: Int, val b: Int) {
         fun toArgb(): Int = (0xFF shl 24) or ((r and 0xFF) shl 16) or ((g and 0xFF) shl 8) or (b and 0xFF)
+
+        /** Black reads better on it than white (WCAG's relative luminance). */
+        fun isLight(): Boolean {
+            fun lin(c: Int): Double = (c / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.179
+        }
     }
 
     data class ApcPaletteEntry(val velocity: Int, val r: Int, val g: Int, val b: Int)

@@ -1219,15 +1219,9 @@ class LoomControlEngine(
             69 -> {
                 disarmConfirm(silent = false)
                 if (isOnArpPage()) {
-                    if (uiTrack > 8) pendingDirectTrackSelect0 = instTrack - 1
-                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_LFO)
-                    footer = "LFO"
+                    navOnTrack(LcpConstants.UI_NAV_LFO, "LFO", "LFO")
                 } else {
-                    if (uiTrack == LcpConstants.AUX_WEAVE + 1 || uiTrack == LcpConstants.AUX_MOD + 1) {
-                        pendingDirectTrackSelect0 = instTrack - 1
-                    }
-                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_ARP)
-                    footer = "Arp"
+                    navOnTrack(LcpConstants.UI_NAV_ARP, "Arp", "arp")
                 }
                 uiDirty = true
             }
@@ -1235,14 +1229,7 @@ class LoomControlEngine(
             // Bottom row SEND (70, under T7): [FX] Sends
             70 -> {
                 disarmConfirm(silent = false)
-                if (uiTrack == LcpConstants.AUX_MOD + 1 ||
-                    uiTrack == LcpConstants.AUX_FX1 + 1 ||
-                    uiTrack == LcpConstants.AUX_FX2 + 1
-                ) {
-                    pendingDirectTrackSelect0 = instTrack - 1
-                }
-                sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_FX_SENDS)
-                footer = "FX > Sends"
+                navOnTrack(LcpConstants.UI_NAV_FX_SENDS, "FX > Sends", "sends")
                 uiDirty = true
             }
 
@@ -1253,9 +1240,7 @@ class LoomControlEngine(
                     exitTrackSeq(MiddleView.METERS)
                 }
                 if (isOnEditPage()) {
-                    if (uiTrack > 8) pendingDirectTrackSelect0 = instTrack - 1
-                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_ENV)
-                    footer = "Env"
+                    navOnTrack(LcpConstants.UI_NAV_ENV, "Env", "envelope")
                 } else {
                     sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_EDIT)
                     footer = "Edit"
@@ -2001,6 +1986,17 @@ class LoomControlEngine(
             else -> LcpConstants.pageNameFor(r2Page, uiTrack, tr.eng)
         }
 
+        // (by its slot, not its model: two sounds can have the same one)
+        val hdrDrum = if (!isAuxUi && tr.eng == LcpConstants.EG_KIT && hd == null &&
+            middleView != MiddleView.DRUM_SEQ && middleView != MiddleView.PATTERNS && LcpConstants.isDrumSoundPage(r2Page)
+        ) {
+            val d = (dsound - 1).coerceIn(0, LcpConstants.DRUM_TAGS.lastIndex)
+            val rgb = LcpConstants.DRUM_RGB[d]
+            HeaderPillUi(LcpConstants.DRUM_TAGS[d], rgb, if (rgb.isLight()) LcpConstants.Rgb8(0, 0, 0) else LcpConstants.Rgb8(255, 255, 255))
+        } else {
+            null
+        }
+
         val modePill = when {
             slots.source != null -> HeaderPillUi("COPY", th.text, th.bg)
             middleView == MiddleView.TRACK_SEQ -> HeaderPillUi("SEQ", th.panel2, th.text)
@@ -2075,7 +2071,8 @@ class LoomControlEngine(
                 trackNumber = t,
                 isSelected = isSel,
                 patternText = patStr,
-                name = tt.name.take(12),
+                // (small letters, as most presets have; "T2" until the FM-1 has said its name)
+                name = tt.name.take(12).let { if (it == "T$t") it else it.lowercase(Locale.ROOT) },
                 inkRgb = ink,
                 isEffectivelyMuted = effMuted,
                 meterNormalized = m,
@@ -2225,6 +2222,7 @@ class LoomControlEngine(
             headerTrackBgRgb = hdrTrkBg,
             headerSectionText = pgSection,
             headerPageText = pgTitle,
+            headerDrum = hdrDrum,
             headerSoundText = hdrSoundTxt,
             headerEngineText = hdrEngTxt,
             modePill = modePill,
@@ -2334,11 +2332,17 @@ class LoomControlEngine(
         }
     }
 
-    private fun drawPatternSelectView() {
-        // Exclusive Rows 3–4 view: Row 3 is cleanly off (no partial meter overlay), Row 4 shows P1–P8
-        for (c in 0 until 8) {
-            setPadLed(indexToPad(16 + c), 0, 0)
+    /** Pattern select's free rows: no meters (they would be cut short by the patterns), but a muted track's column is red. */
+    private fun drawMutesOnly(firstPad: Int, rows: Int) {
+        for (i in 0 until rows * 8) {
+            if (isEffectivelyMuted(i % 8 + 1)) setPadLed(indexToPad(firstPad + i), LcpConstants.PAD_RED, 2)
+            else setPadLed(indexToPad(firstPad + i), 0, 0)
         }
+    }
+
+    private fun drawPatternSelectView() {
+        // Row 3 shows the mutes (Rows 1–2 too when no pad mode has them: drawUpperPads), Row 4 P1–P8
+        drawMutesOnly(firstPad = 16, rows = 1)
         val t0 = activePatternTrack0()
         val col = if (t0 in 0..7) tracks[t0].apc else auxApcColor()
         val curP = patOf(t0)
@@ -2600,9 +2604,11 @@ class LoomControlEngine(
     private fun drawUpperPads(nowMs: Long) {
         when (padMode) {
             PadMode.FREE -> {
-                // In Home + METERS, Rows 1–2 are driven by drawTrackColumn(); clear cleanly in PATTERNS/DRUM_SEQ.
+                // In Home + METERS, Rows 1–2 are driven by drawTrackColumn(); clear cleanly in DRUM_SEQ.
                 if (isBarRowVisible()) {
                     drawBarPads()
+                } else if (middleView == MiddleView.PATTERNS) {
+                    drawMutesOnly(firstPad = 0, rows = 2)
                 } else if (middleView != MiddleView.METERS) {
                     for (i in 0 until 16) setPadLed(indexToPad(i), 0, 0)
                 }
@@ -2642,6 +2648,29 @@ class LoomControlEngine(
                     }
                 }
             }
+        }
+    }
+
+    /** The track a view button is for: the one just tapped, though the FM-1 has not said so yet, or the one it shows. */
+    private fun viewButtonTrack0(): Int =
+        if (pendingDirectTrackSelect0 >= 0) pendingDirectTrackSelect0 else uiTrack - 1
+
+    /** The FM-1 leaves a track without the page asked for, for the instrument played last. */
+    private fun hasPage(trk0: Int, op: Int): Boolean = when (op) {
+        LcpConstants.UI_NAV_ENV, LcpConstants.UI_NAV_LFO -> !isAuxPad8Track(trk0)
+        LcpConstants.UI_NAV_ARP -> trk0 != LcpConstants.AUX_WEAVE && trk0 != LcpConstants.AUX_MOD
+        LcpConstants.UI_NAV_FX_SENDS -> trk0 != LcpConstants.AUX_MOD
+        else -> true
+    }
+
+    /** A view button: to that page of the track, or nowhere (and the footer says why) when the track has none. */
+    private fun navOnTrack(op: Int, name: String, missing: String) {
+        val trk0 = viewButtonTrack0()
+        if (hasPage(trk0, op)) {
+            sendLcp(LcpConstants.CMD_UI_NAV, op)
+            footer = name
+        } else {
+            footer = "${trackLabel(trk0)} has no $missing"
         }
     }
 
