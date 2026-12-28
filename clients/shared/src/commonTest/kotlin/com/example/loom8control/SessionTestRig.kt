@@ -1,0 +1,215 @@
+package com.example.loom8control
+
+import com.example.loom8control.engine.BleConnectionState
+import com.example.loom8control.engine.EngineLoop
+import com.example.loom8control.engine.KeyValueStore
+import com.example.loom8control.engine.LoomConfigStore
+import com.example.loom8control.engine.LoomDashboardState
+import com.example.loom8control.engine.LoopTask
+import com.example.loom8control.midi.BleMidiLink
+import com.example.loom8control.midi.MidiConnection
+import com.example.loom8control.midi.MidiDeviceDesc
+import com.example.loom8control.midi.MidiPortDesc
+import com.example.loom8control.midi.MidiSender
+import com.example.loom8control.midi.MidiSystem
+import com.example.loom8control.session.LoomSession
+
+/** A loop whose time goes on only in [run]. */
+internal class FakeLoop : EngineLoop {
+    private class Due(val at: Long, val order: Int, val task: LoopTask?, val block: () -> Unit)
+
+    private val waiting = mutableListOf<Due>()
+    private var order = 0
+    private var now = 1_000L
+
+    override fun nowMs(): Long = now
+    override fun post(block: () -> Unit) {
+        waiting.add(Due(now, order++, null, block))
+    }
+
+    override fun postDelayed(task: LoopTask, delayMs: Long) {
+        waiting.add(Due(now + delayMs, order++, task, task.run))
+    }
+
+    override fun cancel(task: LoopTask) {
+        waiting.removeAll { it.task === task }
+    }
+
+    /** Everything due in the next [ms], in its order. */
+    fun run(ms: Long = 0L) {
+        val end = now + ms
+        while (true) {
+            val next = waiting.filter { it.at <= end }.minWithOrNull(compareBy({ it.at }, { it.order })) ?: break
+            waiting.remove(next)
+            now = maxOf(now, next.at)
+            next.block()
+        }
+        now = end
+    }
+}
+
+internal class FakeStore : KeyValueStore {
+    val values = mutableMapOf<String, Any?>()
+    override fun getString(key: String, default: String?): String? = values[key] as? String ?: default
+    override fun getInt(key: String, default: Int): Int = values[key] as? Int ?: default
+    override fun getLong(key: String, default: Long): Long = values[key] as? Long ?: default
+    override fun getBoolean(key: String, default: Boolean): Boolean = values[key] as? Boolean ?: default
+    override fun putAll(values: Map<String, Any?>) {
+        this.values.putAll(values)
+    }
+}
+
+/** What was sent and closed, over both links, in one list: the order is what matters when the FM-1 changes over. */
+internal class Wire {
+    val log = mutableListOf<Pair<String, ByteArray>>()
+
+    fun lcp(on: String): List<Int> =
+        log.filter { (to, m) -> to == on && m.size > 5 && m[0] == 0xF0.toByte() }.map { it.second[5].toInt() and 0x7F }
+
+    fun note(what: String) {
+        log.add(what to ByteArray(0))
+    }
+
+    fun indexOfNote(what: String): Int = log.indexOfFirst { it.first == what }
+}
+
+internal class FakeUsb(private val loop: FakeLoop, private val wire: Wire) : MidiSystem {
+    private val plugged = LinkedHashMap<Int, MidiDeviceDesc>()
+    private var listener: MidiSystem.Listener? = null
+    private val heard = mutableMapOf<Pair<Int, Int>, (ByteArray) -> Unit>()
+
+    override fun start(listener: MidiSystem.Listener) {
+        this.listener = listener
+    }
+
+    override fun stop() {
+        listener = null
+    }
+
+    override fun devices(): List<MidiDeviceDesc> = plugged.values.toList()
+
+    override fun open(deviceId: Int, onOpened: (MidiConnection?) -> Unit) = loop.post {
+        val device = plugged[deviceId]
+        onOpened(device?.let { Link(it) })
+    }
+
+    private inner class Link(private val device: MidiDeviceDesc) : MidiConnection {
+        override fun openSender(portNumber: Int) = MidiSender { wire.log.add(nameOf(device) to it.copyOf()) }
+        override fun openReceiver(portNumber: Int, onBytes: (ByteArray) -> Unit): Boolean {
+            heard[device.id to portNumber] = onBytes
+            return true
+        }
+
+        override fun close() = wire.note("${nameOf(device)} closed")
+    }
+
+    fun plug(device: MidiDeviceDesc) {
+        plugged[device.id] = device
+        loop.post { listener?.onDeviceAdded(device) }
+        loop.run()
+    }
+
+    fun unplug(device: MidiDeviceDesc) {
+        plugged.remove(device.id)
+        loop.post { listener?.onDeviceRemoved(device.id) }
+        loop.run()
+    }
+
+    fun says(device: MidiDeviceDesc, port: Int, bytes: ByteArray) {
+        loop.post { heard.getValue(device.id to port)(bytes) }
+        loop.run()
+    }
+
+    private fun nameOf(d: MidiDeviceDesc) = if (d === FM1) "usb" else "apc"
+
+    companion object {
+        val FM1 = MidiDeviceDesc(
+            id = 1, name = "LOOM-8 FM-1", vendorId = 0x1209, productId = 1,
+            ports = listOf(MidiPortDesc(0, isOutput = false), MidiPortDesc(0, isOutput = true)),
+        )
+        val APC = MidiDeviceDesc(
+            id = 2, name = "APC Key 25 mk2", vendorId = 0x09E8, productId = 0x4E,
+            ports = listOf(
+                MidiPortDesc(0, isOutput = false, name = "Keys"), MidiPortDesc(1, isOutput = false, name = "Control"),
+                MidiPortDesc(0, isOutput = true, name = "Keys"), MidiPortDesc(1, isOutput = true, name = "Control"),
+            ),
+        )
+    }
+}
+
+internal class FakeBle(private val listener: BleMidiLink.Listener, private val wire: Wire) : BleMidiLink {
+    var target: String? = null
+    var reconnects = false
+    private var ready = false
+
+    override fun isConnectedAndReady() = ready
+    override fun setAutoReconnect(enabled: Boolean) {
+        reconnects = enabled
+    }
+
+    override fun startScan() = Unit
+    override fun stopScan() = Unit
+    override fun connect(address: String, displayName: String?, isAutoReconnect: Boolean) {
+        target = address
+    }
+
+    override fun disconnect(clearTarget: Boolean) {
+        val was = ready
+        ready = false
+        target = null
+        wire.note("ble closed")
+        if (was) listener.onBleStateChanged(BleConnectionState.DISCONNECTED, "FM-1", ADDRESS, 20, null)
+    }
+
+    override fun sendMidi(message: ByteArray) {
+        if (ready) wire.log.add("ble" to message.copyOf())
+    }
+
+    override fun destroy() = disconnect(clearTarget = true)
+
+    fun link() {
+        ready = true
+        listener.onBleStateChanged(BleConnectionState.CONNECTED, "FM-1 01A1", ADDRESS, 244, null)
+    }
+
+    companion object {
+        const val ADDRESS = "AA:BB"
+    }
+}
+
+/** The session on fake devices, not started yet. */
+internal class SessionRig(val store: FakeStore = FakeStore()) {
+    val loop = FakeLoop()
+    val wire = Wire()
+    val usb = FakeUsb(loop, wire)
+    lateinit var ble: FakeBle
+    var linked: Boolean? = null
+    val session = LoomSession(
+        loop = loop,
+        configStore = LoomConfigStore(store),
+        usb = usb,
+        ble = { listener -> FakeBle(listener, wire).also { ble = it } },
+        host = object : LoomSession.Host {
+            override fun keepRunning() = Unit
+            override fun onLinksChanged(anyLinked: Boolean) {
+                linked = anyLinked
+            }
+
+            override fun onDashboardChanged(dashboard: LoomDashboardState) = Unit
+        },
+        initialReqId = 1,
+    )
+
+    val connection get() = session.connectionState.value
+
+    fun start(): SessionRig {
+        session.start()
+        loop.run()
+        return this
+    }
+
+    fun linkBle() {
+        loop.post { ble.link() }
+        loop.run()
+    }
+}

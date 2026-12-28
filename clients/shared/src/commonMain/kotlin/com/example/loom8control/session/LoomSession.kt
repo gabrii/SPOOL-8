@@ -62,19 +62,25 @@ class LoomSession(
     private val _connectionState = MutableStateFlow(ConnectionState())
     val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
 
+    /** The bridge is stopped, and what the engine has to say at the end is still going out. Of the loop only. */
+    private var sayingGoodbye = false
+
+    /** Nothing goes to the devices of a stopped bridge but its goodbye. */
+    private val isSilent: Boolean get() = bridgeStopped && !sayingGoodbye
+
     private val transportSink: MidiTransportSink = object : MidiTransportSink {
         override fun sendToApcControl(message: ByteArray) {
-            if (bridgeStopped) return
+            if (isSilent) return
             usbBridge.sendToApcControl(message)
         }
 
         override fun sendToApcControlBatch(messages: ByteArray) {
-            if (bridgeStopped) return
+            if (isSilent) return
             usbBridge.sendToApcControl(messages)
         }
 
         override fun sendToFm1(message: ByteArray) {
-            if (bridgeStopped) return
+            if (isSilent) return
             if (usbBridge.isUsbFm1Connected()) {
                 usbBridge.sendToUsbFm1(message)
             } else if (bleClient.isConnectedAndReady()) {
@@ -83,7 +89,7 @@ class LoomSession(
         }
 
         override fun isFm1TransportReady(): Boolean =
-            !bridgeStopped && (usbBridge.isUsbFm1Connected() || bleClient.isConnectedAndReady())
+            !isSilent && (usbBridge.isUsbFm1Connected() || bleClient.isConnectedAndReady())
     }
 
     private val engine: LoomControlEngine = LoomControlEngine(
@@ -489,7 +495,7 @@ class LoomSession(
         loop.cancel(tick)
         loop.post {
             bleClient.stopScan()
-            engine.shutdownCleanly()
+            sayGoodbye()
             bleClient.setAutoReconnect(false)
             bleClient.disconnect(clearTarget = false)
             usbBridge.pause()
@@ -520,7 +526,7 @@ class LoomSession(
         loop.cancel(tick)
         loop.post {
             try {
-                engine.shutdownCleanly()
+                sayGoodbye()
                 bleClient.destroy()
                 usbBridge.destroy()
             } finally {
@@ -528,6 +534,16 @@ class LoomSession(
             }
         }
         _connectionState.update { it.copy(serviceRunningInBackground = false, bridgeStopped = true) }
+    }
+
+    /** Lets go of the held keys, tells the FM-1, darkens the APC: before the links close. */
+    private fun sayGoodbye() {
+        sayingGoodbye = true
+        try {
+            engine.shutdownCleanly()
+        } finally {
+            sayingGoodbye = false
+        }
     }
 
     private fun startBridgeInternal(cfg: LoomConfig) {
