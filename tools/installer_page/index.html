@@ -146,10 +146,14 @@
                     --w: min(4px, 24.34px - 3px * var(--i)); border-top-width: var(--w); border-inline-end-width: var(--w); border-start-end-radius: calc(32px - 3px * var(--i)); }
   .lane i::after { inset-inline: calc(100% - 23px - 3px * var(--i)) -20px; top: calc(50% - 4px); bottom: calc(var(--phone) * .236 + 9px - 3px * var(--i)); clip-path: inset(2px 0 0); z-index: calc(8 - var(--i));
                    --w: min(4px, 3.34px + 3px * var(--i)); border-bottom-width: var(--w); border-inline-start-width: var(--w); border-end-start-radius: calc(11px + 3px * var(--i)); }
-  .lane i:first-child::before { clip-path: inset(-3px -3px 2px); box-shadow: 0 0 0 3px var(--ground); }   /* an edge where it goes over Android's */
+  .free h4 { color: var(--muted); }
+  .free div { flex: 1; margin-top: .7rem; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 14px; color: var(--muted); font: 700 2.4rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
   /* its text starts where the phones do */
-  .wanted { display: grid; grid-template-columns: calc((100% + var(--synth) - var(--phone) - var(--keys) + 4rem + 4px) / 2 - 4.5rem - 2px) minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem;
-            margin-top: 3rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
+  .wanted { position: relative; display: grid; grid-template-columns: calc((100% + var(--synth) - var(--phone) - var(--keys) + 4rem + 4px) / 2 - 4.5rem - 2px) minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem;
+            margin-top: 4rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
+  .wanted::before, .wanted::after { content: ""; position: absolute; left: calc(var(--synth) / 2 - 3px); top: calc(-4rem - 2px); border: 0 dashed var(--muted); }
+  .wanted::before { height: 4rem; border-left-width: 2px; }
+  .wanted::after { right: calc(var(--keys) / 2 - 3px); height: 2rem; border-width: 0 2px 2px 0; border-bottom-right-radius: 20px; }
   .wanted h3, .wanted p { margin: 0; }
 
   footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
@@ -185,8 +189,11 @@
     .art svg { flex: 0 1 var(--phone); min-width: 0; }
     .kind:first-child svg { flex-basis: var(--synth); }
     .kind:last-child svg { flex-basis: var(--keys); }
+    .free div { max-width: var(--synth); box-sizing: border-box; }
+    .kind:last-child .free div { max-width: var(--keys); }
     .kind .ports { position: static; translate: none; }
-    .wanted { grid-template-columns: 15rem minmax(0, 1fr); }
+    .wanted { grid-template-columns: 15rem minmax(0, 1fr); margin-top: 3rem; }
+    .wanted::before, .wanted::after { content: none; }
   }
   @media (max-width: 44rem) {
     .in { padding-inline: 20px; }
@@ -207,6 +214,7 @@
     .kind { display: block; }
     .kind h3 { margin-bottom: 1rem; }
     .kind .device + .device { margin-top: 1.8rem; }
+    .free { display: none; }
     .wanted { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
     .warp i:not(.on) { display: none; }
     .warp i:nth-child(even) { background-position-y: 0; }
@@ -308,6 +316,10 @@
           <p>On its own, with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or with a USB drive.</p>
           <div class="art">{{ART_FM1}}<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></div>
         </div>
+        <div class="device free">
+          <h4>Another synth<span class="sr"> (not supported yet)</span></h4>
+          <div aria-hidden="true">?</div>
+        </div>
       </div>
       {{LANE}}
       <div class="kind">
@@ -330,6 +342,10 @@
           <h4><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></h4>
           <p>25 keys, 40 pads and 8 knobs.</p>
           <div class="art"><span class="ports"><span>USB</span></span>{{ART_APC}}</div>
+        </div>
+        <div class="device free">
+          <h4>Another controller<span class="sr"> (not supported yet)</span></h4>
+          <div aria-hidden="true">?</div>
         </div>
       </div>
     </div>
