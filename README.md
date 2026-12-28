@@ -2,14 +2,15 @@
 
 A fork of [LOOM-8](https://github.com/charlesvestal/fm1-loom) for the **M-VAVE FM-1** that adds the bidirectional **LOOM Control Protocol (LCP v1)** over USB Cable MIDI and Bluetooth LE MIDI, paired with a native Android companion app for controlling LOOM-8 with an **Akai APC Key 25 MK2** — plus a few personal firmware tweaks. [Everything that differs from upstream](#differences-from-upstream) is listed below.
 
-- **Web Installer** (Chrome or Edge, FM-1 connected over USB): <https://gabrii.github.io/fm1-loom-control/install/>
-- **Web Installer — LOOM-8 Control SD** (m-card mod or FAT32 USB drive): <https://gabrii.github.io/fm1-loom-control/install/card/>
+- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.github.io/fm1-loom-control/>
+  1. LOOM-8 first, from [its own installer](https://charlesvestal.github.io/fm1-loom/install/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/install/card/), for an m-card or a USB drive), which also brings its sounds.
+  2. Then LOOM-8 Control over it, from the page above. It replaces only the firmware, with the build for the LOOM-8 or LOOM-8 SD it finds.
 - **Releases** (FM-1 firmware `.fwsc` & Android `.apk`): <https://github.com/gabrii/fm1-loom-control/releases>
 - **Android Companion App**: [`clients/android/`](clients/android/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
-> Installing custom firmware is at your own risk — back up your projects first. The web installer includes a Backup tool and can restore M-VAVE's stock firmware at any time.
+> Installing custom firmware is at your own risk. Back up your projects first, on [LOOM-8's backup page](https://charlesvestal.github.io/fm1-loom/backup/): it works with LOOM-8 Control too. LOOM-8's installer takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
 
 ## LOOM Control Protocol & Companion App
 - **Full-feature firmware + LCP v1 (`app/controller.h`, `app/controller.c`)**: bidirectional track, pattern, scene, track/drum step sequencer, parameter, transport, live-meter, playhead, record-settings hold, and hardware key-LED sync over both USB MIDI and BLE MIDI — with all upstream features (14 engines, Bluetooth MIDI/audio, 10-channel USB audio, dual-core rendering) kept intact.
@@ -58,7 +59,8 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 
 ### Around the Firmware
 - **Links**: `app/fm1.toml`, `firmware.json` and `.gitmodules` point to this fork's site and repositories.
-- **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
+- **Site**: one page (`tools/installer_page/`) in place of upstream's. It installs only over a LOOM-8 that is there already; the sounds, backups, the manual, m-bootloader and M-VAVE's firmware are upstream's site's.
+- **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
 - **Tools and notes**: `clients/`, `tools/perf/`, `tools/loom_control/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `LOOM-Control-Specification-v0.1.md` and `docs/superpowers/2026-12-26-flash-size-handoff.md`.
 
 ---
