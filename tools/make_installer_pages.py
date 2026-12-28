@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""LOOM-8 Control's GitHub Pages site: one page, which sends people to LOOM-8's own installer first and then puts
-LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
+"""LOOM-8 Control's GitHub Pages site: one page, which sends people to LOOM-8's own installer and samples first and
+then puts LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
 
 Outputs:
   .nojekyll, index.html, app.webp, fonts/
@@ -12,37 +12,45 @@ Outputs:
   backup/, backup/card/              to LOOM-8's backup page
 
 Usage:
-  tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc
+  tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc [DATE]
+DATE: the release's, YYYY-MM-DD, for "Updated to 0.45 on ..."; today's without it.
 """
 import html
 import json
 import re
 import shutil
 import sys
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 
 SRC = Path(__file__).resolve().parents[1]
 BASE = SRC / "base"
 PAGE = SRC / "tools" / "installer_page"
-sys.path.insert(0, str(BASE / "tools"))
+sys.path[:0] = [str(BASE / "tools"), str(PAGE)]
+import drawings as draw  # noqa: E402
 from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
+FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
+M_CARD = "https://github.com/jvitkauskas/m-card"
+APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
+LINKEDIN = "https://www.linkedin.com/in/gabriel-gavilan/"
 
-# the boot splash's threads (app/app.c app_splash, THEMES[THEME_BW] in app/pages.c): the eight tracks' inks, the weft
-INKS = ("#ff5caa", "#28ccc0", "#f4c83c", "#6898ff", "#ff8840", "#28af50", "#b288ff", "#d6b088")
-WEFT = "#3a3a40"
+# the app's pages in the stores, once it has them. Until then Android's button downloads the release's APK, and iPhone's
+# goes to how to put the release's .ipa on one
+GOOGLE_PLAY = None
+APP_STORE = None
+IPHONE_HOW = "/tree/loom-control/clients/ios#install-it-without-building"
 
 
-def threads():
-    return "".join(f'<rect x="{56 + i * 16}" y="{120 + j * 3}" width="8" height="{3 if (i + j) & 1 else 2}" '
-                   f'fill="{ink if (i + j) & 1 else WEFT}"/>' for i, ink in enumerate(INKS) for j in range(12))
+def store(href, logo, small, name):
+    return f'<a class="store" href="{href}">{logo}<span>{small}<b>{name}</b></span></a>'
 
 
 def icon():
-    bars = "".join(f'<rect x="{3 + i * 7}" y="4" width="5" height="24" rx="2.5" fill="{c}"/>' for i, c in enumerate(INKS[:4]))
+    bars = "".join(f'<rect x="{3 + i * 7}" y="4" width="5" height="24" rx="2.5" fill="{c}"/>' for i, c in enumerate(draw.INKS[:4]))
     return quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">{bars}</svg>')
 
 
@@ -90,22 +98,31 @@ def redirect(to):
             f'<title>LOOM-8 Control</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
 
 
-def page(version, base, builds, conf):
+def page(version, base, builds, conf, day):
     repo = conf["repo"]
+    apk = f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk"
     fill = {
-        "ICON": icon(), "THREADS": threads(), "LOOM": LOOM, "REPO": repo, "NAME": "LOOM-8",
-        "APK": f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk",
-        "DIFF": repo + "#differences-from-upstream", "LICENSE": conf["licence"],
-        "VERSION": version, "VERSION_UPPER": version.upper(), "BASE": base,
+        "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
+        **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
+        "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
+        "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
+        "LINKEDIN": LINKEDIN, "BAND": draw.band(), "LANE": draw.lane(), "LANE_BACK": draw.lane(" back"),
+        "ART_FM1": draw.alone(draw.fm1, draw.FM1_W, draw.FM1_H, 240), "ART_APC": draw.alone(draw.apc, draw.APC_W, draw.APC_H, 320),
+        "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
+        "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
+        "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
+        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone"),
+        "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")
-    text = re.sub(r"(?s)<main>.*</footer>", lambda m: whole_names(m.group(0)), text)
+    text = re.sub(r"(?s)<header .*</footer>", lambda m: whole_names(m.group(0)), text)
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
-    return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta))
+    play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "melody": draw.MELODY, "meters": draw.METERS, "turns": draw.TURNS}
+    return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
 
 
-def main(pkg_path, version, out_dir, card_path):
+def main(pkg_path, version, out_dir, card_path, day=None):
     out = Path(out_dir).resolve()
     conf = read_conf(SRC / "app" / "fm1.toml")
     base = re.match(r"\d+\.\d+(\.\d+)?", version).group(0)          # the LOOM-8 it is built on: 0.45 for 0.45-rc1
@@ -124,7 +141,7 @@ def main(pkg_path, version, out_dir, card_path):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
     shutil.copy(PAGE / "app.webp", out / "app.webp")
-    (out / "index.html").write_text(page(version, base, builds, conf), encoding="utf-8")
+    (out / "index.html").write_text(page(version, base, builds, conf, date.fromisoformat(day) if day else date.today()), encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"),
                      ("backup", LOOM + "backup/"), ("backup/card", LOOM + "backup/")):
         (out / path).mkdir(exist_ok=True)
@@ -135,6 +152,6 @@ def main(pkg_path, version, out_dir, card_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) not in (5, 6):
         sys.exit(__doc__)
     main(*sys.argv[1:])

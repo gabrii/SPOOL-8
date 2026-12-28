@@ -1,142 +1,363 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0
-     LOOM-8 Control's page: LOOM-8 from its own installer first, then LOOM-8 Control over it. tools/make_installer_pages.py
+     LOOM-8 Control's page: LOOM-8 and its extra sounds from its own site first, then LOOM-8 Control over it. tools/make_installer_pages.py
      fills in {{...}} and inlines base/web's fm1ports.js, fm1pkg.js and fm1ota.js, and control.js. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOOM-8 Control</title>
-<meta name="description" content="Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2 and an Android phone.">
+<meta name="description" content="Mirror LOOM-8's controls, on the M-VAVE FM-1, to your phone and an external controller.">
 <meta property="og:title" content="LOOM-8 Control">
-<meta property="og:description" content="Play LOOM-8 on the M-VAVE FM-1 from an Akai APC Key 25 MK2 and an Android phone.">
+<meta property="og:description" content="Mirror LOOM-8's controls, on the M-VAVE FM-1, to your phone and an external controller.">
 <link rel="icon" href="data:image/svg+xml,{{ICON}}">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-  :root { --ground: #f4f3f1; --card: #ffffff; --rule: #dcdbd8; --muted: #5f5f67; --ink: #1c1c20; --accent: #b0285f;
-          --on-accent: #ffffff; --bad: #b3261e; --focus: #2f5f9a; color-scheme: light; }
-  @media (prefers-color-scheme: dark) {
-    :root { --ground: #101014; --card: #18181e; --rule: #2e2e36; --muted: #a2a2aa; --ink: #ebebee; --accent: #ff5caa;
-            --on-accent: #1a0010; --bad: #ff8a80; --focus: #8fb4e0; color-scheme: dark; }
-  }
+  :root { --ground: #f4f3f1; --card: #ffffff; --rule: #dcdbd8; --muted: #5f5f67; --ink: #1c1c20; --accent: #b0285f; --weft: #cbcac5;
+          --bad: #b3261e; --focus: #2f5f9a; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --ground: #101014; --card: #18181e; --rule: #2e2e36; --muted: #a2a2aa; --ink: #ebebee;
+          --accent: #ff5caa; --weft: #34343c; --bad: #ff8a80; --focus: #8fb4e0; color-scheme: dark; } }
+  /* the FM-1's screen: black, whatever the theme */
+  .screen { --ground: #000000; --card: #141418; --rule: #34343c; --muted: #a2a2aa; --ink: #ebebee; --accent: #ff5caa; --weft: #3a3a40; --focus: #8fb4e0;
+            background: #000; color: var(--ink); color-scheme: dark; }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
-  main, footer { max-width: 46rem; margin: 0 auto; padding-inline: 20px; }
-  h1, h2, h3, .tag { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700; line-height: 1.15; text-wrap: balance; }
-  h1 { font-size: clamp(2.4rem, 7vw, 3.4rem); line-height: 1; margin: 0 0 1rem; }
-  h2 { font-size: 1.7rem; margin: 0 0 .6rem; }
-  h3 { font-size: 1.4rem; margin: 0 0 .5rem; }
+  .in { max-width: 68rem; margin: 0 auto; padding-inline: 24px; }
+  h1, h2, h3, .tag, .brand, .store b { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: 2.5rem; margin: 0 0 1rem; }
+  h2 { font-size: clamp(2.2rem, 5vw, 3rem); margin: 0 0 1rem; }
+  h3 { font-size: 1.65rem; margin: 0 0 .6rem; display: flex; align-items: center; gap: .7rem; }
   p { margin: 0 0 1rem; text-wrap: pretty; }
   a { color: var(--accent); text-underline-offset: .15em; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
   .nb { white-space: nowrap; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-  .hero { display: grid; grid-template-columns: 1fr 15rem; gap: 2.5rem; align-items: center; padding-block: 4rem 3.5rem; }
-  .hero p { max-width: 27rem; }
-  .hero .lede { font-size: 1.25rem; line-height: 1.45; }
-  .hero p:last-child { margin: 0; color: var(--muted); }
-  .screen { background: #000; border: 1px solid #2e2e36; border-radius: 18px; aspect-ratio: 1; width: 100%; display: block; }
-  .screen text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; text-anchor: middle; }
-
-  .steps { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 14px; }
-  .steps > li { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 1.5rem 1.6rem;
-                display: grid; grid-template-columns: 2.6rem 1fr; column-gap: 1.1rem; }
-  .steps > li > div { min-width: 0; }
-  .steps > li > div > :last-child { margin-bottom: 0; }
-  .tag { width: 2.6rem; height: 1.8rem; border-radius: 1rem; display: grid; place-items: center; font-size: 1.15rem;
-         color: #101014; background: var(--track); }
   .small { font-size: .95rem; color: var(--muted); }
+
+  .top { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--rule); }
+  .top .in { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding-block: .95rem; }
+  .brand { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.45rem; line-height: 1; color: var(--ink); text-decoration: none; }
+  .brand svg { height: 1.4rem; width: auto; }
+  .control { font-family: "Barlow", sans-serif; font-weight: 400; letter-spacing: .09em; margin-left: .12em; color: var(--muted); }
+  .top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; font-weight: 600; font-size: 1rem; }
+  .top nav a { color: var(--muted); text-decoration: none; padding-block: .2rem; }
+  .top nav a:hover { color: var(--ink); }
+
+  /* the title in the drawing's free corner; on a narrower page over it */
+  .hero { display: grid; padding-block: 2.2rem 1.8rem; }
+  .hero > * { grid-area: 1 / 1; }
+  .pitch { align-self: start; max-width: 36rem; }
+  .star { text-decoration: none; padding-inline: .08em; }
+  .mockup { display: block; width: 100%; height: auto; }
+  .tall { display: none; }
+  .mockup text, .art text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+  .pad { opacity: .16; }
+  .pad.on { opacity: 1; }
+  .press.on { fill: #ebebee; }
+  .hero .lede { font-size: 1.125rem; line-height: 1.5; color: var(--muted); max-width: 32rem; }
+  /* as it plays, the threads are dim, and those in use lit over them; a key's shows only then */
+  .threads path { opacity: var(--threads, 1); }
+  .threads path[data-key] { opacity: 0; }
+  .threads path.lit { opacity: 1; }
+  .updated { display: inline-block; border: 1px solid var(--rule); border-radius: 2rem; padding: .3rem 1rem; font-size: .95rem; color: var(--muted); text-decoration: none; }
+  .updated:hover { color: var(--ink); border-color: var(--muted); }
+  /* four bars on the eight tracks, played by the script at the end */
+  .cloth { position: relative; height: 100px; overflow: hidden; }
+  .cloth svg { display: block; width: 100%; height: 100%; }
+  .playing .cloth::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay;
+                           background: linear-gradient(90deg, #fff 20px, transparent 20px) var(--at) 0 / {{CLOTH_W}}px 100% repeat-x; }
+
+  .cols { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 5rem; }
+  .side { align-self: start; position: sticky; top: .5rem; padding-top: 5.5rem; }
+  .side > :last-child { margin-bottom: 0; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2rem; }
+  .steps > li > div:last-child { align-self: start; padding-bottom: 3.6rem; }
+  .steps > li:first-child > div:last-child { padding-top: 5.5rem; }
+  .steps > li:last-child > div:last-child { padding-bottom: 5.5rem; }
+  /* the warp runs down all the steps, from the cloth above them to the section below; each brings its own thread over the weft */
+  .warp { display: flex; gap: 6px; }
+  .warp i { width: 6px; background: repeating-linear-gradient(var(--weft) 0 8px, var(--ground) 8px 16px); }
+  .warp i:nth-child(even) { background-position-y: 8px; }
+  .warp i.on, .done .warp i { background-image: repeating-linear-gradient(var(--c) 0 8px, var(--ground) 8px 16px); }
+  .tag { flex: none; width: 2.5rem; height: 1.75rem; border-radius: 1rem; display: grid; place-items: center; font-size: 1.15rem; color: #101014; background: var(--track); }
   .button, button { font: 600 1.0625rem/1.2 "Barlow", "Helvetica Neue", Arial, sans-serif; display: inline-block; border: 0; border-radius: 10px;
-                    padding: .8rem 1.25rem; background: var(--accent); color: var(--on-accent); text-decoration: none; cursor: pointer; }
+                    padding: .85rem 1.3rem; background: var(--track, #ff5caa); color: #101014; text-decoration: none; cursor: pointer; }
   .button:hover, button:hover { filter: brightness(1.08); }
   button:disabled { background: var(--rule); color: var(--muted); cursor: default; filter: none; }
-  button.plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+  .plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule); }
+  .plain:hover { box-shadow: inset 0 0 0 2px var(--muted); }
+  .pair { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.3rem 0 1rem; }
   progress { display: block; width: 100%; height: 10px; margin: 1.1rem 0 .6rem; appearance: none; border: 0; border-radius: 5px; background: var(--rule); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--rule); }
   progress::-webkit-progress-value { background: var(--track); border-radius: 5px; }
   progress::-moz-progress-bar { background: var(--track); border-radius: 5px; }
   progress[hidden], #status:empty, #alert:empty { display: none; }
-  .steps .go { margin: 0; }
   #status, #alert { margin: .9rem 0 0; }
   #status { font-variant-numeric: tabular-nums; }
   #alert { color: var(--bad); }
 
-  section { padding-block: 3.5rem 0; }
-  .shot { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--rule); background: #000; margin-top: 1.4rem; }
-  footer { margin-top: 3.5rem; padding-block: 1.6rem 3.5rem; }
-  footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1.6rem; margin: 0; }
+  .app { padding-block: 5.5rem; }
+  .app .in { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem 5rem; align-items: center; }
+  /* one phone behind the other, on their sides: the iPhone's island and the Android's camera at the left */
+  .phones { display: grid; }
+  .phone { grid-area: 1 / 1; align-self: start; position: relative; width: 86%; border: 2px solid #4a4a52; border-radius: 34px; background: #000; padding: 12px 18px 12px 46px; box-shadow: 0 0 0 6px #141418, 0 0 0 8px #34343c; }
+  .phone img { display: block; width: 100%; height: auto; }
+  .phone::before { content: ""; position: absolute; left: 16px; top: 50%; translate: 0 -50%; background: #26262c; border-radius: 10px; }
+  .iphone { margin: 8px 0 0 8px; border-radius: 40px; }
+  .iphone::before { width: 16px; height: 62px; }
+  .android { border-radius: 26px; justify-self: end; margin: 34% 8px 8px 0; }
+  .android::before { width: 14px; height: 14px; }
+  .stores { display: grid; gap: 12px; margin-top: 1.6rem; }
+  .store { display: flex; align-items: center; gap: .95rem; border-radius: 12px; padding: .75rem 1.2rem .85rem; font-size: .95rem; line-height: 1.35; text-decoration: none; }
+  .store svg { flex: none; width: 2rem; height: 2rem; fill: none; }
+  .store b { display: block; font-size: 1.5rem; }
+  a.store { background: #28ccc0; color: #101014; }
+  a.store:hover { filter: brightness(1.08); }
 
-  dialog { width: min(30rem, calc(100vw - 32px)); border: 1px solid var(--rule); border-radius: 16px; padding: 1.6rem; background: var(--card); color: var(--ink); }
+  /* the devices wired up, the synth to each phone and each phone to the controller. Between them a lane each, whose threads go
+     by the devices' tops in the first row (--top: where the first thread is under it, for them to be at the APC's middle) */
+  .devices { padding-block: 5.5rem 4.5rem; --synth: clamp(200px, 23vw, 240px); --phone: clamp(176px, 19.5vw, 206px); --keys: clamp(250px, 27vw, 320px);
+             --row: 1.4rem; --up: 1.65rem; --high: 145px; --top: calc(var(--keys) * .168 - 12px); }
+  .kinds { display: grid; grid-template: auto auto auto / var(--synth) 1fr var(--phone) 1fr var(--keys); margin-top: 2rem; isolation: isolate; }
+  .kind { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; }
+  .kind h3 { margin: 0 0 1.3rem; }
+  .device { display: flex; flex-direction: column; }
+  .device + .device, .lane { margin-top: var(--row); }
+  .device.up { margin: calc(var(--row) - var(--up)) 0 var(--up); }        /* the iPhone nearer to the other phone, its top at that of the places at its sides */
+  .device h4 { font-size: 1.2rem; line-height: 1.3; margin: 0; white-space: nowrap; }
+  .device h4 a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
+  .device h4 a:hover { text-decoration-color: currentColor; }
+  .device p { margin: .2rem 0 .7rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+  .kind:first-child p { margin-right: -6.7rem; }
+  .art { position: relative; height: var(--high); margin-top: auto; }
+  .device + .device .art { height: auto; }
+  .art svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
+  .ports { position: absolute; z-index: 1; top: calc(var(--top) + 12px); left: calc(100% + 6px); translate: 0 -50%; display: flex; gap: 3px; }
+  .ports:first-child { left: auto; right: calc(100% + 6px); }
+  .ports > * { padding: 0 .32rem; border: 1px solid var(--muted); border-radius: 4px; background: var(--ground); font-size: .7rem; line-height: 1.1rem; letter-spacing: .07em; text-decoration: none; }
+  .lane { position: relative; grid-row: 3; isolation: isolate; }
+  .lane.back { direction: rtl; }                                /* mirrored */
+  .lane::before { content: ""; position: absolute; left: -20px; right: -20px; top: calc(var(--top) - var(--high) - var(--row)); height: 24px; background: {{BAND}}; }
+  /* the threads touch: each goes 1 px under the next one inside its curve, for no background to show between them, and the last is a
+     little over 3 px, as a border is cut down to whole pixels of the screen. The halves overlap, their ends cut off: a border's end shows */
+  .lane i::before, .lane i::after { content: ""; position: absolute; border: 0 solid var(--c); }
+  .lane i::before { inset-inline: -20px calc(20px + 3px * var(--i)); top: calc(var(--top) - var(--high) - var(--row) + 3px * var(--i)); bottom: calc(100% - 4px); clip-path: inset(0 0 2px);
+                    --w: min(4px, 24.34px - 3px * var(--i)); border-top-width: var(--w); border-inline-end-width: var(--w); border-start-end-radius: calc(32px - 3px * var(--i)); }
+  .lane i::after { inset-inline: calc(100% - 23px - 3px * var(--i)) -20px; top: -4px; bottom: calc(var(--up) + var(--phone) * .236 + 9px - 3px * var(--i)); clip-path: inset(2px 0 0); z-index: calc(8 - var(--i));
+                   --w: min(4px, 3.34px + 3px * var(--i)); border-bottom-width: var(--w); border-inline-start-width: var(--w); border-end-start-radius: calc(11px + 3px * var(--i)); }
+  .free h4 { color: var(--muted); }
+  .free div { flex: 1; margin-top: .7rem; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 14px; color: var(--muted); font: 700 2.4rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
+  /* its text starts where the phones do */
+  .wanted { position: relative; display: grid; grid-template-columns: calc((100% + var(--synth) - var(--phone) - var(--keys) + 4rem + 4px) / 2 - 4.5rem - 2px) minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem;
+            margin-top: 4rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
+  .wanted::before, .wanted::after { content: ""; position: absolute; left: calc(var(--synth) / 2 - 3px); top: calc(-4rem - 2px); border: 0 dashed var(--muted); }
+  .wanted::before { height: 4rem; border-left-width: 2px; }
+  .wanted::after { right: calc(var(--keys) / 2 - 3px); height: 2rem; border-width: 0 2px 2px 0; border-bottom-right-radius: 20px; }
+  .wanted h3, .wanted p { margin: 0; }
+
+  footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
+
+  dialog { width: min(30rem, calc(100vw - 32px)); border: 1px solid var(--rule); border-radius: 16px; padding: 1.6rem; background: var(--card); color: var(--ink); --track: #f4c83c; }
   dialog:focus-visible { outline: none; }
   dialog::backdrop { background: rgb(0 0 0 / .6); }
-  dialog h2 { font-size: 1.4rem; }
+  dialog h2 { font-size: 1.5rem; }
   .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 1.4rem; }
   .warn { border-left: 4px solid var(--bad); padding-left: .9rem; }
 
-  @media (max-width: 40rem) {
-    .hero { grid-template-columns: 1fr; gap: 2rem; padding-block: 2.5rem 2.5rem; }
-    .screen { max-width: 13rem; }
-    .steps > li { grid-template-columns: 1fr; row-gap: .9rem; padding: 1.25rem; }
-    .button, .go button { width: 100%; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media (max-width: 66rem) {
+    .hero { gap: 2.4rem; }
+    .hero > * { grid-area: auto; }
+    .pitch { max-width: 40rem; }
+    .wide { display: none; }
+    .tall { display: block; max-width: 46rem; }
   }
+  @media (max-width: 60rem) {
+    .cols, .app .in { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .side { position: static; }
+    .steps > li:first-child > div:last-child { padding-top: 0; }
+    .stores { grid-template-columns: 1fr 1fr; }
+    .kinds { display: block; }
+    .kind { grid-template: auto auto / 1fr 1fr; gap: 1rem 2.5rem; }
+    .kind + .lane + .kind { margin-top: 3rem; }
+    .kind h3 { margin: 0; grid-column: 1 / -1; }
+    .kind .device, .kind:first-child p { margin: 0; }
+    .kind:first-child p { margin-bottom: .7rem; }
+    .lane { display: none; }
+    .kind .art { height: auto; margin-top: 0; display: flex; align-items: center; gap: .6rem; }
+    .art svg { flex: 0 1 var(--phone); min-width: 0; }
+    .kind:first-child svg { flex-basis: var(--synth); }
+    .kind:last-child svg { flex-basis: var(--keys); }
+    .free div { max-width: var(--synth); box-sizing: border-box; }
+    .kind:last-child .free div { max-width: var(--keys); }
+    .kind .ports { position: static; translate: none; }
+    .wanted { grid-template-columns: 15rem minmax(0, 1fr); margin-top: 3rem; }
+    .wanted::before, .wanted::after { content: none; }
+  }
+  @media (max-width: 44rem) {
+    .in { padding-inline: 20px; }
+    .top { position: static; }
+    .top nav { margin-left: 0; gap: .1rem 1.15rem; }
+    html { scroll-padding-top: 1rem; }
+    .hero { padding-block: 2.2rem; }
+    h1 { font-size: 2.2rem; }
+    .phone { padding: 7px 12px 7px 28px; border-radius: 22px; }
+    .iphone { border-radius: 26px; }
+    .android { border-radius: 18px; }
+    .phone::before { left: 9px; }
+    .iphone::before { width: 10px; height: 36px; }
+    .android::before { width: 9px; height: 9px; }
+    .side, .app, .devices { padding-top: 3.5rem; }
+    .app { padding-bottom: 3.5rem; }
+    .steps > li { gap: 1.2rem; }
+    .kind { display: block; }
+    .kind h3 { margin-bottom: 1rem; }
+    .kind .device + .device { margin-top: 1.8rem; }
+    .free { display: none; }
+    .wanted { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
+    .warp i:not(.on) { display: none; }
+    .warp i:nth-child(even) { background-position-y: 0; }
+    .steps > li > div:last-child { padding-bottom: 2.8rem; }
+    .steps > li:last-child > div:last-child { padding-bottom: 3.5rem; }
+    h3 { font-size: 1.45rem; }
+  }
+  @media (max-width: 26rem) { .pair .button, .pair button { width: 100%; text-align: center; } }
 </style>
 </head>
 <body>
+<header class="top screen">
+  <div class="in">
+    <a class="brand" href="./">{{MARK}}<span>LOOM-8 <span class="control">CONTROL</span></span></a>
+    <nav aria-label="LOOM-8 Control">
+      <a href="#install">Install</a>
+      <a href="#app">App</a>
+      <a href="{{NEWS}}">What's new</a>
+      <a href="{{LOOM}}backup/">Backup</a>
+      <a href="{{REPO}}">Source</a>
+    </nav>
+  </div>
+</header>
 <main>
-  <div class="hero">
-    <div>
-      <h1>LOOM-8 Control</h1>
-      <p class="lede">Play LOOM-8 on your M-VAVE FM-1 from an Akai APC Key 25 MK2, with your tracks, knobs and meters on an Android phone.</p>
-      <p>This is <a href="{{LOOM}}">LOOM-8</a>, Charles Vestal's groovebox for the FM-1, with a link to the app and <a href="{{DIFF}}">a few small changes</a>.</p>
+  <div class="screen" id="show">
+    <div class="in hero">
+      <div class="pitch">
+        <h1>Mirror LOOM-8's controls to your phone and an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a></h1>
+        <p class="lede">A fork of Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, plus a companion app for external controllers, and <a href="{{DIFF}}">a few other changes</a>.</p>
+        <a class="updated" href="{{NEWS}}">Updated to {{VERSION}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
+      </div>
+      {{MOCKUPS}}
     </div>
-    <svg class="screen" viewBox="0 0 240 240" role="img" aria-label="The FM-1's screen as it starts: LOOM-8, Control {{VERSION}}">
-      <text x="120" y="101" font-size="31" font-weight="700" fill="#ebebee">{{NAME}}</text>
-      {{THREADS}}
-      <text x="120" y="177" font-size="16" font-weight="600" fill="#96969c">CONTROL {{VERSION_UPPER}}</text>
-    </svg>
+    <div class="cloth" aria-hidden="true">{{CLOTH}}</div>
   </div>
 
-  <h2>Install it in two steps</h2>
-  <p>You need a computer with Chrome or Edge, and the FM-1 connected to it by USB.</p>
-  <ol class="steps">
-    <li style="--track: #ff5caa">
-      <span class="tag" aria-hidden="true">1</span>
-      <div>
-        <h3>Install LOOM-8</h3>
-        <p>LOOM-8's own installer puts it on the FM-1, with its sounds and everything else it needs. If yours already has LOOM-8 {{BASE}}, go to step 2.</p>
-        <p><a class="button" href="{{LOOM}}install/" target="_blank" rel="noopener">Open LOOM-8's installer<span class="sr"> (opens in a new tab)</span></a></p>
-        <p class="small">Samples on an m-card or a USB drive? Use <a href="{{LOOM}}install/card/" target="_blank" rel="noopener">LOOM-8 SD's installer<span class="sr"> (opens in a new tab)</span></a> instead.</p>
-      </div>
-    </li>
-    <li style="--track: #28ccc0">
-      <span class="tag" aria-hidden="true">2</span>
-      <div>
-        <h3>Install LOOM-8 Control over it</h3>
-        <p>This replaces only the firmware. Your projects, presets and samples stay on the FM-1. It works for both LOOM-8 and LOOM-8 SD.</p>
-        <p class="go"><button type="button" id="go">Install LOOM-8 Control {{VERSION}}</button></p>
-        <label class="sr" for="bar">Progress</label>
-        <progress id="bar" max="100" value="0" hidden></progress>
-        <p id="status" role="status"></p>
-        <p id="alert" role="alert"></p>
-      </div>
-    </li>
-  </ol>
-
-  <section>
-    <h2>Then get the app</h2>
-    <p>The app connects to the FM-1 over Bluetooth or USB, and to the APC Key 25 MK2 over USB. Its guide shows what every pad, key and knob does. It needs Android 11 or later.</p>
-    <p><a class="button" href="{{APK}}">Download the app (APK)</a></p>
-    <img class="shot" src="app.webp" width="1380" height="648" alt="The app: eight tracks with their meters and mute buttons on the left, the FM-1's eight knobs with their values on the right.">
+  <section class="in cols" id="install">
+    <div class="side">
+      <h2>Install it</h2>
+      <p>You need a computer with Chrome or Edge, and the FM-1 connected to it by USB.</p>
+      <p>Already have LOOM-8 {{BASE}}? <a href="#step-3">Go to step 3</a>.</p>
+    </div>
+    <ol class="steps" id="steps">
+      <li style="--track: #ff5caa">
+        {{WARP_1}}
+        <div>
+          <h3><span class="tag" aria-hidden="true">1</span><span>Install LOOM-8</span></h3>
+          <p>From LOOM-8's own installer, which also brings its sounds. Choose LOOM-8 SD if you play samples from an m-card or a USB drive.</p>
+          <p class="pair"><a class="button" href="{{LOOM}}install/" target="_blank" rel="noopener">Install LOOM-8<span class="sr"> (opens in a new tab)</span></a><a class="button plain" href="{{LOOM}}install/card/" target="_blank" rel="noopener">Install LOOM-8 SD<span class="sr"> (opens in a new tab)</span></a></p>
+        </div>
+      </li>
+      <li style="--track: #28ccc0">
+        {{WARP_2}}
+        <div>
+          <h3><span class="tag" aria-hidden="true">2</span><span>Add extra sounds</span></h3>
+          <p>The slice engine's presets are silent until you add LOOM-8's four drum breaks. On the samples page, press <b>Connect</b>, <b>Add the breaks</b>, then <b>Send to the FM-1</b>. Your own samples go there too.</p>
+          <p>LOOM-8 SD already has the breaks, so its page is only for samples of your own.</p>
+          <p class="pair"><a class="button" href="{{LOOM}}samples/" target="_blank" rel="noopener">Samples for LOOM-8<span class="sr"> (opens in a new tab)</span></a><a class="button plain" href="{{LOOM}}samples/card/" target="_blank" rel="noopener">Samples for LOOM-8 SD<span class="sr"> (opens in a new tab)</span></a></p>
+        </div>
+      </li>
+      <li style="--track: #f4c83c">
+        {{WARP_3}}
+        <div>
+          <h3 id="step-3"><span class="tag" aria-hidden="true">3</span><span>Install LOOM-8 Control over it</span></h3>
+          <p>This replaces only the firmware: your projects, presets and samples stay on the FM-1. It finds out whether yours has LOOM-8 or LOOM-8 SD, and installs the right one.</p>
+          <p class="pair"><button type="button" id="go">Install LOOM-8 Control</button></p>
+          <label class="sr" for="bar">Progress</label>
+          <progress id="bar" max="100" value="0" hidden></progress>
+          <p id="status" role="status"></p>
+          <p id="alert" role="alert"></p>
+        </div>
+      </li>
+    </ol>
   </section>
 
-  <section>
-    <h2>Going back</h2>
-    <p>To return to LOOM-8 without Control, run <a href="{{LOOM}}install/">LOOM-8's installer</a> again. The same page can put M-VAVE's own firmware back.</p>
+  <section class="app screen" id="app">
+    <div class="in">
+      <div>
+        <h2>Get the app</h2>
+        <div class="stores">
+          {{ANDROID}}
+          {{IPHONE}}
+        </div>
+      </div>
+      <div class="phones">
+        <div class="phone iphone"><img src="app.webp" width="1380" height="648" alt=""></div>
+        <div class="phone android"><img src="app.webp" width="1380" height="648" alt="The app: eight tracks with their meters and mute buttons on the left, the FM-1's eight knobs with their values on the right."></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="in devices" id="devices">
+    <h2>Supported devices</h2>
+    <div class="kinds">
+      <div class="kind">
+        <h3>Synths</h3>
+        <div class="device">
+          <h4><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a></h4>
+          <p>On its own, with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or with a USB drive.</p>
+          <div class="art">{{ART_FM1}}<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></div>
+        </div>
+        <div class="device free">
+          <h4>Another synth<span class="sr"> (not supported yet)</span></h4>
+          <div aria-hidden="true">?</div>
+        </div>
+      </div>
+      {{LANE}}
+      <div class="kind">
+        <h3>Bridge</h3>
+        <div class="device">
+          <h4>Android</h4>
+          <p>Version 11 or later.</p>
+          <div class="art">{{ART_ANDROID}}</div>
+        </div>
+        <div class="device up">
+          <h4>iOS</h4>
+          <p>Version 16 or later.</p>
+          <div class="art">{{ART_IPHONE}}</div>
+        </div>
+      </div>
+      {{LANE_BACK}}
+      <div class="kind">
+        <h3>Controllers</h3>
+        <div class="device">
+          <h4><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></h4>
+          <p>25 keys, 40 pads and 8 knobs.</p>
+          <div class="art"><span class="ports"><span>USB</span></span>{{ART_APC}}</div>
+        </div>
+        <div class="device free">
+          <h4>Another controller<span class="sr"> (not supported yet)</span></h4>
+          <div aria-hidden="true">?</div>
+        </div>
+      </div>
+    </div>
+    <div class="wanted">
+      <h3>Want support for another device?</h3>
+      <p><a href="{{ASK}}">Open an issue</a> to gather interest, or reach out on <a href="{{LINKEDIN}}" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in a new tab)</span></a> to find a way for me to support and test on your desired device.</p>
+    </div>
   </section>
 </main>
-<footer>
-  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE or Akai; FM-1 and APC Key 25 are trademarks of their owners.</p>
+<footer class="in">
+  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.</p>
 </footer>
 
 <dialog id="confirm" aria-labelledby="ch" autofocus>
@@ -231,6 +452,7 @@ $("go").addEventListener("click", async () => {
     await install(midi, image, product, fm1.resume, say, (on) => setLeft(on ? fm1.build : null), log);
     $("bar").value = 100;
     status(`Done. Your FM-1 now runs LOOM-8 Control ${META.version}.`);
+    $("steps").classList.add("done");
   } catch (e) {
     console.error(e);
     status("");
@@ -241,6 +463,123 @@ $("go").addEventListener("click", async () => {
     $("go").disabled = false;
   }
 });
+
+/* each step as tall as whole pieces of its threads (16 px), so that they run on into the next one's */
+{
+  const fit = new ResizeObserver((steps) => { for (const { target: s } of steps) s.parentElement.style.minHeight = `${Math.ceil(s.offsetHeight / 16) * 16}px`; });
+  for (const s of document.querySelectorAll(".steps > li > div:last-child")) fit.observe(s);
+}
+
+/* the drawing, played once as the page opens and again under the pointer. The pattern's steps are on the APC's pads and the
+   phone's and the FM-1's meters. Each knob is turned in its turn, on the FM-1 or on the APC: its thread lights up from there to the phone and on
+   to the other, where it turns too, and is dim again after. A button goes the same way, and a key from one keyboard to the
+   other. Never for those who ask for less motion */
+{
+  const { pattern, stepWidth, melody, meters, turns } = /*PLAY*/;
+  const N = pattern[0].length, STEP = 240, LOOP = N * STEP, HOP = 220, FADE = 250, EASE = 400, TICK = 20;   // (ms)
+  const show = $("show"), all = (c) => [...show.querySelectorAll(c)];
+  const pads = all(".pad"), levels = all(".level"), rises = all(".rise"), cells = all(".cell"), knobs = all(".turn"), notes = all(".note"), values = all(".value"), bars = all(".bar"),
+    buttons = all(".press");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const within = (x) => Math.min(1, Math.max(0, x));
+  const mix = (a, b, share) => a + (b - a) * share;
+  /* the tracks' meters (0-4) through the loop, a value a tick: up as a note starts, lower while it's held, slowly down after.
+     Twice round, so that its end leads into its start */
+  const heard = pattern.map((line) => {
+    const levels = [];
+    for (let i = 0, level = 0; i < 2 * LOOP / TICK; i++) {
+      const goal = { x: 5.5, "-": 2.5, ".": 0 }[line[Math.floor(i * TICK / STEP) % N]];
+      level += (goal - level) * TICK / (goal > level ? 240 : 1000);
+      levels[i % (LOOP / TICK)] = Math.min(4, level);
+    }
+    return levels;
+  });
+
+  /* what is done: when, for how long, on the FM-1 (or else on the APC), and by how many threads it gets to the other */
+  const turned = turns.map((_, k) => ({ of: `[data-k="${k}"]`, at: 600 + 1800 * k, hold: 1200, fm1: k % 2 === 0, hops: 2 }));
+  const pressed = [{ at: 7600, fm1: true }, { at: 500, fm1: false }].map((p, b) => ({ of: `[data-press="${b}"]`, hold: 500, hops: 2, ...p }));
+  const played = [...pattern[4].matchAll(/x-*/g)].map((x, i) =>   /* a bar on the APC, a bar on the FM-1 */
+    ({ of: `[data-key="${melody[i]}"]`, key: melody[i], at: x.index * STEP, hold: x[0].length * STEP - HOP - FADE, fm1: x.index % 32 > 15, hops: 1 }));
+  /* how far into it a device is: the phone has it a hop later, the other one last */
+  const into = (what, on, t) => {
+    const hop = { fm1: 0, phone: 1, apc: what.hops }[on];
+    return t - what.at - HOP * (what.fm1 ? hop : what.hops - hop);
+  };
+  /* how lit it is (0-1): a device's key or button from when the thread gets there, and all of it, threads too, dims at once */
+  const end = (what) => what.at + what.hold + HOP * what.hops;
+  const glow = (what, on, t) => into(what, on, t) < 0 ? 0 : 1 - within((t - end(what)) / FADE);
+  const angle = (k, on, t) => turns[k] + 90 * Math.sin(Math.PI * within(into(turned[k], on, t) / turned[k].hold));
+  /* rest: from 0, as it plays, to 1, as it was before it did. By then the buttons are lit, as their threads are, and no key is */
+  const pose = (t, rest) => {
+    const level = (track) => mix(heard[track][Math.floor(t / TICK)], meters[track], rest);
+    const turn = (k, on) => mix(angle(k, on, t), turns[k], rest);
+    const ink = (e, share, color = "var(--ink)") => { e.style.fill = `color-mix(in srgb, ${color} ${100 * share}%, ${e.getAttribute("fill")})`; };
+    show.style.setProperty("--threads", mix(.2, 1, rest));
+    for (const p of pads) p.style.opacity = mix(.16, 1, within(level(p.dataset.t) - p.dataset.r + 1));
+    for (const l of levels) l.setAttribute("width", 9 * level(l.dataset.t));
+    for (const r of rises) {
+      const height = 4 * level(r.dataset.t);
+      r.setAttribute("height", height);
+      r.setAttribute("y", r.dataset.foot - height);
+    }
+    for (const c of cells) {                             // (the track whose knob is turned)
+      const share = mix(glow(turned[c.dataset.k], "fm1", t), 0, rest), color = c.nextElementSibling.getAttribute("fill");
+      ink(c, .4 * share, color);
+      c.style.stroke = `color-mix(in srgb, ${color} ${100 * share}%, transparent)`;
+    }
+    for (const k of knobs) k.setAttribute("transform", `rotate(${turn(+k.dataset.k, k.dataset.on)})`);
+    for (const b of bars) b.setAttribute("width", b.dataset.w * (turn(+b.dataset.k, b.dataset.on) + 135) / 270);
+    for (const v of values) v.textContent = Math.round((turn(+v.dataset.k, v.dataset.on) + 135) / 270 * 127);
+    for (const b of buttons) ink(b, mix(glow(pressed[b.dataset.press], b.dataset.on, t), 1, rest));
+    for (const n of notes) ink(n, mix(Math.max(...played.filter((p) => p.key === +n.dataset.key).map((p) => glow(p, n.dataset.on, t))), 0, rest));
+    for (const { path, length, what, from } of lit) {
+      const share = t < from ? 0 : mix(1 - within((t - end(what)) / FADE), 0, rest);
+      path.setAttribute("visibility", share ? "visible" : "hidden");
+      path.setAttribute("stroke-opacity", share);
+      path.setAttribute("stroke-dashoffset", length * (1 - within((t - from) / HOP)) * (what.fm1 ? 1 : -1));
+    }
+  };
+
+  /* the lit threads, over those of the drawing that is on the page (the wide one or the tall one) */
+  let lit = [];
+  const wire = () => {
+    const svg = all(".mockup").find((s) => s.getClientRects().length);
+    lit = [...turned, ...pressed, ...played].flatMap((what) => [...svg.querySelectorAll(`.threads ${what.of}`)].map((thread, leg) => {
+      const path = thread.cloneNode(), length = Math.ceil(thread.getTotalLength()) + 1;
+      path.setAttribute("class", "lit");
+      path.setAttribute("stroke-dasharray", `${length} ${length}`);
+      return { path, length, what, from: what.at + HOP * (what.fm1 ? leg : what.hops - 1 - leg) };
+    }));
+    svg.querySelector(".threads").append(...lit.map((l) => l.path));
+  };
+
+  let start = 0, over = false, at = 0, left = null;      // (at: where in the loop; left: when it was, and it goes back to rest)
+  const frame = (now) => {
+    const t = Math.max(0, now - start);
+    if (t >= LOOP && !over || calm.matches) left ??= t;
+    if (left === null) at = t % LOOP;
+    const rest = left === null ? 1 - within(t / EASE) : within((t - left) / EASE);
+    show.style.setProperty("--at", `${Math.floor(at / STEP) * stepWidth}px`);
+    pose(at, rest);
+    if (left === null || rest < 1) return requestAnimationFrame(frame);
+    show.classList.remove("playing");
+    for (const { path } of lit) path.remove();
+    lit = [];
+    start = 0;
+    left = null;
+    if (over) play();
+  };
+  const play = () => {
+    if (start || calm.matches) return;
+    wire();
+    show.classList.add("playing");
+    start = performance.now();
+    requestAnimationFrame(frame);
+  };
+  show.addEventListener("pointerenter", () => { over = true; play(); });
+  show.addEventListener("pointerleave", () => { over = false; });
+  setTimeout(play, 700);
+}
 </script>
 </body>
 </html>
