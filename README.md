@@ -1,21 +1,33 @@
 # LOOM-8 Control
 
-A fork of [LOOM-8](https://github.com/charlesvestal/fm1-loom) for the **M-VAVE FM-1** that adds the bidirectional **LOOM Control Protocol (LCP v1)** over USB Cable MIDI and Bluetooth LE MIDI, paired with a native Android companion app for controlling LOOM-8 with an **Akai APC Key 25 MK2** — plus a few personal firmware tweaks. [Everything that differs from upstream](#differences-from-upstream) is listed below.
+**Mirror LOOM-8's controls to your phone and an external controller.**
+
+A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), plus a companion app for external controllers, and [a few other changes](#differences-from-upstream).
 
 - **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.github.io/fm1-loom-control/>
   1. LOOM-8 first, from [its own installer](https://charlesvestal.github.io/fm1-loom/install/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/install/card/), for an m-card or a USB drive), which also brings its sounds.
   2. Extra sounds, if you want them, from [its samples page](https://charlesvestal.github.io/fm1-loom/samples/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/samples/card/)): the drum breaks, which the slice engine's presets need and LOOM-8 SD already has, and samples of your own.
   3. Then LOOM-8 Control over it, from the page above. It replaces only the firmware, with the build for the LOOM-8 or LOOM-8 SD it finds.
-- **Releases** (FM-1 firmware `.fwsc` & Android `.apk`): <https://github.com/gabrii/fm1-loom-control/releases>
-- **Android Companion App**: [`clients/android/`](clients/android/)
+- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>
+- **The Android app's source**: [`clients/android/`](clients/android/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
 > Installing custom firmware is at your own risk. Back up your projects first, on [LOOM-8's backup page](https://charlesvestal.github.io/fm1-loom/backup/): it works with LOOM-8 Control too. LOOM-8's installer takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
 
+## Supported Devices
+
+| | Device | Connects by |
+| --- | --- | --- |
+| **Synths** | [M-VAVE FM-1](https://www.m-vave.com/product.html?id=fm-1), on its own, with an [m-card](https://github.com/jvitkauskas/m-card) or with a USB drive | Bluetooth or USB |
+| **Bridge** | Android 11 or later, iOS 16 or later | |
+| **Controllers** | [Akai APC Key 25 MK2](https://www.akaipro.com/apc-key-25-mk2/) | USB |
+
+**Want support for another device?** [Open an issue](https://github.com/gabrii/fm1-loom-control/issues/new?title=Support%20for%20another%20device%3A%20) to gather interest, or reach out on [LinkedIn](https://www.linkedin.com/in/gabriel-gavilan/) to find a way for me to support and test on your desired device.
+
 ## LOOM Control Protocol & Companion App
 - **Full-feature firmware + LCP v1 (`app/controller.h`, `app/controller.c`)**: bidirectional track, pattern, scene, track/drum step sequencer, parameter, transport, live-meter, playhead, record-settings hold, and hardware key-LED sync over both USB MIDI and BLE MIDI — with all upstream features (14 engines, Bluetooth MIDI/audio, 10-channel USB audio, dual-core rendering) kept intact.
-- **Android companion app (`clients/android/`)**: live dashboard matching the FM-1's colors and layout, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching.
+- **Companion app (`clients/android/`)**: live dashboard matching the FM-1's colors and layout, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching.
 
 ## Differences From Upstream
 
@@ -197,4 +209,6 @@ git clone --recursive https://github.com/gabrii/fm1-loom-control.git
 
 ## Licensing & Credits
 
-Built on [LOOM-8](https://github.com/charlesvestal/fm1-loom) by Charles Vestal, [fm1-base](https://github.com/charlesvestal/fm1-base), and [felucca-bsp](https://github.com/hugelton/felucca-bsp) (from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita / Hügelton Instruments). See [`LICENSING.md`](LICENSING.md) for full upstream credits and per-file provenance; the firmware as a whole is **GPL-3.0-only** ([`COPYING`](COPYING)), with most files individually **MPL-2.0** ([`LICENSE`](LICENSE)).
+Built on top of [LOOM-8](https://github.com/charlesvestal/fm1-loom) by Charles Vestal, [fm1-base](https://github.com/charlesvestal/fm1-base), and [felucca-bsp](https://github.com/hugelton/felucca-bsp) (from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita / Hügelton Instruments). See [`LICENSING.md`](LICENSING.md) for full upstream credits and per-file provenance; the firmware as a whole is **GPL-3.0-only** ([`COPYING`](COPYING)), with most files individually **MPL-2.0** ([`LICENSE`](LICENSE)).
+
+Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.

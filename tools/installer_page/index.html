@@ -116,26 +116,40 @@
   a.store { background: #28ccc0; color: #101014; }
   a.store:hover { filter: brightness(1.08); }
 
-  /* the devices wired up, the synth to each phone and each phone to the controller */
-  .devices { padding-block: 5.5rem 4.5rem; }
-  .kinds { --gap: 2.5rem; --row: 2.2rem; display: grid; grid-template: auto auto auto / repeat(3, minmax(0, 1fr)); gap: 0 var(--gap); margin-top: 2rem; isolation: isolate; }
-  .kind { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+  /* the devices wired up, the synth to each phone and each phone to the controller. Between them a lane each, whose threads go
+     by the devices' tops in the first row (--top: where the first thread is under it, for them to be at the APC's middle) */
+  .devices { padding-block: 5.5rem 4.5rem; --synth: clamp(200px, 23vw, 240px); --phone: clamp(176px, 19.5vw, 206px); --keys: clamp(250px, 27vw, 320px);
+             --row: 1.4rem; --high: 145px; --top: calc(var(--keys) * .168 - 12px); }
+  .kinds { display: grid; grid-template: auto auto auto / var(--synth) 1fr var(--phone) 1fr var(--keys); margin-top: 2rem; isolation: isolate; }
+  .kind { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; }
   .kind h3 { margin: 0 0 1.3rem; }
-  .device + .device, .turn { margin-top: var(--row); }
   .device { display: flex; flex-direction: column; }
-  .device h4 { font-size: 1.2rem; line-height: 1.3; margin: 0; }
+  .device + .device, .lane { margin-top: var(--row); }
+  .device h4 { font-size: 1.2rem; line-height: 1.3; margin: 0; white-space: nowrap; }
   .device h4 a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
   .device h4 a:hover { text-decoration-color: currentColor; }
-  .device p { margin: .2rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.45; }
-  .art { position: relative; height: 150px; margin-top: auto; padding-top: .8rem; box-sizing: content-box; display: grid; place-items: center start; }
-  .art svg { position: relative; z-index: 1; display: block; max-width: 100%; height: auto; }
-  .wire::before { content: ""; position: absolute; left: calc(100px - 100% - var(--gap)); bottom: 45.5px; width: calc(100% + var(--gap)); height: 59px; background: {{BAND}}; }
-  .turn { position: relative; }
-  .turn i { position: absolute; top: calc(-75px - var(--row)); bottom: calc(101.5px - 8px * var(--i)); border: 0 solid var(--c); border-bottom-width: 3px; }
-  .down i { left: calc(min(120px, 50%) + 26.5px - 8px * var(--i)); right: calc(-100px - var(--gap)); border-left-width: 3px; border-bottom-left-radius: calc(8px + 8px * var(--i)); }
-  .up i { left: calc(100px - 100% - var(--gap)); right: calc(50% + 26.5px - 8px * var(--i)); border-right-width: 3px; border-bottom-right-radius: calc(8px + 8px * var(--i)); }
+  .device p { margin: .2rem 0 .7rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+  .kind:first-child p { margin-right: -6.7rem; }
+  .art { position: relative; height: var(--high); margin-top: auto; }
+  .device + .device .art { height: auto; }
+  .art svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
+  .ports { position: absolute; z-index: 1; top: calc(var(--top) + 12px); left: calc(100% + 6px); translate: 0 -50%; display: flex; gap: 3px; }
+  .ports:first-child { left: auto; right: calc(100% + 6px); }
+  .ports > * { padding: 0 .32rem; border: 1px solid var(--muted); border-radius: 4px; background: var(--ground); font-size: .7rem; line-height: 1.1rem; letter-spacing: .07em; text-decoration: none; }
+  .lane { position: relative; grid-row: 3; isolation: isolate; }
+  .lane.back { direction: rtl; }                                /* mirrored */
+  .lane::before { content: ""; position: absolute; left: -20px; right: -20px; top: calc(var(--top) - var(--high) - var(--row)); height: 24px; background: {{BAND}}; }
+  /* the threads touch: each goes 1 px under the next one inside its curve, for no background to show between them, and the last is a
+     little over 3 px, as a border is cut down to whole pixels of the screen. The halves overlap, their ends cut off: a border's end shows */
+  .lane i::before, .lane i::after { content: ""; position: absolute; border: 0 solid var(--c); }
+  .lane i::before { inset-inline: -20px calc(20px + 3px * var(--i)); top: calc(var(--top) - var(--high) - var(--row) + 3px * var(--i)); bottom: calc(50% - 4px); clip-path: inset(0 0 2px);
+                    --w: min(4px, 24.34px - 3px * var(--i)); border-top-width: var(--w); border-inline-end-width: var(--w); border-start-end-radius: calc(32px - 3px * var(--i)); }
+  .lane i::after { inset-inline: calc(100% - 23px - 3px * var(--i)) -20px; top: calc(50% - 4px); bottom: calc(var(--phone) * .236 + 9px - 3px * var(--i)); clip-path: inset(2px 0 0); z-index: calc(8 - var(--i));
+                   --w: min(4px, 3.34px + 3px * var(--i)); border-bottom-width: var(--w); border-inline-start-width: var(--w); border-end-start-radius: calc(11px + 3px * var(--i)); }
+  .lane i:first-child::before { clip-path: inset(-3px -3px 2px); box-shadow: 0 0 0 3px var(--ground); }   /* an edge where it goes over Android's */
   /* its text starts where the phones do */
-  .wanted { display: grid; grid-template-columns: calc((100% - 1rem) / 3 - 2rem) minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem; margin-top: 2.5rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
+  .wanted { display: grid; grid-template-columns: calc((100% + var(--synth) - var(--phone) - var(--keys) + 4rem + 4px) / 2 - 4.5rem - 2px) minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem;
+            margin-top: 3rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
   .wanted h3, .wanted p { margin: 0; }
 
   footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
@@ -160,6 +174,19 @@
     .side { position: static; }
     .steps > li:first-child > div:last-child { padding-top: 0; }
     .stores { grid-template-columns: 1fr 1fr; }
+    .kinds { display: block; }
+    .kind { grid-template: auto auto / 1fr 1fr; gap: 1rem 2.5rem; }
+    .kind + .lane + .kind { margin-top: 3rem; }
+    .kind h3 { margin: 0; grid-column: 1 / -1; }
+    .kind .device, .kind:first-child p { margin: 0; }
+    .kind:first-child p { margin-bottom: .7rem; }
+    .lane { display: none; }
+    .kind .art { height: auto; margin-top: 0; display: flex; align-items: center; gap: .6rem; }
+    .art svg { flex: 0 1 var(--phone); min-width: 0; }
+    .kind:first-child svg { flex-basis: var(--synth); }
+    .kind:last-child svg { flex-basis: var(--keys); }
+    .kind .ports { position: static; translate: none; }
+    .wanted { grid-template-columns: 15rem minmax(0, 1fr); }
   }
   @media (max-width: 44rem) {
     .in { padding-inline: 20px; }
@@ -177,11 +204,9 @@
     .side, .app, .devices { padding-top: 3.5rem; }
     .app { padding-bottom: 3.5rem; }
     .steps > li { gap: 1.2rem; }
-    .kinds, .kind { display: block; }
-    .kind + .kind { margin-top: 3rem; }
+    .kind { display: block; }
     .kind h3 { margin-bottom: 1rem; }
-    .art { height: auto; padding-top: 1rem; }
-    .wire::before, .turn { display: none; }
+    .kind .device + .device { margin-top: 1.8rem; }
     .wanted { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
     .warp i:not(.on) { display: none; }
     .warp i:nth-child(even) { background-position-y: 0; }
@@ -261,8 +286,6 @@
     <div class="in">
       <div>
         <h2>Get the app</h2>
-        <p>It connects to the FM-1 over Bluetooth or USB, and to the APC Key 25 MK2 over USB. Its guide shows what every pad, key and knob does.</p>
-        <p>It needs Android 11 or later, or iOS 16 or later on an iPhone with USB-C.</p>
         <div class="stores">
           {{ANDROID}}
           {{IPHONE}}
@@ -283,31 +306,31 @@
         <div class="device">
           <h4><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a></h4>
           <p>On its own, with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or with a USB drive.</p>
-          <div class="art">{{ART_FM1}}</div>
+          <div class="art">{{ART_FM1}}<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></div>
         </div>
-        {{DOWN}}
       </div>
+      {{LANE}}
       <div class="kind">
         <h3>Bridge</h3>
         <div class="device">
           <h4>Android</h4>
           <p>Version 11 or later.</p>
-          <div class="art wire">{{ART_ANDROID}}</div>
+          <div class="art">{{ART_ANDROID}}</div>
         </div>
         <div class="device">
           <h4>iOS</h4>
-          <p>Version 16 or later, with USB-C.</p>
+          <p>Version 16 or later.</p>
           <div class="art">{{ART_IPHONE}}</div>
         </div>
       </div>
+      {{LANE_BACK}}
       <div class="kind">
         <h3>Controllers</h3>
         <div class="device">
           <h4><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></h4>
-          <p>Connected to the phone by USB.</p>
-          <div class="art wire">{{ART_APC}}</div>
+          <p>25 keys, 40 pads and 8 knobs.</p>
+          <div class="art"><span class="ports"><span>USB</span></span>{{ART_APC}}</div>
         </div>
-        {{UP}}
       </div>
     </div>
     <div class="wanted">
@@ -317,7 +340,7 @@
   </section>
 </main>
 <footer class="in">
-  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE or Akai; FM-1 and APC Key 25 are trademarks of their owners.</p>
+  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.</p>
 </footer>
 
 <dialog id="confirm" aria-labelledby="ch" autofocus>

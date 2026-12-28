@@ -63,12 +63,16 @@ APC_KNOBS = [(448 + 36 * (i % 4), 22 + 36 * (i // 4)) for i in range(8)]
 FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H = 376, 225, 216, 100, 632, 210
 KEYS = sorted(set(MELODY))
 F = 3                                                 # (the FM-1's first white key, on the APC, whose first is a C)
-BODY = f' stroke="{WEFT}" stroke-width="2"'
 PANEL = "#1c1c22"
 
 
 def box(x, y, w, h, r, fill, more=""):
     return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r:g}" fill="{fill}"{more}/>'
+
+
+def body(w, h, r, edge):
+    """a device's, with its border edge wide"""
+    return box(0, 0, w, h, r, "#141418", f' stroke="{WEFT}" stroke-width="{edge:.3g}"')
 
 
 def knobs(at, on):
@@ -114,8 +118,8 @@ def screen():
     return "".join(out)
 
 
-def fm1():
-    out = [box(0, 0, FM1_W, FM1_H, 20, "#141418", BODY), f'<g transform="translate(118 12)">{screen()}</g>', knobs(FM1_KNOBS, "fm1")]
+def fm1(edge):
+    out = [body(FM1_W, FM1_H, 20, edge), f'<g transform="translate(118 12)">{screen()}</g>', knobs(FM1_KNOBS, "fm1")]
     out += [box(8, 143, FM1_W - 16, 73, 13, WEFT)]        # (all its keys in one box)
     out += [key(fm1_white(a + .5), 150, 15, 22, 7.5, "#141418") for a in (0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14)]
     out += [button(252 + 18.5 * i, 96 + 17 * j, 15, 13, "fm1" if j and i > 3 else "", 5 - i) for j in range(2) for i in range(6)]
@@ -123,10 +127,10 @@ def fm1():
     return "".join(out)
 
 
-def phone(island=False):
+def phone(edge, island=False):
     """the app: the tracks with their meters at the left, the eight knobs' values at the right, REC and PLAY under them.
     island: on an iPhone"""
-    out = [box(0, 0, PHONE_W, PHONE_H, 18, "#141418", BODY), box(5, 5, PHONE_W - 10, PHONE_H - 10, 13, "#000"),
+    out = [body(PHONE_W, PHONE_H, 18, edge), box(5, 5, PHONE_W - 10, PHONE_H - 10, 13, "#000"),
            box(11, 38, 6, 24, 3, WEFT) if island else f'<circle cx="14" cy="50" r="3" fill="{WEFT}"/>']
     for i, ink in enumerate(INKS):
         y = 10.5 + 10.3 * i
@@ -137,9 +141,9 @@ def phone(island=False):
     return "".join(out + [button(174, 83, 14, 7, "phone", 0), button(192, 83, 14, 7, "phone", 1)])
 
 
-def apc(right):
+def apc(edge, right=0):
     """right: how far its knobs and buttons are moved, for threads to come down at their left"""
-    out = [box(0, 0, APC_W, APC_H, 14, "#141418", BODY)]
+    out = [body(APC_W, APC_H, 14, edge)]
     for t, ink in enumerate(INKS):                       # (the track's own pad at the bottom, its meter over it)
         out += [box(12 + t * 51, 12 + (4 - r) * 22, 46, 18, 3, ink, f' class="pad{" on" if r <= METERS[t] else ""}" data-t="{t}" data-r="{r}"')
                 for r in range(5)]
@@ -151,18 +155,19 @@ def apc(right):
 
 
 # ---- the supported devices, each in a drawing of its own
-def alone(what, w, h, width):
-    return f'<svg viewBox="-2 -2 {w + 4} {h + 4}" width="{width}" aria-hidden="true">{what}</svg>'
+def alone(draw, w, h, width, **more):
+    """width: how wide it is on the page, for every border to be 1.5 px"""
+    return f'<svg viewBox="-2 -2 {w + 4} {h + 4}" aria-hidden="true">{draw(1.5 * (w + 4) / width, **more)}</svg>'
 
 
 def band():
-    """the eight threads from one device to the next, 59 px in all, as a CSS background"""
-    return ", ".join(f"linear-gradient({ink} 0 0) 0 {8 * i}px / 100% 3px no-repeat" for i, ink in enumerate(INKS))
+    """the eight threads from the FM-1 to the Android phone or from that to the APC, side by side in one ribbon of 24 px, as a CSS background"""
+    return "linear-gradient(" + ", ".join(f"{ink} {3 * i}px {3 * i + 3}px" for i, ink in enumerate(INKS)) + ")"
 
 
-def turn(to):
-    """the iPhone's threads, a row lower: down out of the FM-1 to it, or from it up into the APC"""
-    return f'<div class="turn {to}" aria-hidden="true">' + "".join(f'<i style="--i:{i};--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
+def lane(more=""):
+    """between two devices: those threads, and over them the iPhone's, which turn down to it or up from it on their way"""
+    return f'<div class="lane{more}" aria-hidden="true">' + "".join(f'<i style="--i:{i};--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
 
 
 def way(points, r=7):
@@ -178,7 +183,7 @@ def way(points, r=7):
 def mockup(wide):
     """wide: 1044 x 636, its top left free for the page's title. Otherwise 664 x 572, the FM-1 over the APC"""
     f, p, a = ((2, 270, 1.38), (675, 8, 1.7), (562, 462, .76)) if wide else ((24, 100, .97), (408, 8, 1.15), (24, 348, 1))
-    right = 30 if wide else 0
+    right, edge = 30 if wide else 0, 2 * f[2]            # (the three borders as wide as the FM-1's)
     at = lambda place, x, y: (place[0] + x * place[2], place[1] + y * place[2])
     left, bottom = p[0], p[1] + PHONE_H * p[2] - 10      # (the phone's edges; it covers the threads' ends)
     lines = []                                           # (attributes, color, points), from the FM-1 on
@@ -223,7 +228,7 @@ def mockup(wide):
             f'with the app and an Akai APC Key 25 MK2. A thread of its own color joins each of the FM-1\'s eight knobs to its value on the '
             f'phone, and that to a knob of the APC. White threads join two buttons the same way. As it plays, the threads in use light up, and a '
             f'key played on one keyboard lights on the other.">'
-            f'{put(f, fm1())}{put(a, apc(right))}<g class="threads" fill="none" stroke-width="{WIRE}">{paths}</g>{put(p, phone())}</svg>')
+            f'{put(f, fm1(edge / f[2]))}{put(a, apc(edge / a[2], right))}<g class="threads" fill="none" stroke-width="{WIRE}">{paths}</g>{put(p, phone(edge / p[2]))}</svg>')
 
 
 def warp(step):
