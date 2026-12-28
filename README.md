@@ -1,12 +1,12 @@
 # LOOM-8 Control
 
-A fork of [LOOM-8](https://github.com/charlesvestal/fm1-loom) for the **M-VAVE FM-1** that adds the bidirectional **LOOM Control Protocol (LCP v1)** over USB Cable MIDI and Bluetooth LE MIDI, paired with a native Android companion app for controlling LOOM-8 with an **Akai APC Key 25 MK2** — plus a few personal firmware tweaks. [Everything that differs from upstream](#differences-from-upstream) is listed below.
+A fork of [LOOM-8](https://github.com/charlesvestal/fm1-loom) for the **M-VAVE FM-1** that adds the bidirectional **LOOM Control Protocol (LCP v1)** over USB Cable MIDI and Bluetooth LE MIDI, paired with a companion app for Android and iPhone for controlling LOOM-8 with an **Akai APC Key 25 MK2** — plus a few personal firmware tweaks. [Everything that differs from upstream](#differences-from-upstream) is listed below.
 
 - **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.github.io/fm1-loom-control/>
   1. LOOM-8 first, from [its own installer](https://charlesvestal.github.io/fm1-loom/install/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/install/card/), for an m-card or a USB drive), which also brings its sounds.
   2. Then LOOM-8 Control over it, from the page above. It replaces only the firmware, with the build for the LOOM-8 or LOOM-8 SD it finds.
-- **Releases** (FM-1 firmware `.fwsc` & Android `.apk`): <https://github.com/gabrii/fm1-loom-control/releases>
-- **Android Companion App**: [`clients/android/`](clients/android/)
+- **Releases** (FM-1 firmware `.fwsc`, Android `.apk` and iPhone `.ipa`): <https://github.com/gabrii/fm1-loom-control/releases>
+- **Companion App**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
@@ -14,7 +14,7 @@ A fork of [LOOM-8](https://github.com/charlesvestal/fm1-loom) for the **M-VAVE F
 
 ## LOOM Control Protocol & Companion App
 - **Full-feature firmware + LCP v1 (`app/controller.h`, `app/controller.c`)**: bidirectional track, pattern, scene, track/drum step sequencer, parameter, transport, live-meter, playhead, record-settings hold, and hardware key-LED sync over both USB MIDI and BLE MIDI — with all upstream features (14 engines, Bluetooth MIDI/audio, 10-channel USB audio, dual-core rendering) kept intact.
-- **Android companion app (`clients/android/`)**: live dashboard matching the FM-1's colors and layout, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching.
+- **Companion app (`clients/`)**, for Android and iPhone ([how to install it there](clients/ios/README.md#install-it-without-building)): live dashboard matching the FM-1's colors and layout, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching. On Android it goes on with the screen off; an iPhone pauses it when it leaves the screen, so there it lets go of the FM-1 and the APC and links again when it is back.
 
 ## Differences From Upstream
 
@@ -192,7 +192,8 @@ git clone --recursive https://github.com/gabrii/fm1-loom-control.git
 ```
 
 - **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.45-lc` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).
-- **Android app**: open `clients/android/` in Android Studio or build directly from CLI: `cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease`.
+- **Android app**: open `clients/android/` in Android Studio or build directly from CLI: `cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease`. Most of its code is in `clients/shared/`.
+- **iPhone app**: see [`clients/ios/README.md`](clients/ios/README.md); it needs a Mac with Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 
 ## Licensing & Credits
 
