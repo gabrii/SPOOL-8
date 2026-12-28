@@ -114,7 +114,7 @@ def page(version, base, builds, conf, day):
     text = re.sub(r"(?s)<header .*</footer>", lambda m: whole_names(m.group(0)), text)
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
-    play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "meters": draw.METERS, "turns": draw.TURNS}
+    play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "melody": draw.MELODY, "meters": draw.METERS, "turns": draw.TURNS}
     return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
 
 

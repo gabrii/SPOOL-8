@@ -56,7 +56,11 @@
   .pad.on { opacity: 1; }
   .note.on, .press.on { fill: var(--ink); }
   .hero .lede { font-size: 1.125rem; line-height: 1.5; color: var(--muted); max-width: 32rem; }
-  .packet { fill: #fff; stroke: #000; stroke-width: 1.5; }
+  /* as it plays, the threads are dim, and those in use lit over them; a key's shows only then */
+  .threads path { transition: opacity .4s; }
+  .playing .threads path { opacity: .2; }
+  .threads path[data-key] { opacity: 0; }
+  .playing .threads .lit { transition: none; opacity: 1; }
   .updated { display: inline-block; border: 1px solid var(--rule); border-radius: 2rem; padding: .3rem 1rem; font-size: .95rem; color: var(--muted); text-decoration: none; }
   .updated:hover { color: var(--ink); border-color: var(--muted); }
   /* four bars on the eight tracks, played by the script at the end */
@@ -376,11 +380,12 @@ $("go").addEventListener("click", async () => {
 });
 
 /* the drawing, played once as the page opens and again under the pointer. The pattern's steps are on the APC's pads and the
-   phone's meters. Each knob is turned in its turn, on the FM-1 or on the APC, and packets take that to the phone and on to the
-   other, where it turns too. A button goes the same way, and a chord from one keyboard to the other. Never for those who ask for less motion */
+   phone's meters. Each knob is turned in its turn, on the FM-1 or on the APC: its thread lights up from there to the phone and on
+   to the other, where it turns too, and is dim again after. A button goes the same way, and a key from one keyboard to the
+   other. Never for those who ask for less motion */
 {
-  const { pattern, stepWidth, meters, turns } = /*PLAY*/;
-  const N = pattern[0].length, STEP = 78, LOOP = N * STEP, EVERY = 500, TURN = 800, HOP = 300;   // (ms)
+  const { pattern, stepWidth, melody, meters, turns } = /*PLAY*/;
+  const N = pattern[0].length, STEP = 160, LOOP = N * STEP, HOP = 220, FADE = 250;   // (ms)
   const show = $("show"), all = (c) => [...show.querySelectorAll(c)];
   const pads = all(".pad"), levels = all(".level"), knobs = all(".turn"), notes = all(".note"), values = all(".value"), bars = all(".bar"),
     buttons = all(".press");
@@ -392,57 +397,49 @@ $("go").addEventListener("click", async () => {
     for (; line[(n - ago + N) % N] !== "x" && ago < 4; ago++) held &&= line[(n - ago + N) % N] === "-";
     return held ? Math.max(2, 4 - ago) : Math.max(0, 2 - ago);
   };
-  /* where a knob starts: the FM-1 or the APC by turns; the phone has it a hop later, the other one two */
-  const fromFm1 = (k) => k % 2 === 0;
-  const lag = (first, on) => (on === "phone" ? 1 : (on === "fm1") === first ? 0 : 2) * HOP;
-  const angle = (k, on, t) => turns[k] + 90 * Math.sin(Math.PI * within((t - k * EVERY - lag(fromFm1(k), on)) / TURN));
-  /* REC, pressed on the FM-1, and PLAY, on the APC: when, and for how long */
-  const presses = [{ at: 2600, first: true }, { at: 100, first: false }], PRESS = 420;
-  const pressed = (b, on, t) => { const s = t - presses[b].at - lag(presses[b].first, on); return s >= 0 && s < PRESS; };
-  const chord = pattern[4], chordFromApc = (t) => t % LOOP < LOOP / 2;
-  const sounds = (t) => t < 0 || chord[Math.floor(t / STEP) % N] !== ".";
-  const pose = (tracks, turned, sounding, down) => {
+
+  /* what is done: when, for how long, on the FM-1 (or else on the APC), and by how many threads it gets to the other */
+  const turned = turns.map((_, k) => ({ of: `[data-k="${k}"]`, at: 400 + 1150 * k, hold: 1000, fm1: k % 2 === 0, hops: 2 }));
+  const pressed = [{ at: 5000, fm1: true }, { at: 100, fm1: false }].map((p, b) => ({ of: `[data-press="${b}"]`, hold: 500, hops: 2, ...p }));
+  const played = [...pattern[4].matchAll(/x-*/g)].map((x, i) =>   /* a bar on the APC, a bar on the FM-1 */
+    ({ of: `[data-key="${melody[i]}"]`, key: melody[i], at: x.index * STEP, hold: x[0].length * STEP - 60, fm1: x.index % 32 > 15, hops: 1 }));
+  /* how far into it a device is: the phone has it a hop later, the other one last */
+  const into = (what, on, t) => {
+    const hop = { fm1: 0, phone: 1, apc: what.hops }[on];
+    return t - what.at - HOP * (what.fm1 ? hop : what.hops - hop);
+  };
+  const down = (what, on, t) => { const s = into(what, on, t); return s >= 0 && s < what.hold; };
+  const angle = (k, on, t) => turns[k] + 90 * Math.sin(Math.PI * within(into(turned[k], on, t) / turned[k].hold));
+  const pose = (tracks, angle, press, note) => {
     for (const p of pads) p.classList.toggle("on", p.dataset.r <= tracks[p.dataset.t]);
     for (const l of levels) l.setAttribute("width", 9 * tracks[l.dataset.t]);
-    for (const k of knobs) k.setAttribute("transform", `rotate(${turned(+k.dataset.k, k.dataset.on)})`);
-    for (const b of bars) b.setAttribute("width", 22 * (turned(+b.dataset.k, "phone") + 135) / 270);
-    for (const v of values) v.textContent = Math.round((turned(+v.dataset.k, "phone") + 135) / 270 * 127);
-    for (const n of notes) n.classList.toggle("on", sounding(n.dataset.on));
-    for (const b of buttons) b.classList.toggle("on", down(b.dataset.press, b.dataset.on));
+    for (const k of knobs) k.setAttribute("transform", `rotate(${angle(+k.dataset.k, k.dataset.on)})`);
+    for (const b of bars) b.setAttribute("width", 22 * (angle(+b.dataset.k, "phone") + 135) / 270);
+    for (const v of values) v.textContent = Math.round((angle(+v.dataset.k, "phone") + 135) / 270 * 127);
+    for (const b of buttons) b.classList.toggle("on", press(b.dataset.press, b.dataset.on));
+    for (const n of notes) n.classList.toggle("on", note(+n.dataset.key, n.dataset.on));
   };
 
-  /* the drawing that is on the page (the wide one or the tall one): its threads, and the packets on them */
-  let threads, packets;
+  /* the lit threads, over those of the drawing that is on the page (the wide one or the tall one) */
+  let lit = [];
   const wire = () => {
     const svg = all(".mockup").find((s) => s.getClientRects().length);
-    const get = (q) => { const p = svg.querySelector(q); return { p, length: p.getTotalLength() }; };
-    const legs = (which) => [0, 1].map((leg) => get(`path[data-leg="${leg}"][${which}]`));
-    threads = { knobs: turns.map((_, k) => legs(`data-k="${k}"`)), presses: presses.map((_, b) => legs(`data-press="${b}"`)),
-      notes: [0, 1, 2].map((i) => get(`[data-note="${i}"]`)) };
-    packets = Array.from({ length: 28 }, () => {
-      const c = document.createElementNS(svg.namespaceURI, "circle");
-      c.setAttribute("class", "packet");
-      c.setAttribute("r", 5);
-      return svg.insertBefore(c, svg.lastElementChild);   /* (under the phone, which is the last) */
-    });
+    lit = [...turned, ...pressed, ...played].flatMap((what) => [...svg.querySelectorAll(`.threads ${what.of}`)].map((thread, leg) => {
+      const path = thread.cloneNode(), length = Math.ceil(thread.getTotalLength()) + 1;
+      path.setAttribute("class", "lit");
+      path.setAttribute("stroke-dasharray", `${length} ${length}`);
+      return { path, length, what, from: what.at + HOP * (what.fm1 ? leg : what.hops - 1 - leg), to: what.at + what.hold + HOP * what.hops };
+    }));
+    svg.querySelector(".threads").append(...lit.map((l) => l.path));
   };
-  const send = (t) => {
-    const at = [];
-    const put = ({ p, length }, share) => at.push(p.getPointAtLength(length * share));
-    const ride = (legs, first, since) => {
-      const hops = since / HOP, leg = Math.floor(hops);
-      if (hops >= 0 && hops < 2) put(legs[first ? leg : 1 - leg], first ? hops - leg : 1 - hops + leg);
-    };
-    turns.forEach((_, k) => { for (let i = 0; i < 7; i++) ride(threads.knobs[k], fromFm1(k), t - k * EVERY - i * TURN / 7); });
-    presses.forEach((p, b) => ride(threads.presses[b], p.first, t - p.at));
-    [...chord].forEach((c, n) => {
-      const share = (t - n * STEP) / HOP;
-      if (c === "x" && share >= 0 && share < 1) for (const w of threads.notes) put(w, chordFromApc(n * STEP) ? 1 - share : share);
-    });
-    packets.forEach((c, i) => {
-      c.setAttribute("visibility", at[i] ? "visible" : "hidden");
-      if (at[i]) c.setAttribute("transform", `translate(${at[i].x} ${at[i].y})`);
-    });
+  const light = (t) => {
+    for (const { path, length, what, from, to } of lit) {
+      const seen = t >= from && t < to + FADE;
+      path.setAttribute("visibility", seen ? "visible" : "hidden");
+      if (!seen) continue;
+      path.setAttribute("stroke-dashoffset", length * (1 - within((t - from) / HOP)) * (what.fm1 ? 1 : -1));
+      path.setAttribute("stroke-opacity", 1 - within((t - to) / FADE));
+    }
   };
 
   let start = 0, over = false;
@@ -450,14 +447,14 @@ $("go").addEventListener("click", async () => {
     const t = Math.max(0, now - start), u = t % LOOP, n = Math.floor(u / STEP);
     if (t >= LOOP && !over || calm.matches) {
       show.classList.remove("playing");
-      for (const c of packets) c.remove();
+      for (const { path } of lit) path.remove();
       start = 0;
-      return pose(meters, (k) => turns[k], () => true, () => true);
+      return pose(meters, (k) => turns[k], () => true, () => false);
     }
     show.style.setProperty("--at", `${n * stepWidth}px`);
-    pose(pattern.map((l) => meter(l, n)), (k, on) => angle(k, on, u), (on) => sounds(u - ((on === "apc") === chordFromApc(u) ? 0 : HOP)),
-      (b, on) => pressed(b, on, u));
-    send(u);
+    pose(pattern.map((l) => meter(l, n)), (k, on) => angle(k, on, u), (b, on) => down(pressed[b], on, u),
+      (key, on) => played.some((p) => p.key === key && down(p, on, u)));
+    light(u);
     requestAnimationFrame(frame);
   };
   const play = () => {
