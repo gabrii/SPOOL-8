@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "LOOM8 Control"
 include(":app")
- 
+include(":shared")
+project(":shared").projectDir = file("../shared")

@@ -4,12 +4,12 @@
 
 A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), plus a companion app for external controllers, and [a few other changes](#differences-from-upstream).
 
-- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.github.io/fm1-loom-control/>
+- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>
   1. LOOM-8 first, from [its own installer](https://charlesvestal.github.io/fm1-loom/install/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/install/card/), for an m-card or a USB drive), which also brings its sounds.
   2. Extra sounds, if you want them, from [its samples page](https://charlesvestal.github.io/fm1-loom/samples/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/samples/card/)): the drum breaks, which the slice engine's presets need and LOOM-8 SD already has, and samples of your own.
   3. Then LOOM-8 Control over it, from the page above. It replaces only the firmware, with the build for the LOOM-8 or LOOM-8 SD it finds.
-- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>
-- **The Android app's source**: [`clients/android/`](clients/android/)
+- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases> ([how to install it on an iPhone](clients/ios/README.md#install-it-without-building))
+- **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
@@ -27,7 +27,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 
 ## LOOM Control Protocol & Companion App
 - **Full-feature firmware + LCP v1 (`app/controller.h`, `app/controller.c`)**: bidirectional track, pattern, scene, track/drum step sequencer, parameter, transport, live-meter, playhead, record-settings hold, and hardware key-LED sync over both USB MIDI and BLE MIDI — with all upstream features (14 engines, Bluetooth MIDI/audio, 10-channel USB audio, dual-core rendering) kept intact.
-- **Companion app (`clients/android/`)**: live dashboard matching the FM-1's colors and layout, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching.
+- **Companion app (`clients/`)**, for Android and iPhone: live dashboard matching the FM-1's colors and layout, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching.
 
 ## Differences From Upstream
 
@@ -205,7 +205,8 @@ git clone --recursive https://github.com/gabrii/fm1-loom-control.git
 ```
 
 - **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.45-lc` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).
-- **Android app**: open `clients/android/` in Android Studio or build directly from CLI: `cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease`.
+- **Android app**: open `clients/android/` in Android Studio or build directly from CLI: `cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease`. Most of its code is in `clients/shared/`.
+- **iPhone app**: see [`clients/ios/README.md`](clients/ios/README.md); it needs a Mac with Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 
 ## Licensing & Credits
 
