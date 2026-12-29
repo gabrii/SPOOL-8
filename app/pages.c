@@ -8830,13 +8830,18 @@ static uint32_t play_m[4];                           /* this frame's held pitche
 static char play_line[64];                           /* last formatted Players line, for the simulator */
 static uint32_t play_hi;                             /* bright keys last passed to the keyboard */
 #endif
+static int play_trk(void)                            /* the track whose held pitches are shown, -1 none: the one the keys play
+                                                      * (COND's chords: HEAR's) */
+{
+    const int t = is_fx(sel_trk()) ? inst_trk() : pads_heard();
+    return t < 0 || t >= NTRK || is_drum(t) ? -1 : t;
+}
 static void play_notes_take(void)
 {
-    int trk = ui.page == P_CHORDS ? pads_heard() : sel_trk();   /* (COND's chords: the track that plays them) */
+    const int trk = play_trk();
     play_m[0] = play_m[1] = play_m[2] = play_m[3] = 0;
-    if (trk < 0 || trk >= NTRK || is_drum(trk))
-        return;
-    engine_trk_held(trk, play_m);
+    if (trk >= 0)
+        engine_trk_held(trk, play_m);
 }
 static __attribute__((noinline)) char *pad_name(char *t, int trk, int i, int how)   /* track trk's chord i: "Am7", "C6/A"; how:
                                                       * 1 brief, 2 without the "/A" */

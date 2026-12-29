@@ -40,9 +40,9 @@ key 2 down
 wait 60
 expect heldnotes 3 57 60 64
 expect ledkey 2 2
-expect ledkey 0 1
-expect ledkey 1 1
-expect ledkey 7 1
+expect ledkey 0 0
+expect ledkey 1 0
+expect ledkey 7 2
 expect playline T3 Held Am A3 C4 E4
 shot am.png
 key 2 up
