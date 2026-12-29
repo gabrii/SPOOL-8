@@ -137,7 +137,7 @@ ACTIONS = [
     'RELEASE', 'LOOP', 'TARGET', 'RELEASE', 'LOOP',
     'SPLIT SLICE', 'MERGE SLICE', 'EVEN SLICES', "USE SAMPLE'S SLICES", 'MIDI CHANNEL',
     'LOOP LEAD-IN', 'ENDING', 'RISER TAIL', 'DELETE BAR', 'CLEAR STEP',
-    'AUDITION', 'TIME SIGNATURE', 'CLEAR SOUND', 'FIRST NOTE', 'SYNC', 'LOOP BAR', 'LENGTH', 'INPUT',
+    'AUDITION', 'TIME SIGNATURE', 'CLEAR SOUND', 'FIRST NOTE', 'SYNC', 'LOOP BAR', 'LENGTH',
 ]
 ACTION_USB_DRIVE = 'CARD'
 
@@ -591,7 +591,6 @@ STRS_CORE = [
     ('S_PRESS_A_WHITE_KEY_TO_ADD_SCENE_1_16', 'Press a white key to add scene 1-16'),
     ('S_PRESS_BLACK_KEYS_1_TO_8_TO_ROUTE_TRACKS', 'press black keys 1 to 8 to route tracks'),
     ('S_ONE_KEY_STRUMS_THE_CHORD_SEVERAL_SET_IT', 'one key strums the chord, several set it'),
-    ('S_PRESS_WHITE_KEYS_1_TO_8_TO_PLAY_CHORDS', 'press white keys 1 to 8 to play chords'),
     ('S_PRESS_REC_TO_STOP', 'press REC to stop'),
     ('S_PRESS_SELECT_FOR_WEAVE', 'Press SELECT for Weave.'),
     ('S_PRESS_SEL_TO_ADD_ONE', 'Press SEL to add one'),
@@ -788,10 +787,11 @@ STRS_CORE = [
     ('S_WHERE_IT_LEFT', 'where it left'),
     ('S_WHILE_HELD', 'while held'),
     ('S_LEADS_THE_CHORDS', ' leads the chords'),
-    ('S_WHITE_1_8_CHOOSE_CHORD_OCT_SHIFT_OCTAV', 'WHITE 1-8 choose chord|OCT shift octave'),
-    ('S_WHITE_1_8_CHOOSE_CHORD_SEQ_EXIT', 'WHITE 1-8 choose chord|SEQ exit'),
-    ('S_WHITE_1_8_PLAY_CHORDS_SEQ_WRITE_ON_STEPS', 'WHITE 1-8 play chords|SEQ write on steps'),
-    ('S_WHITE_STEPS_OCT_BARS_SEQ_HOLD_FOR_PADS', 'WHITE steps|OCT bars|SEQ hold for pads'),
+    ('S_KEYS_1_8_CHOOSE_CHORD_OCT_SHIFT_OCTAVE', 'KEYS 1-8 choose chord|OCT shift octave'),
+    ('S_KEYS_1_8_CHOOSE_CHORD_SEQ_EXIT', 'KEYS 1-8 choose chord|SEQ exit'),
+    ('S_KEYS_1_8_PLAY_CHORDS_SEQ_WRITE_ON_STEPS', 'KEYS 1-8 play chords|SEQ write on steps'),
+    ('S_CHORDS_ARE_OFF', 'Chords are off.'),
+    ('S_TURN_KNOB_1_TO_CHOOSE_A_SET', 'Turn KNOB 1 to choose a set'),
     ('S_WHITE_1_10_WEAVE_A_TRACK_REC_RECORD', 'WHITE 1-10 weave a track|REC record'),
     ('S_WHITE_ADD_A_VALUE_HOLD_TO_SET_IT_PRESET', 'WHITE add a value|hold to set it|PRESETS shape|OCT bar'),
     ('S_WHITE_ADD_SCENE_PLAY_SONG_OCT_1_16_17_32', 'WHITE add scene|PLAY song|OCT 1-16, 17-32'),

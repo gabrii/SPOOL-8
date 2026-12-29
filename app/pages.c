@@ -244,9 +244,7 @@ static struct {
     uint8_t mpick_t, mpick_p, mpick_k, thr_edit;
     uint8_t sl_k, sl_zoom, sl_start, sl_new, sl_last, sl_on, sl_fixed;
     uint8_t cat_k, cat_n;
-    uint8_t pad_in;                                  /* Steps' INPUT: while its keys choose notes, white 1-8 are the chord
-                                                      * pads; off Steps or on another track, notes again */
-    uint8_t pad_sel;                                 /* the pad pressed last + 1 (0: none of this set) */
+    uint8_t pad_sel;                                 /* the chord pad pressed last (0..7): what Chords' knobs change */
     uint8_t pad_key, pad_trk, pad_how;               /* the pad sounding: its key + 1 (0 none), the track it was pressed
                                                       * on, and what the press wrote (KM_PLAY, KM_STEPCHORD) */
     uint8_t pad_n;                                   /* its notes as they went out, pad_nt[]: its release is theirs, whatever
@@ -340,16 +338,15 @@ static uint16_t col_mix(uint16_t a, uint16_t b, uint32_t s)   /* a moved s/16 of
  * type), Levels (the Sub page: osc 2's level, sub, noise, analog), Play, Play 2; a kit or an FX track
  * Engine and Play; the conductor Engine, Play (routing), Sub (Follow) */
 enum { P_ARRANGE, P_SONG, P_STEPS, P_BAR, P_EUC, P_ENGINE, P_PLAY, P_PLAY2, P_SUB, P_OSC2, P_KMOD, P_ENV, P_FILTER, P_ENV2, P_KITF, P_MENV1, P_MENV2, P_CHARACTER, P_INSERT, P_SENDS,
-       P_FX1, P_FX2, P_THROWS, P_LFO, P_LFO2, P_PLAYERS, P_PLAYERS2, P_PLAYERS3, P_WEAVE, P_MIX, P_MASTER, P_MASTER2, P_MFILT, P_MASTER3, P_GLFO, P_SETUP,
-       P_VOICES, P_STATUS, P_MOD, P_NOFX, P_PADS, NPAGES };   /* (P_MOD: the MOD track's one page, SEQ's when it is picked;
-                                                 * P_NOFX: FX on COND and WEAVE, which take no effects; P_PADS: the chord pads,
-                                                 * the last of COND's EDIT and of an instrument's ARP: page_group) */
+       P_FX1, P_FX2, P_THROWS, P_LFO, P_LFO2, P_PLAYERS, P_PLAYERS2, P_PLAYERS3, P_CHORDS, P_WEAVE, P_MIX, P_MASTER, P_MASTER2, P_MFILT, P_MASTER3, P_GLFO, P_SETUP,
+       P_VOICES, P_STATUS, P_MOD, P_NOFX, NPAGES };   /* (P_MOD: the MOD track's one page, SEQ's when it is picked; P_NOFX: FX on
+                                                 * COND and WEAVE, which take no effects) */
 NAMES(PAGE_NAME, NPAGES, "Arrange", "Song", "Steps", "Feel", "Euclid", "Engine", "Notes", "Output", "Sub", "Osc 2", "Mod",
                          "Amp Env",
                          "Filter", "Filter Env", "Kit Filter", "Mod Env 1", "Mod Env 2", "Insert 1", "Insert 2", "Sends", "FX 1",
-                         "FX 2", "Throws", "LFO", "LFO 2", "Players", "Players 2", "Hold", "Weave", "Mix",
+                         "FX 2", "Throws", "LFO", "LFO 2", "Players", "Players 2", "Hold", "Chords", "Weave", "Mix",
                          "Master EQ", "Master FX", "Master Filter", "Master Out", "LFO", "Setup",
-                         "Voices", "Debug", "Lanes", "Effects", "Pads");
+                         "Voices", "Debug", "Lanes", "Effects");
 static char *s_cat(char *b, const char *s);
 static char *num_s(uint32_t v, char *b);
 NAMES(DIR_NAME, NDIR, "forward", "reverse", "ping-pong", "random");   /* (Steps' KNOB 4) */
@@ -393,14 +390,13 @@ static void mst_par(uint8_t *par)
 }
 static const struct { uint8_t btn, first, n; } PAGE_BTN[] = {
     {B_HOME, P_ARRANGE, 2}, {B_SEQ, P_STEPS, 3}, {B_EDIT, P_ENGINE, 6}, {B_ENV, P_ENV, 6}, {B_FX, P_CHARACTER, 6},
-    {B_LFO, P_LFO, 2}, {B_ARP, P_PLAYERS, 4}, {B_GLO, P_MIX, 9}, {B_SEQ, P_MOD, 1}};   /* (ranges; FX 1 and FX 2
+    {B_LFO, P_LFO, 2}, {B_ARP, P_PLAYERS, 5}, {B_GLO, P_MIX, 9}, {B_SEQ, P_MOD, 1}};   /* (ranges; FX 1 and FX 2
                                                      * are GLO's: page_group) */   /* (the last: the MOD track's,
                                                      * page_button) */
 #define NPAGE_BTN (sizeof PAGE_BTN / sizeof PAGE_BTN[0])
 #define G_GLO 7                                      /* (PAGE_BTN's GLO, EDIT) */
 #define G_EDIT 2
 #define G_FX 4
-#define G_ARP 6
 static int page_group(int p)
 {
     if (p == P_FX1 || p == P_FX2)                    /* (FX 1 and FX 2: GLO's, after Mix) */
@@ -409,8 +405,6 @@ static int page_group(int p)
         return G_FX;
     if (p == P_THROWS && proj.trk_sel == AUX_PUNCH)  /* (the THROW track's own page: its EDIT) */
         return G_EDIT;
-    if (p == P_PADS)                                 /* (the chord pads: COND's EDIT, an instrument's ARP) */
-        return proj.trk_sel == AUX_BRAIN ? G_EDIT : G_ARP;
     for (uint32_t i = 0; i < NPAGE_BTN; i++)
         if (p >= PAGE_BTN[i].first && p < PAGE_BTN[i].first + PAGE_BTN[i].n)
             return (int)i;
@@ -484,7 +478,7 @@ enum { A_CLEAR_NOTES, A_CLEAR_LOCKS, A_CLEAR_BOTH, A_COPY_PAT, A_PASTE_PAT, A_DU
        A_MOD_KIND, A_MOD_TTRK, A_MOD_TPG, A_MOD_TKNOB, A_MOD_TLEARN, A_GO_FX1, A_GO_FX2, A_K1LEVEL, A_KSWTO, A_SLOT_X1, A_SLOT_X2, A_SLOT_X3, A_SLOT_X4,
        A_ME_TGT1, A_ME_SUS1, A_ME_LOOP1, A_ME_TGT2, A_ME_SUS2, A_ME_LOOP2,
        A_SL_ADD, A_SL_REMOVE, A_SL_START, A_SL_SAMPLE, A_MIDI_CH, A_LOOP_LEAD, A_RISE, A_TAIL, A_DEL_BAR, A_CLEAR_STEP,
-       A_AUDITION, A_METER, A_CLEAR_SOUND, A_KNOTE, A_SYNC, A_LOOP_BAR, A_CUT, A_STEP_KEYS,
+       A_AUDITION, A_METER, A_CLEAR_SOUND, A_KNOTE, A_SYNC, A_LOOP_BAR, A_CUT,
 #if FM1B_USB_DRIVE
        A_CARD,                                      /* (LOOM-8 SD: CARD, with USB PORT host) */
 #endif
@@ -521,7 +515,7 @@ static int pick_sets(int a)
     PS_BIT(A_AUDITION, w) | PS_BIT(A_SLOT_X1, w) | PS_BIT(A_SLOT_X2, w) | PS_BIT(A_SLOT_X3, w) | \
     PS_BIT(A_SLOT_X4, w) | PS_BIT(A_ME_TGT1, w) | PS_BIT(A_ME_SUS1, w) | PS_BIT(A_ME_LOOP1, w) | \
     PS_BIT(A_ME_TGT2, w) | PS_BIT(A_ME_SUS2, w) | PS_BIT(A_ME_LOOP2, w) | PS_BIT(A_KNOTE, w) | PS_BIT(A_SYNC, w) | \
-    PS_BIT(A_CUT, w) | PS_BIT(A_BT_AUDIO, w) | PS_BIT(A_BT_MIDI, w) | PS_BIT(A_STEP_KEYS, w) | \
+    PS_BIT(A_CUT, w) | PS_BIT(A_BT_AUDIO, w) | PS_BIT(A_BT_MIDI, w) | \
     PS_CARD(w))
     static const uint32_t M[5] = {PS_WORD(0), PS_WORD(1), PS_WORD(2), PS_WORD(3), PS_WORD(4)};
 #undef PS_WORD
@@ -1267,30 +1261,30 @@ static int x_page(int t)                             /* the engine has a second 
                                                                                      * sample's loop page: looping) */
            slices_on(t) || kit_x_page(t);
 }
-/* ---- the chord pads (P_PADS; Steps with INPUT on pads): seq/padsets.h's sets on white keys 1 to 8. The project's set is a
- * byte of WEAVE's row, which has no use for its own: 0, the first, in a project saved before it */
-#define PADSET proj.trk[AUX_WEAVE].rsv[0]
-static int pad_set(void) { return PADSET % NPADSET; }
-static int pads_ok(int t)                            /* a track with pads: COND, or one that plays pitches from its keys (a
+/* ---- the chord pads (P_CHORDS): on the first 8 keys, F to C, of every page where the keys play, once the track has a set.
+ * Its set is above its weave's rule in rsv[2], in NWVs (a firmware before this reads the rule alone): 0 off, then
+ * seq/padsets.h's from 1 */
+static int pads_ok(int t)                            /* a track with chords: COND, or one that plays pitches from its keys (a
                                                       * kit's and a slice's are sounds, random's come from its pool) */
 {
     return t == AUX_BRAIN || (t < NTRK && !is_drum(t) && !slices_on(t) && pl_type(t) != PL_RAND);
 }
-static int pads_on(void)                             /* white keys 1 to 8 are the pads: on their page, and with INPUT on pads
-                                                      * on Steps while its keys choose notes (SEQ held, the chord editor) */
+static int pad_set(int t)                            /* track t's set, 0 off (and for one this firmware doesn't know) */
 {
-    return pads_ok(sel_trk()) && (ui.page == P_PADS || (ui.page == P_STEPS && ui.pad_in &&
-                                                        (ui.chordmode || ((ui.btn >> B_SEQ & 1u) && !ui.held))));
+    const int s = pads_ok(t) ? proj.trk[t].rsv[2] / NWV : 0;
+    return s <= NPADSET ? s : 0;
 }
-static int pads_shown(void) { return ui.page == P_PADS || pads_on(); }   /* they are on screen, and on the keys' lights */
-static int pad_get(int w, uint8_t *nt)               /* pad w's notes now, at the keys' octave; how many */
+static int pad_get(int t, int i, uint8_t *nt)        /* its chord i's notes now, at the keys' octave; how many */
 {
-    return pad_notes(pad_set(), w, seq.brain_key, KEY_BASE + ui.oct * 12, nt);
+    return pad_notes(pad_set(t) - 1, i, seq.brain_key, KEY_BASE + ui.oct * 12, nt);
 }
-static __attribute__((noinline)) char *pad_set_name(void)   /* "lofi 2" */
+static __attribute__((noinline)) char *pad_set_name(int s)   /* "lofi 2" */
 {
     static char t[12];
-    s_num(t, nm_at(PADFAM_N, pad_set() / 3), (uint32_t)pad_set() % 3u + 1u);
+    if (s)
+        s_num(t, nm_at(PADFAM_N, (s - 1) / 3), (uint32_t)(s - 1) % 3u + 1u);
+    else
+        s_cat(t, T(off));
     return t;
 }
 static int pads_heard(void)                          /* the track that plays them: COND's HEAR, or the track itself; -1 none */
@@ -1302,17 +1296,16 @@ static int pads_heard(void)                          /* the track that plays the
 static __attribute__((noinline)) int grp_pages(int g, const uint8_t **out)
 {
     static const uint8_t P_ENG1[] = {P_ENGINE};
-    static const uint8_t P_BRN[] = {P_ENGINE, P_PLAY, P_SUB, P_PADS};
+    static const uint8_t P_BRN[] = {P_ENGINE, P_PLAY, P_SUB};
     static const uint8_t P_KNP[] = {P_ENGINE, P_OSC2, P_KMOD, P_SUB, P_PLAY, P_PLAY2};
     static const uint8_t P_RYP[] = {P_ENGINE, P_SUB, P_KMOD, P_PLAY, P_PLAY2};
     static const uint8_t P_SUB4[] = {P_ENGINE, P_SUB, P_PLAY, P_PLAY2};
     static const uint8_t P_ENP[] = {P_ENV, P_FILTER, P_ENV2, P_MENV1, P_MENV2};
     static const uint8_t P_ACID[] = {P_ENV, P_FILTER, P_MENV1, P_MENV2};
     static const uint8_t P_FXP[] = {P_CHARACTER, P_INSERT, P_SENDS, P_THROWS};
-    static const uint8_t P_ARPP[] = {P_PLAYERS, P_WEAVE, P_PLAYERS2, P_PLAYERS3, P_PADS};   /* (the pads last: pads_ok) */
-    static const uint8_t P_ARPO[] = {P_PLAYERS, P_WEAVE, P_PLAYERS2, P_PADS};
-    static const uint8_t P_ARPK[] = {P_PLAYERS, P_WEAVE, P_PADS};
-    static const uint8_t P_WVO[] = {P_WEAVE};
+    static const uint8_t P_ARPC[] = {P_PLAYERS, P_CHORDS, P_WEAVE, P_PLAYERS2, P_PLAYERS3};   /* (COND: from Chords; a kit and
+                                                      * the other aux tracks: Weave alone) */
+    static const uint8_t P_ARPN[] = {P_PLAYERS, P_WEAVE, P_PLAYERS2, P_PLAYERS3};   /* (no chords: pads_ok) */
     static const uint8_t P_THR[] = {P_THROWS}, P_NFX[] = {P_NOFX, P_THROWS};
 #if FM1B_SD
     static const uint8_t P_GLP[] = {P_MIX, P_FX1, P_FX2, P_MASTER, P_MASTER2, P_MFILT, P_MASTER3, P_GLFO, P_VOICES, P_STATUS};
@@ -1327,7 +1320,7 @@ static __attribute__((noinline)) int grp_pages(int g, const uint8_t **out)
     case B_EDIT:
         if (trk == AUX_PUNCH) { *out = P_THR; return 1; }
         if (trk == AUX_WEAVE) return 1;
-        if (trk == AUX_BRAIN) { *out = P_BRN; return 4; }
+        if (trk == AUX_BRAIN) { *out = P_BRN; return 3; }
         if (is_aux(trk)) return 2;
         if (is_knit(trk)) { *out = P_KNP; return 6; }
         if (is_rayon(trk) || is_tulle(trk) || is_tartan(trk)) { *out = P_RYP; return 5; }
@@ -1349,10 +1342,10 @@ static __attribute__((noinline)) int grp_pages(int g, const uint8_t **out)
         *out = P_GLP;
         return DEBUG_PAGE ? (int)sizeof P_GLP : (int)sizeof P_GLP - 1;
     case B_ARP:
-        if (is_aux(trk) || is_drum(trk)) { *out = P_WVO; return 1; }
-        if (pl_type(trk) == PL_OFF) { *out = P_ARPK; return 2 + pads_ok(trk); }
-        if (pl_type(trk) == PL_ARP || pl_type(trk) == PL_RAND) { *out = P_ARPP; return 4 + pads_ok(trk); }
-        *out = P_ARPO; return 3 + pads_ok(trk);
+        if (trk == AUX_BRAIN) { *out = P_ARPC + 1; return 2; }
+        if (is_aux(trk) || is_drum(trk)) { *out = P_ARPC + 2; return 1; }
+        *out = pads_ok(trk) ? P_ARPC : P_ARPN;
+        return 2 + pads_ok(trk) + (pl_type(trk) != PL_OFF) + (pl_type(trk) == PL_ARP || pl_type(trk) == PL_RAND);
     default:
         return PAGE_BTN[g].n;
     }
@@ -1362,7 +1355,7 @@ static int group_n(int g)
     const uint8_t *p;
     return grp_pages(g, &p);
 }
-/* a track's weave (its settings' rsv[0..2]): the track woven in + 1 (0: none), its pattern, the rule */
+/* a track's weave (its settings' rsv[0..2]): the track woven in + 1 (0: none), its pattern, the rule (pad_set above it) */
 static int wv_from(int t) { return t < NSEQT && proj.trk[t].rsv[0] <= NSEQT ? proj.trk[t].rsv[0] : 0; }
 static int wv_pat(int t) { return proj.trk[t].rsv[1] % NPATT; }
 static int wv_rule(int t) { return proj.trk[t].rsv[2] % NWV; }
@@ -1424,8 +1417,8 @@ static int tp_page_param(int p, int k, int trk)
         {TP_E1, TP_E2, TP_E3, TP_E4}, {TP_E1, TP_E2, TP_E3, TP_E4}, {-1, -1, -1, -1},
         {TP_LTYPE, TP_LSPEED, TP_LAMT, TP_LDEST},
         {TP_LX, TP_LX2, -1, -1}, {TP_PLAYER, TP_P1, TP_P2, TP_P3}, {TP_AP1, TP_AP2, TP_AP3, TP_AP4},
-        {TP_P4, -1, -1, -1}, {-1, -1, -1, -1}, {TP_SEND1, TP_SEND2, TP_PAN, TP_LEVEL}};
-    if (p < P_ENGINE || p > P_MIX || p == P_THROWS || p == P_WEAVE || k < 0 || k > 3)
+        {TP_P4, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {TP_SEND1, TP_SEND2, TP_PAN, TP_LEVEL}};
+    if (p < P_ENGINE || p > P_MIX || p == P_THROWS || p == P_CHORDS || p == P_WEAVE || k < 0 || k > 3)
         return -1;
     if (fx_page(p) || ((p == P_CHARACTER || p == P_INSERT) && !is_aux(trk)))   /* a slot's three knobs and its mix (the
                                                       * effect tracks' own whatever trk is) */
@@ -1688,7 +1681,7 @@ static __attribute__((noinline)) void draw_header(void)
     if (ask)
         h = hash_s(h, ui.ask_q);
     meters_take();
-    if (((ui.page >= P_STEPS && ui.page <= P_PLAYERS3) || ui.page == P_WEAVE || ui.page == P_PADS) &&
+    if (ui.page >= P_STEPS && ui.page <= P_WEAVE &&
         (ui.page != P_THROWS || sel_trk() == AUX_PUNCH) && !fx_page(ui.page))
         mh = hdr_meter(page_trk(ui.page));
     h = hash_u(h, (uint32_t)mh);
@@ -1776,8 +1769,7 @@ static __attribute__((noinline)) void draw_header(void)
             pn = cfb.dir[0] ? fb_dir_name() : cfb.sfz ? "instruments" : "samples";   /* (the folder open) */
 #endif
         int32_t w = ui_tw(FT_XS, bn) + 6;
-        if (((ui.page >= P_STEPS && ui.page <= P_PLAYERS3) || ui.page == P_WEAVE || ui.page == P_MOD || ui.page == P_NOFX ||
-             ui.page == P_PADS) &&
+        if (((ui.page >= P_STEPS && ui.page <= P_WEAVE) || ui.page == P_MOD || ui.page == P_NOFX) &&
             (ui.page != P_THROWS || sel_trk() == AUX_PUNCH) && !fx_page(ui.page)) {   /* a track's page (the MOD track's:
                                                       * its own pill; FX 1 and 2: GLO's, named by their title) */
             int pt = ui.page == P_MOD ? AUX_BRAIN : page_trk(ui.page);
@@ -3078,14 +3070,12 @@ static void page_knobs(knob_t *k)
         }
         break;
     }
-    case P_PADS: {                                   /* the chord pads: their set; COND's, the track that plays them, where its
-                                                      * Engine has it */
-        kv(&k[0], T(set), pad_set_name(), pad_set(), NPADSET - 1);
+    case P_CHORDS:                                   /* the track's set; COND's, the track that plays it (as on its Engine) */
+        kv(&k[0], T(set), pad_set_name(pad_set(trk)), pad_set(trk), NPADSET);
         k[0].lst = 1;
         if (trk == AUX_BRAIN)
-            kname(&k[2], nm_at(BRAIN_KNOB, 2), LINK_NAME, proj.trk[AUX_BRAIN].par[TP_E4], 9);
+            kname(&k[3], nm_at(BRAIN_KNOB, 2), LINK_NAME, proj.trk[AUX_BRAIN].par[TP_E4], 9);
         break;
-    }
     case P_THROWS:
         kname(&k[0], T(LATCH), ONOFF, proj.trk[AUX_PUNCH].par[TP_E1] & 1u, 2);
         for (int i = 1; i < 4; i++) {                /* the drums', the melodic tracks', the mix's filter ("drums" "off"
@@ -3517,7 +3507,7 @@ static int rec_strip(void)
     const int trk = sel_trk(), b = ui.cursor / 16;
     const tpat_t *tp;
     uint32_t h;
-    if (!ui.rec_armed || playing() || !is_seqt(trk) || ((ui.page < P_ENGINE || ui.page > P_PLAYERS3) && ui.page != P_PADS))
+    if (!ui.rec_armed || playing() || !is_seqt(trk) || ui.page < P_ENGINE || ui.page > P_CHORDS)
         return 0;
     tp = tpat(trk);
     h = hash_tag2(0x55u, (uint32_t)ui.cursor | (uint32_t)trk << 8 | (uint32_t)LARGE << 16);
@@ -3738,14 +3728,12 @@ static uint16_t page_footer_str(int trk)
             {P_MASTER3, (uint16_t)S_SEL_SET_PUMP_AND_LEVEL_KEYS_PLAY},
             {P_GLFO, (uint16_t)S_BLACK_CHOOSE_TRACKS_WHITE_KIT_SOUND_12_F},
             {P_NOFX, (uint16_t)S_KEYS_PLAY}, {P_MASTER, (uint16_t)S_KEYS_PLAY}, {P_MFILT, (uint16_t)S_KEYS_PLAY},
-            {P_PADS, (uint16_t)S_WHITE_1_8_PLAY_CHORDS_SEQ_WRITE_ON_STEPS},
             {P_VOICES, (uint16_t)S_KEYS_PLAY}, {P_STATUS, (uint16_t)S_KEYS_PLAY}, {P_SENDS, (uint16_t)S_KEYS_PLAY},
             {P_ARRANGE, BPE_NULL}, {P_CHARACTER, BPE_NULL}, {P_INSERT, BPE_NULL},
             {P_FX1, BPE_NULL}, {P_FX2, BPE_NULL}, {P_MASTER2, BPE_NULL},
         };
         for (uint32_t i = 0; i < sizeof PF_DIRECT / sizeof PF_DIRECT[0]; i++)
-            if (PF_DIRECT[i].pg == ui.page && !(ui.rec_armed && ((ui.page == P_THROWS && trk == AUX_PUNCH) || ui.page == P_PADS)))   /* (step
-                                                      * record: below) */
+            if (PF_DIRECT[i].pg == ui.page && !(ui.page == P_THROWS && trk == AUX_PUNCH && ui.rec_armed))   /* (step record: below) */
                 return PF_DIRECT[i].sid;
     }
     switch (ui.page) {
@@ -3765,7 +3753,7 @@ static uint16_t page_footer_str(int trk)
         if (ui.trickpg)
             return (uint16_t)(is_drum(sel_trk()) ? S_KNOB_1_3_TRICK_KNOB_2_4_VALUE_SELECT_CHANCE : S_KNOB_1_3_TRICK_KNOB_2_4_VALUE_SELECT_PLAYER);
         if (ui.chordmode && ui.page == P_STEPS)
-            return (uint16_t)(ui.chord_pool ? S_KEYS_CHOOSE_NOTES_SEQ_EXIT : pads_on() ? S_WHITE_1_8_CHOOSE_CHORD_SEQ_EXIT
+            return (uint16_t)(ui.chord_pool ? S_KEYS_CHOOSE_NOTES_SEQ_EXIT : pad_set(trk) ? S_KEYS_1_8_CHOOSE_CHORD_SEQ_EXIT
                               : S_KEYS_CHOOSE_CHORD_SEQ_EXIT);
         if (ui.len_key && (ui.held >> (ui.len_key - 1) & 1u))
             return (uint16_t)S_LET_GO_TO_SET_LENGTH_KNOBS_BOTH_STEPS;
@@ -3780,10 +3768,8 @@ static uint16_t page_footer_str(int trk)
         if (seq.rec || seq.rec_wait)
             return (uint16_t)S_KEYS_RECORD_REC_STOP;
         if (ui.btn >> B_SEQ & 1u)
-            return (uint16_t)(is_drum(trk) ? S_KEYS_CHOOSE_SOUND : pads_on() ? S_WHITE_1_8_CHOOSE_CHORD_OCT_SHIFT_OCTAV
+            return (uint16_t)(is_drum(trk) ? S_KEYS_CHOOSE_SOUND : pad_set(trk) ? S_KEYS_1_8_CHOOSE_CHORD_OCT_SHIFT_OCTAVE
                               : S_KEYS_CHOOSE_NOTES_OCT_SHIFT_OCTAVE);
-        if (ui.pad_in)
-            return (uint16_t)S_WHITE_STEPS_OCT_BARS_SEQ_HOLD_FOR_PADS;
         if (steps_page(ui.page) && tp_len(tpat(trk)) > 16)
             return (uint16_t)(is_drum(trk) ? S_WHITE_STEPS_BLACK_SOUND_OCT_BARS_SEQ_HOL
                                            : S_WHITE_STEPS_OCT_BARS_SEQ_HOLD_TO_CHOOSE);
@@ -3806,6 +3792,8 @@ static uint16_t page_footer_str(int trk)
             return (uint16_t)S_KEYS_WRITE_OCT_MOVE_REC_OCT_CLEAR_REC_DO;
         if (sl_page())
             return (uint16_t)S_HOLD_A_KEY_OCT_SPLITS_OCT_MERGES;
+        if (ui.page == P_CHORDS)
+            return (uint16_t)(pad_set(trk) ? S_KEYS_1_8_PLAY_CHORDS_SEQ_WRITE_ON_STEPS : S_KEYS_PLAY);
         if (trk == AUX_BRAIN)
             return (uint16_t)(ui.page == P_PLAY ? S_BLACK_ROUTE_TRACK : ui.page == P_SUB ? S_BLACK_CHOOSE_SOURCE : S_KEYS_CHORD);
         if (trk == AUX_WEAVE)
@@ -3887,7 +3875,7 @@ static void enc_line(char *t)
         return;
     if (n > 1 && !rec_settings())     /* SELECT names what it turns to where that is the point of the page */
         e = bpe_cat(t, p == P_CHARACTER ? S_SELECT_INSERT_2 : p == P_INSERT ? S_SELECT_SENDS : p == P_SENDS || p == P_NOFX ? S_SELECT_THROWS : p == P_ENV ? S_SELECT_FILTER : p == P_LFO ? S_SELECT_MORE_KNOBS : S_SELECT_PAGE);
-    if (p != P_SONG && (p != P_THROWS || trk == AUX_PUNCH) && (p < P_MASTER || p == P_NOFX || p == P_PADS) && !sl_page())   /* (Slices: no room; Arrange: its chip) */
+    if (p != P_SONG && (p != P_THROWS || trk == AUX_PUNCH) && (p < P_MASTER || p == P_NOFX) && !sl_page())   /* (Slices: no room; Arrange: its chip) */
         e = bpe_cat(e, *t ? S_ALGO_TRACK : S_ALGO_TRACK_2);
     if (p == P_THROWS && !rec_settings())
         e = s_cat(e, *t ? "|TOP KEY both" : T(TOP_KEY_both));
@@ -3898,7 +3886,7 @@ static void enc_line(char *t)
                         : steps_page(p) && is_drum(trk) ? T(sound)
                         : steps_page(p) && is_seqt(trk) ? T(pattern)
                         : (p == P_ENGINE || p == P_PLAY || p == P_ENV || p == P_ENV2) && is_drum(trk) ? T(key)
-                        : p == P_ENGINE && is_fx(trk) ? T(effect) : p == P_PADS ? T(set)
+                        : p == P_ENGINE && is_fx(trk) ? T(effect) : p == P_CHORDS ? T(set)
                         : sl_page() ? T(slice) : p == P_MIX ? T(track) : 0;   /* (Engine, Filter, the FX pages: the footer says it) */
         if (a)
             s_cat(bpe_cat(e, *t ? S_PRESET : S_PRESET_2), a);
@@ -4695,10 +4683,6 @@ static void list_steps(int trk)
         list_pick(A_SHIFT, v);
     }
     list_act0(A_DOUBLE);
-    if (ui.page == P_STEPS && pads_ok(trk)) {        /* what the keys are while they choose notes: ui.pad_in */
-        list_head(T(keys));
-        list_pick(A_STEP_KEYS, ui.pad_in ? T(pads) : T(notes));
-    }
     s_num(bar_t, T(bar_), (uint32_t)ui.bar + 1u);
     list_head(bar_t);
     list_act(A_LOOP_BAR, bar_loop(trk) == ui.bar ? T(on) : T(off));
@@ -6086,7 +6070,7 @@ static void steps_head(int trk, char *nm, char *t, uint32_t ft, int32_t w)
         return;
     } else
         bpe_cat(t, S_CHORD);
-    if (ui.pad_in) {                                 /* (the pads: the chord's name before its notes) */
+    if (pad_set(trk)) {                              /* (the track plays chords: its name before its notes) */
         e = t + s_len(t);
         chord_name(ui.rem, ui.nrem, e);
         if (*e && ui_tw(ft, t) > (is_aux(trk) ? w : w - 32) / 2)
@@ -6132,7 +6116,7 @@ static __attribute__((noinline)) void draw_steps_as(void)
     h = hash_u(h, ui.trickpg | (uint32_t)(ui.px_mode & PXB_ON) << 8 | (uint32_t)ui.rem_fx << 16 | (uint32_t)(ui.frame / 8 & 1u) << 31);
     h = hash_pat(h, tp);
     h = hash_s(hash_u(h, proj.trk[trk].par[TP_ENGINE]), proj.trk[trk].name);   /* the sound's name, shown */
-    h = hash_u(hash_bytes(h, ui.rem, sizeof ui.rem), ui.nrem | (uint32_t)ui.pad_in << 8);
+    h = hash_u(hash_bytes(h, ui.rem, sizeof ui.rem), ui.nrem | (uint32_t)(pad_set(trk) != 0) << 8);
     h = hash_u(h, lane_count(pats.lane) | (uint32_t)slen << 8);
     if (is_seqt(trk))
         h = hash_u(h, (uint32_t)bar_loop(trk));
@@ -8803,16 +8787,16 @@ static uint32_t play_hi;                             /* bright keys last passed 
 #endif
 static void play_notes_take(void)
 {
-    int trk = pads_shown() ? pads_heard() : sel_trk();   /* (COND's pads: the track that plays them) */
+    int trk = ui.page == P_CHORDS ? pads_heard() : sel_trk();   /* (COND's chords: the track that plays them) */
     play_m[0] = play_m[1] = play_m[2] = play_m[3] = 0;
     if (trk < 0 || trk >= NTRK || is_drum(trk))
         return;
     engine_trk_held(trk, play_m);
 }
-static __attribute__((noinline)) char *pad_name(char *t, int w, int brief)   /* pad w's chord: "Am7" */
+static __attribute__((noinline)) char *pad_name(char *t, int trk, int i, int brief)   /* track trk's chord i: "Am7" */
 {
-    uint8_t nt[SNOTES];
-    return chord_sym(nt, pad_get(w, nt), t, brief);
+    const int s = pad_set(trk) - 1;                  /* (by what it is, not by its notes: C6 is no Am7) */
+    return chord_put(t, pad_root(s, i, seq.brain_key), pad_quality(s, i), brief);
 }
 /* what track trk holds or, a MIDI track, has sent (play_m): "Held Am7 A3 C4 E4 G4", into t[64], w px wide at most */
 static void play_text(char *t, int trk, int32_t w)
@@ -8938,11 +8922,7 @@ static void draw_players(int trk)
             cv_text(231, LY(48, ty), &FONT_XS, ">", trk_ink(trk));
     }
 }
-static void pads_line(char *t, const char *of, int i, const uint8_t *nt, int n)   /* "Pad 3  Am  A3 C4 E4" */
-{
-    chord_line(t, s_cat(s_num(t, of, (uint32_t)i + 1u), "  "), nt, n, LARGE ? FT_XS : FT_S, 238);
-}
-static __attribute__((noinline)) int pads_lead(char *t)   /* COND's pads: "T2 leads the chords" if one does (FOLLOW) */
+static __attribute__((noinline)) int pads_lead(char *t)   /* COND's chords: "T2 leads the chords" if one does (FOLLOW) */
 {
     const int src = sel_trk() == AUX_BRAIN ? proj.trk[AUX_BRAIN].par[TP_E1] % 9 : 0;
     t[0] = 0;
@@ -8950,49 +8930,53 @@ static __attribute__((noinline)) int pads_lead(char *t)   /* COND's pads: "T2 le
         bpe_cat(s_cat(t, nm_at(TRACK_NAME, src - 1)), S_LEADS_THE_CHORDS);
     return src;
 }
-static __attribute__((noinline)) void pad_cell(int i, int st)   /* pad i's: st 1 the one pressed last, 2 sounding */
+static __attribute__((noinline)) void pad_cell(int i, int st)   /* key i's: st 0 none (off), 1, 2 selected, 3 sounding */
 {
-    static const uint8_t FACE[4] = {FT_B, FT_S, FT_S, FT_LXS};
-    const int big = LARGE;
-    const int32_t x = 1 + i % 4 * 60, y = (big ? 0 : 2) + i / 4 * (big ? 23 : 34), ch = big ? 21 : 31;
-    const uint32_t bg = st > 1 ? CK_NOW : st ? CK_PANEL2 : CK_PANEL;
+    static const uint8_t AT[NPAD] = {0, 1, 2, 3, 4, 5, 6, 8};   /* (in half keys) */
+    const int big = LARGE, black = AT[i] & 1;
+    const int32_t x = 1 + AT[i] * 24, ch = big ? 21 : 33, y = !big + (black ? 0 : ch + 2);
+    const uint32_t bg = st > 2 ? CK_NOW : st > 1 ? CK_PANEL2 : CK_PANEL;
     char t[24];
     uint32_t f;
     int k = 0;
-    ui_r(x, y, 58, HRC(ch, 4, bg));
-    if (st)
-        ui_fr(x, y, 58, HFR(ch, 4, CK_SEL, bg));
-    do {                                             /* (a long name: a size down, its short form, the small face) */
-        f = big && k < 3 ? FT_XS : FACE[k];
-        pad_name(t, i, k == 2);
-    } while (ui_tw(f, t) > 52 && ++k < 4);
-    ui_t(x + 29, big ? y : y + 11, t, FCAP(f, AL_C, st > 1 ? CK_BG : CK_TEXT, big ? 17 : 20));
+    ui_r(x, y, 46, HRC(ch, 4, bg));
+    if (st > 1)
+        ui_fr(x, y, 46, HFR(ch, 4, CK_SEL, bg));
     if (!big) {
         num_s((uint32_t)i + 1u, t);
-        ui_t(x + 4, y + 1, t, FSPEC(FT_XS, AL_L, st > 1 ? CK_BG : CK_DIM));
+        ui_t(x + 4, y + 1, t, FSPEC(FT_XS, AL_L, st > 2 ? CK_BG : CK_DIM));
     }
+    if (!st)
+        return;
+    do {                                             /* (a long name: its short form, the letters 1 px closer, a small face) */
+        f = k > 2 ? FT_LXS : big ? FT_XS : FT_B;
+        loom_track = k && !(k & 1);
+        pad_name(t, sel_trk(), i, k > 0);
+    } while (ui_tw(f, t) > 42 && ++k < 5);
+    ui_t(x + 23, big ? y : y + 12, t, FCAP(f, AL_C, st > 2 ? CK_BG : CK_TEXT, big ? 17 : 20));
+    loom_track = 0;
 }
-/* the chord pads: the set's eight chords, on white keys 1 to 8 as they lie, the one pressed last framed (lit while it
+/* Chords: the set's eight chords on the first 8 keys as they lie, F to C, the one pressed last framed (lit while it
  * sounds); under them its notes, then what the track that plays them holds (COND's: HEAR's track, or the way to choose
- * one), or in the chord editor what the step has; and on COND who leads its chords if a track does. The lines are made
- * first: they are what the page is redrawn for */
+ * one); and on COND who leads its chords if a track does. The lines are made first: they are what the page is redrawn for */
 static void draw_pads(void)
 {
-    const int to = pads_heard(), big = LARGE, on = ui.pad_key != 0;
+    const int trk = sel_trk(), set = pad_set(trk), to = pads_heard(), big = LARGE, on = ui.pad_key != 0;
     const uint32_t ft = big ? FT_XS : FT_S;
-    const int32_t l1 = big ? 45 : 71;
+    const int32_t l1 = big ? 45 : 72;
     char t[3][72], *e = t[1];                        /* (play_text's 64 after the track's name) */
     uint8_t nt[SNOTES];
-    uint32_t h = hash_tag2(0xA5u, (uint32_t)(pad_set() << 4 | seq.brain_key) << 6 | (uint32_t)(ui.pad_sel << 2 | big << 1 | on));
+    uint32_t h = hash_tag2(0xA5u, (uint32_t)(set << 4 | seq.brain_key) << 5 | (uint32_t)(ui.pad_sel << 2 | big << 1 | on));
     pads_lead(t[2]);
-    if (ui.pad_sel)
-        pads_line(t[0], T(Pad_), ui.pad_sel - 1, nt, pad_get(ui.pad_sel - 1, nt));
-    else
-        bpe_cat(t[0], S_PRESS_WHITE_KEYS_1_TO_8_TO_PLAY_CHORDS);
-    if (ui.page == P_STEPS && ui.chordmode) {
-        const int first = chord_first();
-        pads_line(e, T(Step_), ui.chord_bar * 16 + first, nt, step_notes(chord_step(sel_trk(), first), nt));
-    } else if (big && t[2][0] && !on)                    /* (large type: one line for both) */
+    if (set) {
+        const int n = pad_get(trk, ui.pad_sel, nt);
+        s_cat(pad_name(t[0], trk, ui.pad_sel, 0), "  ");
+        chord_notes(t[0], nt, n, n, ft, 238, 64);
+    } else
+        bpe_cat(t[0], S_CHORDS_ARE_OFF);
+    if (!set)
+        bpe_cat(e, S_TURN_KNOB_1_TO_CHOOSE_A_SET);
+    else if (big && t[2][0] && !on)                  /* (large type: one line for both) */
         s_cat(e, t[2]);
     else if (to < 0)
         bpe_cat(e, S_CHOOSE_HEAR_TO_LISTEN);
@@ -9013,12 +8997,12 @@ static void draw_pads(void)
         h = hash_s(h, t[i]);
     if (!begin_main(h))
         return;
-    ui_t(1, l1, t[0], ui.pad_sel ? FSPEC(ft, AL_L, CK_TEXT) : FSPEC(FT_LXS, AL_L, CK_DIM));
+    ui_t(1, l1, t[0], FSPEC(ft, AL_L, CK_TEXT));
     ui_tf(1, l1 + (big ? 18 : 16), t[1], FWCAP(ft, 238, CK_DIM, 0));
     if (!big)
         ui_t(1, l1 + 32, t[2], FSPEC(FT_S, AL_L, CK_NOW));
     for (int i = 0; i < NPAD; i++)
-        pad_cell(i, ui.pad_sel == i + 1 ? 1 + on : 0);
+        pad_cell(i, !set ? 0 : i != ui.pad_sel ? 1 : 2 + on);
 }
 /* the pitch classes a random track may use at present (the pool picker's dots): its follow mode's notes */
 static int rand_in_scale(int t, int pc)
@@ -9810,16 +9794,15 @@ static void draw_main(int trk)
     case P_ARRANGE: draw_arrange(trk); break;
     case P_SONG: draw_song(); break;
     case P_EUC: draw_euclid(trk); break;
-    case P_PADS: draw_pads(); break;
+    case P_CHORDS: draw_pads(); break;
     case P_STEPS: case P_BAR:                        /* (P_BAR: SEQ's second page of knobs, the same steps; 2026-12-04) */
-        if (pads_shown())
-            draw_pads();
-        else if (!ui.chordmode || !is_seqt(trk) || is_drum(trk))
-            draw_steps();
-        else if (ui.chord_pool)
-            draw_step_pool(trk);
+        if (ui.chordmode && is_seqt(trk) && !is_drum(trk))
+            if (ui.chord_pool)
+                draw_step_pool(trk);
+            else
+                draw_step_chord(trk);
         else
-            draw_step_chord(trk);
+            draw_steps();
         break;
     case P_CHARACTER: case P_INSERT: case P_FX1: case P_FX2: draw_slot(ui.page); break;
     case P_SENDS: draw_sends(); break;

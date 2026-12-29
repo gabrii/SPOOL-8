@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * The chord banks: A22's, by abektes (github.com/abektes/a22, core/chordsets.c at b9ba0b8), which derives from h1:
  * Copyright (c) 2026 Jake Handy, MIT License (LICENSING.md). How they are kept and played here is LOOM-8's own */
-/* The chord pads (P_PADS; Steps with INPUT on pads): 24 sets of eight chords, a white key each. A chord is so many semitones
- * above the scene's key and one of chords.h's qualities, both in a byte, so its notes and its name come from the same
+/* The chord pads (ARP's Chords page): 24 sets of eight chords, on the first 8 keys. A chord is so many semitones above the scene's key and one of chords.h's qualities, both in a byte, so its notes and its name come from the same
  * table the rest of LOOM-8 names chords by. The root is where the keys have it (the lowest F to E they reach at this
  * octave), the others above it in close position: a ninth an octave up, m11's eleventh too */
 #ifndef LOOM_PADSETS_H
@@ -10,7 +9,7 @@
 #include "chords.h"
 #include "pattern.h"
 
-#define NPAD 8                                       /* a set's chords: white keys 1 to 8 */
+#define NPAD 8                                       /* a set's chords: the first 8 keys */
 #define NPADSET 24
 #define PAD_MAX 5                                    /* a chord's notes, at most */
 #define PAD(r, q) ((uint8_t)((CQ_##q - 1 - (CQ_##q > CQ_5 ? 2 : 0)) * 12 + (r)))   /* (mMaj7 and 5: in no set, and with them a
