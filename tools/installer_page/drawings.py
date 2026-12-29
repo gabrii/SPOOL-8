@@ -156,7 +156,7 @@ def apc(edge, right=0):
 
 def large(x, y, w, h):
     """the app's large screen: the tracks with SOLO and MUTE at the left, the knobs' values over the APC's pads and buttons"""
-    left, gap, row, tall = .27 * w, w / 90, h / 8, .16 * h
+    left, gap, row, tall = .27 * w, w / 90, h / 8, .225 * h
     out, x0 = [], x + left + 3 * gap
     cell, top = (x + w - x0 - 3 * gap) / 4, y + 2 * (tall + gap) + gap
     pad, high = (x + w - x0 - 12 * gap) / 11, (y + h - top - 4 * gap) / 5
@@ -166,9 +166,10 @@ def large(x, y, w, h):
         out += [box(x, at - 4.5, 4, 9, 1.5, ink), box(x + 7, at - 2.5, meter, 5, 2.5, "#26262c"), box(x + 7, at - 2.5, meter * METERS[i] / 4, 5, 2.5, ink)]
         out += [box(x + left - 19 + 10 * j, at - 4.5, 9, 9, 2, WEFT) for j in range(2)]
         a, b = x0 + (cell + gap) * (i % 4), y + (tall + gap) * (i // 4)
-        out += [box(a, b, cell, tall, 3.5, PANEL), f'<text x="{a + cell / 2:.4g}" y="{b + .57 * tall:.4g}" text-anchor="middle" font-size="{.48 * tall:.3g}" '
-                f'font-weight="700" fill="{TEXT}">{round(v * 127)}</text>', box(a + 5, b + .7 * tall, cell - 10, .15 * tall, .075 * tall, WEFT),
-                box(a + 5, b + .7 * tall, (cell - 10) * v, .15 * tall, .075 * tall, ink)]
+        out += [box(a, b, cell, tall, 4, PANEL), box(a + cell / 2 - 7, b + .1 * tall, 14, .08 * tall, .04 * tall, "#5a5a62"),
+                f'<text x="{a + cell / 2:.4g}" y="{b + .62 * tall:.4g}" text-anchor="middle" font-size="{.4 * tall:.3g}" font-weight="700" fill="{TEXT}">'
+                f'{round(v * 127)}</text>', box(a + 5, b + .76 * tall, cell - 10, .14 * tall, .07 * tall, WEFT),
+                box(a + 5, b + .76 * tall, (cell - 10) * v, .14 * tall, .07 * tall, ink)]
         out += [box(x0 + (pad + gap) * i, top + (high + gap) * (4 - r), pad, high, 2, ink, f' class="pad{" on" if r <= METERS[i] else ""}"') for r in range(5)]
     a, b = x0 + 8 * (pad + gap) + gap, x0 + 9 * (pad + gap) + 2 * gap
     out += [box(a, top + (high + gap) * r, pad, high, 2, WEFT) for r in range(5)] + [box(b, top + 4 * (high + gap), 2 * pad + gap, high, 2, WEFT)]
