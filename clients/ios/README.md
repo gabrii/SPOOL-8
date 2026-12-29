@@ -1,13 +1,14 @@
-# LOOM-8 Control for iPhone
+# LOOM-8 Control for iPhone and iPad
 
 The same app as on Android: its engine, protocol and screens are [`../shared`](../shared/), in Kotlin. Here are the Xcode project
-and the little Swift that shows it. What is the iPhone's own in Kotlin (CoreMIDI for the cable, CoreBluetooth for the FM-1) is in
+and the little Swift that shows it. What is Apple's own in Kotlin (CoreMIDI for the cable, CoreBluetooth for the FM-1) is in
 `../shared/src/iosMain/`.
 
 ## Install it without building
 
 Until it is in the App Store, each release has the app as a file, `loom-control-<version>-ios-unsigned.ipa`, that you sign with an
-Apple ID of your own. A free one will do. It takes a Mac or a Windows PC, and an iPhone with iOS 16 or later.
+Apple ID of your own. A free one will do. It takes a Mac or a Windows PC, and an iPhone or iPad with iOS 16 or later (what is
+said here of the iPhone goes for the iPad too).
 
 1. Get [Sideloadly](https://sideloadly.io/) on the computer. On Windows it needs iTunes and iCloud from Apple's site, not the
    Microsoft Store's.
@@ -44,7 +45,9 @@ then choose the iPhone at the top of Xcode and press Run. If Apple says that the
 
 ## In use
 
-- **USB**: an iPhone with USB-C, with the APC Key 25 MK2 and the FM-1 on a powered USB-C hub.
+- **On an iPad** the APC's pads and buttons are on the screen too, either way up, and in a window of its own next to other apps. A
+  small window has the iPhone's screen.
+- **USB**: an iPhone or iPad with USB-C, with the APC Key 25 MK2 and the FM-1 on a powered USB-C hub.
 - **Bluetooth**: the FM-1 only; the app asks for the permission in the Devices menu.
 - iOS puts an app to sleep soon after it leaves the screen. So the app then lets go of the FM-1 and the APC (held keys, lights), and
   links again when it is back.

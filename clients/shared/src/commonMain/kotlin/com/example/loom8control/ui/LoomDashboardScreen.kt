@@ -194,7 +194,9 @@ private fun Dashboard(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.bg)
-            .absolutePadding(tracksLeft, edges.panelTop, edges.panelRight, edges.panelBottom),
+            .absolutePadding(tracksLeft, edges.panelTop, edges.panelRight, edges.panelBottom)
+            // (only a small window is upright: its round corners are nobody's to ask about)
+            .padding(if (form.isUpright) 4.dp else 0.dp),
     ) {
         if (maxWidth >= maxHeight) {
             Row(
@@ -1137,7 +1139,7 @@ private fun KnobCell(
             FitText(
                 text = knob.name,
                 sameSizeAs = rowNames,
-                maxSize = if (isLarge) 18.dp else 24.dp,
+                maxSize = if (isLarge) 34.dp else 24.dp,
                 color = nameColor,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.fillMaxWidth().weight(if (isLarge) 0.25f else 0.33f),
@@ -1149,7 +1151,7 @@ private fun KnobCell(
                 }
                 FitText(
                     text = knob.valueText,
-                    maxSize = 28.dp,
+                    maxSize = if (isLarge) 64.dp else 28.dp,
                     color = valColor,
                     fontWeight = FontWeight.Bold,
                     modifier = placed.fillMaxWidth().weight(1f),
@@ -1166,8 +1168,8 @@ private fun KnobCell(
             val measurer = rememberTextMeasurer()
             val density = LocalDensity.current
             val style = fitStyle(FontWeight.Medium)
-            val valueHeight = if (isLarge) min(maxHeight * 0.6f, 56.dp) else VALUE_HEIGHT
-            val labelRoom = min((maxHeight - valueHeight) * 0.9f, if (isLarge) 24.dp else LABEL_MAX * 2)
+            val valueHeight = if (isLarge) min(maxHeight * 0.6f, 110.dp) else VALUE_HEIGHT
+            val labelRoom = min((maxHeight - valueHeight) * 0.9f, if (isLarge) max(maxHeight * 0.18f, 24.dp) else LABEL_MAX * 2)
             val labels = remember(rowNames, style, constraints, density) {
                 fitLabels(rowNames, measurer, density, style, maxWidth, labelRoom)
             }
@@ -1181,10 +1183,10 @@ private fun KnobCell(
                 }
                 FitText(
                     text = knob.valueText,
-                    maxSize = if (isLarge) 46.dp else 36.dp,
+                    maxSize = if (isLarge) valueHeight * 0.84f else 36.dp,
                     color = valColor,
                     fontWeight = FontWeight.Bold,
-                    modifier = placed.fillMaxWidth().height(valueHeight),
+                    modifier = placed.fillMaxWidth().height(valueHeight).padding(horizontal = if (isLarge) 8.dp else 0.dp),
                 )
             }
         }

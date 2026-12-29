@@ -223,6 +223,7 @@ private fun Pad(
         contentAlignment = Alignment.Center,
     ) {
         val ink = when {
+            pad.level >= 0.7f && isOn -> if (steady.luminance() > 0.18f) palette.bg else palette.text
             steady.luminance() > 0.28f -> palette.bg
             pad.rgb != null && pad.level > 0.2f -> lerp(color, palette.text, 0.45f)
             else -> palette.faint
@@ -322,7 +323,7 @@ private fun KeyLabel(text: String, color: Color, max: Dp, modifier: Modifier = M
     if (text.isEmpty()) return
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val lines = text.split('\n')
-        val size = minOf(max, maxWidth * 0.86f / (lines.maxOf { it.length } * 0.53f), maxHeight * 0.8f / (lines.size * 1.1f))
+        val size = minOf(max, maxWidth * 0.8f / (lines.maxOf { it.length } * 0.53f), maxHeight * 0.8f / (lines.size * 1.1f))
         Text(
             text = text,
             color = color,

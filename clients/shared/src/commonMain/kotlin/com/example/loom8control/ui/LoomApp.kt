@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,7 +71,10 @@ private fun LoomScreens(
     val palette = remember(dashboard.themeIx) { loomPaletteFor(dashboard.themeIx) }
     val isLarge = LocalWindowForm.current.isLarge
     val isApcShown = isLarge && config.showPads
-    LaunchedEffect(svc, isApcShown) { svc?.setApcShown(isApcShown) }
+    DisposableEffect(svc, isApcShown) {
+        if (isApcShown) svc?.setApcShown(true)
+        onDispose { if (isApcShown) svc?.setApcShown(false) }
+    }
 
     BackHandler(enabled = app.showGuide || app.activeOverlayTab != null) {
         if (app.showGuide) {

@@ -68,7 +68,7 @@ Add focused tests in `tests/host/controller_test.py` exercising every new LCP co
 
 ## 3. Android Engine, Dashboard & Visual Guide
 
-Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/example/loom8control/` (Android and iPhone both run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
+Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/example/loom8control/` (Android, iPhone and iPad all run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
 
 1. **`protocol/LcpConstants.kt`:** Add new command/message IDs, `UI_NAV_*` opcodes, `PF_*` flags, `PAGE_NAMES` / `sectionFor` entries.
 2. **`engine/LoomUiState.kt`:** Extend enums (`MiddleView`, `PadMode`, etc.) and UI state fields if needed.
@@ -78,9 +78,11 @@ Update the companion app in lockstep inside `clients/shared/src/commonMain/kotli
    - Keep APC soft-key LEDs truthful (dual-destination buttons solid on 1st dest / blink on 2nd dest; `STOP ALL` solid white whenever in `TRACK_SEQ`; `PLAY` pulses with BPM; Lime Pad 8 alias state machine preserved across `T1–T7` clicks and restored only via Algorithm scrolling to `T8` or wrapping past `MOD` to `T1`).
    - Update `drawAllHardware()`, `drawHardwareButtons()`, `buildUiState()`, `releaseAllHeld()`, and `markDisconnected()`.
 4. **`ui/LoomDashboardScreen.kt`:** Keep Row 1 compact (`compact = true`; what it draws comes from each knob's flags, not its position) and Row 2 full-height with FM-1-exact `KnobValueBar` (bars, centered bipolar, feathered 1.5 px switch pills, `PF_GLOBAL` aux accent).
-5. **`ui/LoomGuideOverlay.kt`:** Keep the interactive Visual Guide in sync (Overview zones, action cards, and animated APC mockups — zero MIDI note/CC numbers in user-facing copy).
-6. **Version bump (for user-visible feature batches):** Bump `versionCode` / `versionName` in `clients/android/app/build.gradle.kts` AND the matching version footer string in `ui/ConnectionSettingsSheet.kt` AND both versions in `clients/ios/Config.xcconfig`.
-7. **`clients/shared/src/commonTest/.../LoomControlEngineTest.kt`:** Update changed expectations and add deterministic unit tests covering every new gesture, LED color/blink state, alias transition, and disconnect path.
+   On a large screen (`ui/WindowForm.kt`) it is laid out by `LargeDashboard`; a phone's screens don't change with it.
+5. **`ui/ApcPanel.kt` and `engine/ApcUi.kt`:** The APC to play on, on large screens. It is lit by the engine's own lights and presses its APC messages, so a new mapping works there by itself: only what its pads (`padLabel()` in the engine) and buttons (`bottomKeys()`, `sideKeys()`) are called has to follow.
+6. **`ui/LoomGuideOverlay.kt`:** Keep the interactive Visual Guide in sync (Overview zones, action cards, and animated APC mockups — zero MIDI note/CC numbers in user-facing copy).
+7. **Version bump (for user-visible feature batches):** Bump `versionCode` / `versionName` in `clients/android/app/build.gradle.kts` AND the matching version footer string in `ui/ConnectionSettingsSheet.kt` AND both versions in `clients/ios/Config.xcconfig`.
+8. **`clients/shared/src/commonTest/.../LoomControlEngineTest.kt`:** Update changed expectations and add deterministic unit tests covering every new gesture, LED color/blink state, alias transition, and disconnect path.
 
 ## 4. Update Documentation
 

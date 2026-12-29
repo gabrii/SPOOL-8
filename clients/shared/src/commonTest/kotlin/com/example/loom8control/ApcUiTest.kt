@@ -136,4 +136,23 @@ class ApcUiTest {
         assertEquals(PadMotion.PULSE, engine.buildApcUi().pads[1].motion)
         assertEquals(PadMotion.STEADY, engine.buildApcUi().pads[0].motion)
     }
+
+    @Test
+    fun theSessionTellsOfItOnlyWhileItIsShown() {
+        val rig = SessionRig().start()
+        val session = rig.session
+        val dark = session.apcState.value
+        session.pressApc(ApcKeys.STOP_ALL, true)
+        rig.loop.run()
+        assertEquals(dark, session.apcState.value)
+        session.setApcShown(true)
+        rig.loop.run()
+        session.pressApc(ApcKeys.SHIFT, true)
+        rig.loop.run()
+        assertTrue(session.apcState.value.isShiftHeld)
+        session.setApcShown(false)
+        session.pressApc(ApcKeys.SHIFT, false)
+        rig.loop.run()
+        assertTrue(session.apcState.value.isShiftHeld)
+    }
 }
