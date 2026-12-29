@@ -7534,6 +7534,13 @@ static int play_keys_page(void)
     const int g = page_group(ui.page);
     return g >= G_EDIT && g < G_GLO && ui.page != P_THROWS && ui.page != P_WEAVE;
 }
+static int pad_sounds(void)                      /* the key of the chord that sounds, -1 none: held, or let go and the arp latched
+                                                  * on it (not one nobody hears: COND's with HEAR off) */
+{
+    const int t = play_trk(), k = ui.pad_key ? ui.pad_key - 1 : ui.pad_sel;
+    return t >= 0 && ui.pad_trk == keys_trk() && is_pad(k) &&
+           (ui.pad_key || (seq.player[t].latched && seq.player[t].arp_as_is)) ? k : -1;
+}
 static void leds(void)
 {
     uint32_t b = 0, k = 0, dim = 0, mid = 0, i;
@@ -7720,13 +7727,24 @@ static void leds(void)
                     dim |= 1u << PXB_KEY;
             }
         }
-        for (i = 0; i < NPAD; i++)               /* the keys that play chords, wherever they do: the glow, lit while one
-                                                  * sounds; on Chords the one its knobs are for brighter */
-            if (is_pad((int)i)) {
-                k &= ~(1u << i);
-                mid &= ~(1u << i);
-                *(ui.pad_key == i + 1u ? &k : ui.page == P_CHORDS && ui.pad_sel == i ? &mid : &dim) |= 1u << i;
-            }
+        const int pk = pad_sounds();
+        const uint32_t down = ui.keys | ctl_ext_keys_mask(trk);
+        for (i = 0; i < NKEYS; i++) {            /* the keys that play chords, wherever they do: the glow; on Chords the one
+                                                  * its knobs are for brighter. While a chord sounds: its key lit, and all
+                                                  * the keys that play show the notes as the track plays them (keys down:
+                                                  * the glow) */
+            const uint32_t m = 1u << i, n = (uint32_t)(KEY_BASE + ui.oct * 12) + i;
+            const int pad = is_pad((int)i);
+            if (!pad && (pk < 0 || key_free((int)i) == KM_NONE))
+                continue;
+            k &= ~m, mid &= ~m, dim &= ~m;
+            if (pk < 0)
+                *(ui.pad_key == i + 1u ? &k : ui.page == P_CHORDS && ui.pad_sel == i ? &mid : &dim) |= m;
+            else if ((int)i == pk || (n < 128 && (play_m[n >> 5] >> (n & 31) & 1u)))
+                k |= m;
+            else if (!pad)
+                dim |= down & m;
+        }
     }
     loom_lights(b, k, proj.lights == 1, (dim | mid) & ~k, rec);
     plat_lights_mid(0, mid & ~k);
