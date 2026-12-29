@@ -419,6 +419,7 @@ NAMES(BTN_LABEL, NB, "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "
 NAMES(TRACK_NAME, NALLTRK, "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "COND", "THROW",
                            "FX 1", "FX 2", "WEAVE");
 NAMES(NOTE_NAME, 12, "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B");
+NAMES(INV_NAME, PAD_MAX, "root", "1st", "2nd", "3rd", "4th");   /* a chord's inversions: its lowest note */
 /* the step components (SC_*: the OP-XY's 14, on the white keys with HOME and a step held), their letter on
  * the grid and their name */
 static const uint16_t COMP_NAME_OFF[NSC] = {S_NONE, S_PULSE, S_HOLD, S_RATCHET, S_VELOCITY, S_RAMP_UP, S_RAMP_DOWN, S_RANDOM, S_GLIDE, S_BEND, S_TONALITY, S_JUMP, S_CYCLE_LOCK, S_CYCLE_TRICK, S_CYCLE_STEP, S_FLAM};
@@ -590,9 +591,9 @@ static int sm_parent(int s) { return s >= SM_BT && s <= SM_ADVANCED ? SM_SETTING
 static const char *list_title(void);                /* (below: the list's name, in the header) */
 
 /* the undo: one stage, whatever was changed last (HOME + REC swaps it back, HOME + PLAY swaps again: redo): a
- * pattern with its locks, a track's sound (or T2-T8 at once), the master, the arrangement (song, scenes, weave), or a
- * track's slice points */
-enum { U_PAT, U_SOUND, U_MASTER, U_ARR, U_CUTS };
+ * pattern with its locks, a track's sound (or T2-T8 at once), the master, the arrangement (song, scenes, weave), a
+ * track's slice points, or its chords */
+enum { U_PAT, U_SOUND, U_MASTER, U_ARR, U_CUTS, U_CHORDS };
 #define UNDO_LANES 25                     /* (a pattern's lanes, one a page of 64 steps: as many as fit beside the song's stage) */
 static struct {
     uint8_t valid, redo, kind, trk, n, pt, nl, rsv;
@@ -604,6 +605,7 @@ static struct {
         struct { trk_t s; cuts_t cut; } sc;          /* U_CUTS: cut, a track's points (v[0] 0: none). PASTE SOUND's
                                                       * U_SOUND (nl 1): its sound and them */
         uint8_t master[NMS];
+        struct { uint8_t set, own[NPAD * 2]; } ch;   /* U_CHORDS: the track's set, its own chords (pad_own) */
         struct { song_t song; scene_t scene[NSCENE]; wvpat_t weave[NPATT]; } a;
     } u;
 } undo LOOM_CR;
@@ -1263,25 +1265,52 @@ static int x_page(int t)                             /* the engine has a second 
 }
 /* ---- the chord pads (P_CHORDS): on the first 8 keys, F to C, of every page where the keys play, once the track has a set.
  * Its set is above its weave's rule in rsv[2], in NWVs (a firmware before this reads the rule alone): 0 off, then
- * seq/padsets.h's from 1 */
+ * seq/padsets.h's from 1, then PAD_USER */
 static int pads_ok(int t)                            /* a track with chords: COND, or one that plays pitches from its keys (a
                                                       * kit's and a slice's are sounds, random's come from its pool) */
 {
     return t == AUX_BRAIN || (t < NTRK && !is_drum(t) && !slices_on(t) && pl_type(t) != PL_RAND);
 }
-static int pad_set(int t)                            /* track t's set, 0 off (and for one this firmware doesn't know) */
+/* a track's own chords, "user" (T1-T8, COND): eight words in WEAVE's par[], in the bytes a kit's keys have on T1-T8 and no
+ * code reads on WEAVE. A word is PAD_TAG plus the chord's number (seq/padsets.h): no parameter goes up to its high byte,
+ * so an older project has no such chords there, and needs no new format */
+#define PAD_USER (NPADSET + 1)
+#define PAD_TAG 0xA800
+_Static_assert(AUX_BRAIN == NTRK && TP_DRUM0 + (NTRK + 1) * NPAD * 2 <= TP_DRUMX0, "the tracks' own chords: within a kit's keys");
+static uint8_t *pad_own(int t) { return &proj.trk[AUX_WEAVE].par[TP_DRUM0 + t * NPAD * 2]; }
+static int pad_own_get(int t, int i)                 /* its chord i's number; -1 there is none */
+{
+    const uint8_t *w = pad_own(t) + i * 2;
+    const uint32_t c = (uint32_t)(w[1] << 8 | w[0]) - PAD_TAG;
+    return c < PAD_CODES ? (int)c : -1;
+}
+static __attribute__((noinline)) int pad_last(int t) /* the last set the track has to choose: PAD_USER if it has its own */
+{
+    for (int i = 0; i < NPAD; i++)
+        if (pad_own_get(t, i) < 0)
+            return NPADSET;
+    return PAD_USER;
+}
+static int pad_set(int t)                            /* track t's set, 0 off (and for one that isn't there) */
 {
     const int s = pads_ok(t) ? proj.trk[t].rsv[2] / NWV : 0;
-    return s <= NPADSET ? s : 0;
+    return s <= NPADSET || s <= pad_last(t) ? s : 0;
+}
+static int pad_chord(int t, int i)                   /* its chord i's number (its set is on) */
+{
+    const int s = pad_set(t);
+    return s > NPADSET ? pad_own_get(t, i) : pad_code(s - 1, i);
 }
 static int pad_get(int t, int i, uint8_t *nt)        /* its chord i's notes now, at the keys' octave; how many */
 {
-    return pad_notes(pad_set(t) - 1, i, seq.brain_key, KEY_BASE + ui.oct * 12, nt);
+    return pad_notes(pad_chord(t, i), seq.brain_key, KEY_BASE + ui.oct * 12, nt);
 }
 static __attribute__((noinline)) char *pad_set_name(int s)   /* "lofi 2" */
 {
     static char t[12];
-    if (s)
+    if (s == PAD_USER)
+        s_cat(t, T(user));
+    else if (s)
         s_num(t, nm_at(PADFAM_N, (s - 1) / 3), (uint32_t)(s - 1) % 3u + 1u);
     else
         s_cat(t, T(off));
@@ -1913,7 +1942,8 @@ typedef struct {
     uint8_t ctr;                                     /* the bar from its centre (a master filter's: LP to the left, HP
                                                       * to the right, off a mark at the centre) */
     uint8_t file;                                    /* its value a file's name (a sample, an instrument): never split at a
-                                                      * hyphen ("Zero-" / "G_Deep" ran into "sample"), at a space as before */
+                                                      * hyphen ("Zero-" / "G_Deep" ran into "sample"), at a space as before.
+                                                      * 2: a chord's type, never in capitals (m7 is no M7) */
     uint8_t lst;                                     /* its value a choice from a list, not an amount: where it is in the list
                                                       * (knob_bar: a pill an option, or a thumb) */
     uint8_t glb;                                     /* the project's, on a page in the track's color: its bar in the project's */
@@ -3070,9 +3100,24 @@ static void page_knobs(knob_t *k)
         }
         break;
     }
-    case P_CHORDS:                                   /* the track's set; COND's, the track that plays it (as on its Engine) */
-        kv(&k[0], T(set), pad_set_name(pad_set(trk)), pad_set(trk), NPADSET);
+    case P_CHORDS:                                   /* the track's set; the chord pressed last: its root, type and
+                                                      * inversion. COND's KNOB 4, the track that plays them (as on its Engine) */
+        kv(&k[0], T(set), pad_set_name(pad_set(trk)), pad_set(trk), pad_last(trk));
         k[0].lst = 1;
+        if (pad_set(trk)) {
+            const int c = pad_chord(trk, ui.pad_sel), q = pad_quality(c);
+            uint8_t nt[PAD_MAX];
+            char t[12];
+            kname(&k[1], T(root), NOTE_NAME, pad_root(c, seq.brain_key), 12);
+            if (q == CQ_MAJ)
+                s_cat(t, T(maj));
+            else
+                chord_put(t, -1, q, 0);
+            kv(&k[2], T(type), t, q - CQ_MAJ, CQ_N - 1 - CQ_MAJ);
+            k[2].lst = 1;
+            k[2].file = 2;
+            kname(&k[3], T(inversion), INV_NAME, c / PAD_INV, pad_notes(c % PAD_INV, 0, 1, nt));
+        }
         if (trk == AUX_BRAIN)
             kname(&k[3], nm_at(BRAIN_KNOB, 2), LINK_NAME, proj.trk[AUX_BRAIN].par[TP_E4], 9);
         break;
@@ -3276,7 +3321,7 @@ static void knob_large(int32_t cx, const knob_t *k, int hot, uint32_t vc)
         x = cv_text(cx - w / 2, y, f, a, ui_col(vc)) + gap;
         loom_track = 0;
         cv_text(x, y + f->h - u->h - (big ? 3 : 2), u, v + sp + 1, K_DIM);
-    } else if (ui_tw(FT_LM, v) <= KL_VW)
+    } else if (k->file < 2 && ui_tw(FT_LM, v) <= KL_VW)
         ui_t(cx, 22, v, FCAP(FT_LM, AL_C, vc, 34));
     else if (v[sp]) {                                /* two words: two lines */
         ui_tf(cx, 21, a, FWCAP_C(FT_XS, KL_VW, vc, 0));
@@ -8793,10 +8838,14 @@ static void play_notes_take(void)
         return;
     engine_trk_held(trk, play_m);
 }
-static __attribute__((noinline)) char *pad_name(char *t, int trk, int i, int brief)   /* track trk's chord i: "Am7" */
+static __attribute__((noinline)) char *pad_name(char *t, int trk, int i, int how)   /* track trk's chord i: "Am7", "C6/A"; how:
+                                                      * 1 brief, 2 without the "/A" */
 {
-    const int s = pad_set(trk) - 1;                  /* (by what it is, not by its notes: C6 is no Am7) */
-    return chord_put(t, pad_root(s, i, seq.brain_key), pad_quality(s, i), brief);
+    const int c = pad_chord(trk, i), r = pad_root(c, seq.brain_key);   /* (by what it is, not by its notes: C6/A is no Am7) */
+    uint8_t nt[PAD_MAX];
+    pad_get(trk, i, nt);
+    t = chord_put(t, r, pad_quality(c), how & 1);
+    return how & 2 || nt[0] % 12 == r ? t : s_cat(s_cat(t, "/"), nm_at(NOTE_NAME, nt[0] % 12));
 }
 /* what track trk holds or, a MIDI track, has sent (play_m): "Held Am7 A3 C4 E4 G4", into t[64], w px wide at most */
 static void play_text(char *t, int trk, int32_t w)
@@ -8948,11 +8997,12 @@ static __attribute__((noinline)) void pad_cell(int i, int st)   /* key i's: st 0
     }
     if (!st)
         return;
-    do {                                             /* (a long name: its short form, the letters 1 px closer, a small face) */
-        f = k > 2 ? FT_LXS : big ? FT_XS : FT_B;
-        loom_track = k && !(k & 1);
-        pad_name(t, sel_trk(), i, k > 0);
-    } while (ui_tw(f, t) > 42 && ++k < 5);
+    do {                                             /* (a long name: its short form, the letters 1 px closer, a small face;
+                                                      * then all that without its bass) */
+        f = k % 5 > 2 ? FT_LXS : big ? FT_XS : FT_B;
+        loom_track = k % 5 == 2 || k % 5 == 4;
+        pad_name(t, sel_trk(), i, (k % 5 > 0) | (k > 4) << 1);
+    } while (ui_tw(f, t) > 42 && ++k < 10);
     ui_t(x + 23, big ? y : y + 12, t, FCAP(f, AL_C, st > 2 ? CK_BG : CK_TEXT, big ? 17 : 20));
     loom_track = 0;
 }
@@ -8995,6 +9045,8 @@ static void draw_pads(void)
 #endif
     for (int i = 0; i < 3; i++)
         h = hash_s(h, t[i]);
+    for (int i = 0; set && i < NPAD; i++)
+        h = hash_u(h, (uint32_t)pad_chord(trk, i));
     if (!begin_main(h))
         return;
     ui_t(1, l1, t[0], FSPEC(ft, AL_L, CK_TEXT));

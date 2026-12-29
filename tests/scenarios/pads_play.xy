@@ -43,12 +43,12 @@ expect heldnotes 3 65 69 72
 key 3 up
 tap OCT-
 wait 60
-# the set changes, and goes, while it is held
+# the set changes while it is held: its chord there; off, and what sounds ends with the key
 key 3 down
 wait 60
 turn K1 1
 wait 60
-expect heldnotes 3 53 57 60
+expect heldnotes 3 53 57 60 67
 key 3 up
 wait 60
 expect heldnotes 3
@@ -56,7 +56,7 @@ key 0 down
 wait 60
 turn K1 -2
 wait 60
-expect heldnotes 3 60 64 67 74
+expect heldnotes 3 60 64 67
 key 0 up
 wait 60
 expect heldnotes 3

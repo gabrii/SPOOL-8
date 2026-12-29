@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MIT
  * The chord banks: A22's, by abektes (github.com/abektes/a22, core/chordsets.c at b9ba0b8), which derives from h1:
  * Copyright (c) 2026 Jake Handy, MIT License (LICENSING.md). How they are kept and played here is LOOM-8's own */
-/* The chord pads (ARP's Chords page): 24 sets of eight chords, on the first 8 keys. A chord is so many semitones above the scene's key and one of chords.h's qualities, both in a byte, so its notes and its name come from the same
- * table the rest of LOOM-8 names chords by. The root is where the keys have it (the lowest F to E they reach at this
- * octave), the others above it in close position: a ninth an octave up, m11's eleventh too */
+/* The chord pads (ARP's Chords page): 24 sets of eight chords, on the first 8 keys. A chord is so many semitones above the
+ * scene's key and one of chords.h's qualities, both in a byte, so its notes and its name come from the same table the rest
+ * of LOOM-8 names chords by. The root is where the keys have it (the lowest F to E they reach at this octave), the others
+ * above it in close position: a ninth an octave up, m11's eleventh too */
 #ifndef LOOM_PADSETS_H
 #define LOOM_PADSETS_H
 #include "chords.h"
@@ -43,15 +44,33 @@ static const uint8_t PADSETS[NPADSET][NPAD] = {
     {PAD(0, M7), PAD(10, M7), PAD(8, MAJ7), PAD(1, MAJ7), PAD(5, M11), PAD(6, MAJ7), PAD(3, MIN), PAD(7, 7SUS4)},   /* dark 3 */
 };
 #undef PAD
-static inline int pad_quality(int set, int pad)      /* CQ_* */
+/* a chord as one number, a set's (pad_code) and a track's own (pages.c pad_own) alike: its root in semitones above the key, plus
+ * 12 a quality (CQ_* less 1), plus PAD_INV an inversion: which of its notes, counted from the root, is the lowest */
+#define PAD_INV (12 * (CQ_N - 1))
+#define PAD_CODES (PAD_INV * PAD_MAX)
+static inline int pad_code(int set, int pad)
 {
-    const int q = PADSETS[set][pad] / 12 + 1;
-    return q < CQ_MMAJ7 ? q : q + 2;
+    const int c = PADSETS[set][pad];
+    return c < 12 * (CQ_MMAJ7 - 1) ? c : c + 24;
 }
-static inline int pad_root(int set, int pad, int key) { return (key + PADSETS[set][pad]) % 12; }   /* its pitch class */
-/* a pad's notes from the lowest, on keys whose first is LOW (1 to 116); how many (what is past 127 is left out) */
-static inline int pad_notes(int set, int pad, int key, int low, uint8_t *nt)
+static inline int pad_quality(int c) { return c / 12 % (CQ_N - 1) + 1; }      /* CQ_* */
+static inline int pad_root(int c, int key) { return (key + c) % 12; }         /* its pitch class */
+/* a chord's notes from the lowest, on keys whose first is LOW (1 to 116); how many (what is past 127 is left out). The root
+ * is where the keys have it; an inversion takes the notes below its lowest up an octave, and all of it down one where that
+ * leaves the keys' first octave above the root */
+static inline int pad_notes(int c, int key, int low, uint8_t *nt)
 {
-    return notes_unpack(chord_of(pad_quality(set, pad), low + (pad_root(set, pad, key) + 120 - low) % 12), nt);
+    const int root = low + (pad_root(c, key) + 120 - low) % 12;
+    const uint32_t w = chord_of(pad_quality(c), root);
+    uint32_t m = (w & 0xFFFFFFu) << 1 | 1u, b = m;   /* (bit n: the note n above the root) */
+    for (int i = c / PAD_INV; i > 0; i--)
+        b &= b - 1u;
+    if (!b)                                          /* (it has no such note) */
+        return notes_unpack(w, nt);
+    b &= 0u - b;
+    while ((m & (0u - m)) != b)
+        m += (m & (0u - m)) * 4095u;
+    const int up = __builtin_ctz(m);
+    return notes_unpack(NOTES_WIDE | (uint32_t)(root + up % 12) << 24 | m >> up >> 1, nt);
 }
 #endif

@@ -964,13 +964,25 @@ A [player](#players) takes the chord as it takes held keys. Set Players to arp a
 
 To write chords, hold **SEQ**, press one of the first 8 keys, let go, and tap a step. To change the chord on a step, hold the step, tap **SEQ** and press a key. Tap **SEQ** again when you're done. You can record chords too, live or step by step.
 
-The set is saved with the project. Changing it, or the key, leaves the steps you've written as they are.
+The set is saved with the project. Changing it, or one of its chords, or the key, leaves the steps you've written as they are.
 
 Kits, sliced samples and tracks on random have no Chords page.
 
+### Change a chord
+
+Press the key of the chord you want to change. Then turn **KNOB 2** (ROOT), **KNOB 3** (TYPE) or **KNOB 4** (INVERSION). Hold the key while you turn to hear each change.
+
+- ROOT is the note the chord is built on.
+- TYPE is the kind of chord: maj, m, 7, maj7, sus4 and so on, 22 in all.
+- INVERSION is which of its notes is the lowest. The page writes it after a slash: Am7/C is Am7 with C at the bottom.
+
+The first change copies the set, with your change, to a set called "user". Each track has one of its own, after dark 3. The 24 sets themselves never change. You can turn **KNOB 1** to another set and back to "user", and your chords are still there. But if you change a chord while another set is on, that set replaces the one in "user". To get the old one back, [undo](#undo) right away.
+
+Your chords move with the key too, and they are saved with the project.
+
 ### Chords on COND
 
-Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. A key sets the chord for every track that follows. Choose a track with **KNOB 4** (HEAR) to hear it. If another track [leads](#let-a-track-lead), the page says so. You can still hear the chords and write them, but the other tracks don't follow them.
+Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. A key sets the chord for every track that follows. Choose a track with **KNOB 4** (HEAR) to hear it. You can change a chord's root and type here, but not its inversion. If another track [leads](#let-a-track-lead), the page says so. You can still hear the chords and write them, but the other tracks don't follow them.
 
 ## The conductor
 
@@ -1525,6 +1537,7 @@ The backup page saves projects 1 to 3, your presets and your kits. Projects 4 to
 | load my own samples | Open [the samples page](https://charlesvestal.github.io/fm1-loom/samples/) with the FM-1 connected by USB. |
 | add an effect | Press **FX** and turn **PRESETS**. <!-- hint: press FX; turn PRESETS --> |
 | play ready-made chords | Press **ARP**, turn **SELECT** to Chords, choose a set with **KNOB 1** and press the first 8 keys. <!-- hint: press ARP; turn SELECT; turn KNOB 1; white 1-5; black 1-3 --> |
+| change one of the ready-made chords | On Chords, press the chord's key, then turn **KNOB 2** (ROOT), **KNOB 3** (TYPE) or **KNOB 4** (INVERSION). <!-- hint: turn KNOB 2, KNOB 3, KNOB 4; white 1-5; black 1-3 --> |
 | turn on the arp | Press **ARP** and turn **KNOB 1**. <!-- hint: press ARP; turn KNOB 1 --> |
 | play a throw | Press **FX**, turn **SELECT** to Throws and hold a key. <!-- hint: press FX; turn SELECT; white 1-7; black 1-5 --> |
 | play a chord progression | Turn **ALGORITHM** to COND, press **SEQ** and write chords on the steps. <!-- hint: turn ALGORITHM; press SEQ; white 1,5,9,13 --> |
@@ -1583,10 +1596,10 @@ Turn **SELECT** to go from one page to the next, in this order.
 | | Sends | to FX 1, to FX 2, pan, level |
 | | Throws | latch, drum filter, melodic filter, mix filter |
 | **ARP** | Players | player, then its own |
-| | Chords (synth tracks, but not with random) | set |
+| | Chords (synth tracks, but not with random) | set, root, type, inversion |
 | | Weave | from, pattern, keep, plays |
 | | Players 2 and up | the rest of the player's knobs |
-| **ARP**, COND | Chords | set, hear (on **KNOB 4**) |
+| **ARP**, COND | Chords | set, root, type, hear |
 | | Weave | from, pattern, keep, plays |
 | **GLO** | Mix | to FX 1, to FX 2, pan, level |
 | | FX 1, FX 2 | the effect's three, return |

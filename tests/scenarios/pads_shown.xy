@@ -725,3 +725,48 @@ large 0
 wait 60
 shot editor.png
 tap SEQ
+# a track's own chords with the longest names (the words themselves: pages.c pad_own), in both sizes; one sounding
+track 3
+param 3 vmode 0
+tap ARP
+turn SELECT 1
+expect page Chords
+turn K1 1
+param 13 84 177
+param 13 85 169
+param 13 86 142
+param 13 87 170
+param 13 88 152
+param 13 89 171
+param 13 90 201
+param 13 91 169
+param 13 92 210
+param 13 93 171
+param 13 94 26
+param 13 95 173
+param 13 96 183
+param 13 97 171
+param 13 98 53
+param 13 99 170
+turn K1 24
+wait 60
+tapkey 1
+wait 900
+listen
+where
+wait 60
+said chord 2 F#m7b5/C: C4, E4, F#4, A4
+shot user.png
+large 1
+wait 60
+shot user_large.png
+key 5 down
+wait 60
+shot user_large_down.png
+large 0
+wait 60
+shot user_down.png
+key 5 up
+wait 60
+expect heldnotes 3
+expect keysheld 0

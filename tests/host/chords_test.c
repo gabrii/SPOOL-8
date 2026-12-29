@@ -238,17 +238,46 @@ int main(void)
                         const signed char *ty = TYPE[SETS[set][pad][1]];
                         const int pc = (key + SETS[set][pad][0]) % 12;
                         uint8_t nt[PAD_MAX];
-                        n = pad_notes(set, pad, key, low, nt);
-                        CHECK(pad_root(set, pad, key) == pc && nt[0] % 12 == pc && nt[0] >= low && nt[0] < low + 12);
+                        n = pad_notes(pad_code(set, pad), key, low, nt);
+                        CHECK(pad_root(pad_code(set, pad), key) == pc && nt[0] % 12 == pc && nt[0] >= low && nt[0] < low + 12);
                         for (k = 0; k < 5 && ty[k] >= 0 && nt[0] + ty[k] < 128; k++)
                             CHECK(k < n && nt[k] == nt[0] + ty[k]);
                         CHECK(k == n);
                         if (k == 5 || ty[k] < 0) {   /* (whole: its name is the one its notes give, but where two chords
                                                       * are the same notes: from the lowest, chord_find takes that root) */
                             const int q = chord_find(nt, n, &root);
-                            CHECK(q == pad_quality(set, pad) && root == pc);
+                            CHECK(q == pad_quality(pad_code(set, pad)) && root == pc);
                         }
                     }
+    }
+
+    {                                                /* every chord a track can keep of its own, in every inversion: the same
+                                                      * pitch classes, its lowest note the one the inversion names, in the
+                                                      * first octave above the root's place, close together */
+        for (int c = 0; c < PAD_CODES; c++)
+            for (int key = 0; key < 12; key++)
+                for (int low = 5; low <= 101; low += 12) {
+                    const int q = pad_quality(c), base = c % PAD_INV, inv = c / PAD_INV;
+                    uint8_t a[PAD_MAX + 1], b[PAD_MAX + 1], full[PAD_MAX + 1];
+                    const int size = pad_notes(base, key, 5, full), na = pad_notes(base, key, low, a), nb = pad_notes(c, key, low, b);
+                    unsigned pa = 0, pb = 0;
+                    CHECK(q >= CQ_MAJ && q < CQ_N && size >= 2 && size <= PAD_MAX && na <= size && nb <= size);
+                    CHECK(base == (q - 1) * 12 + pad_root(c, 0));
+                    for (int i = 0; i < nb; i++)
+                        CHECK(b[i] < 128 && (!i || b[i] > b[i - 1]) && b[i] - b[0] <= 24);
+                    if (inv >= size || !inv) {       /* (none such: as it stands) */
+                        CHECK(na == nb && !memcmp(a, b, (size_t)na));
+                        continue;
+                    }
+                    CHECK(b[0] % 12 == full[inv] % 12 && b[0] > a[0] && b[0] < a[0] + 12);
+                    if (na == size && nb == size) {
+                        for (int i = 0; i < size; i++) {
+                            pa |= 1u << a[i] % 12;
+                            pb |= 1u << b[i] % 12;
+                        }
+                        CHECK(pa == pb);
+                    }
+                }
     }
 
     if (fails) {

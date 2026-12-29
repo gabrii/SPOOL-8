@@ -658,6 +658,14 @@ static void undo_cuts(int trk, int k, int move)   /* before a change to a track'
         return;
     engine_cuts_get(trk, &undo.u.sc.cut);
 }
+static void undo_chords(int trk)                  /* before a change to a track's set or its own chords */
+{
+    if (seq.rec || seq.rec_wait || undo_run(U_CHORDS, trk, 0, 0, UNDO_RUN_MS))
+        return;
+    undo.u.ch.set = proj.trk[trk].rsv[2] / NWV;
+    memcpy(undo.u.ch.own, pad_own(trk), sizeof undo.u.ch.own);
+}
+static void pad_put(int trk, int set) { proj.trk[trk].rsv[2] = (uint8_t)(wv_rule(trk) + NWV * set); }
 static int undo_cuts_swap(void)                   /* the stage's points with the track's: 0, -1 no lane (said) */
 {
     cuts_t now;
@@ -933,6 +941,14 @@ static __attribute__((noinline)) void do_undo(int redo)
         else
             s_cat2(t, nm_at(TRACK_NAME, undo.trk), T(_sound));
         break;
+    case U_CHORDS: {
+        const int set = proj.trk[undo.trk].rsv[2] / NWV;
+        pad_put(undo.trk, undo.u.ch.set);
+        undo.u.ch.set = (uint8_t)set;
+        swap_bytes(pad_own(undo.trk), undo.u.ch.own, sizeof undo.u.ch.own);
+        s_cat2(s_cat(t, nm_at(TRACK_NAME, undo.trk)), " ", T(chords));
+        break;
+    }
     case U_MASTER:
         swap_bytes(proj.master, undo.u.master, NMS);
         for (int m = 0; m < NMS; m++)
@@ -2011,13 +2027,51 @@ static void pool_toggle(int trk, int pat, int pc)
 }
 
 /* ------------------------------------------------------------- keys --- */
+static void pad_press(int k, int how);           /* (below: the chord pads) */
+static void pad_changed(int trk)                 /* its chords are others now: the one held sounds as it is now (chosen by
+                                                  * ear), but not where its notes go to a step or a take */
+{
+    mark_dirty();
+    if (ui.pad_key && ui.pad_how == KM_PLAY && ui.pad_trk == trk && pad_set(trk) && !seq.rec && !seq.rec_wait && !ui.rec_armed)
+        pad_press(ui.pad_key - 1, KM_PLAY);
+}
 static void pad_set_to(int v)                    /* the track's set (Chords' KNOB 1); written steps keep their notes */
 {
     const int trk = sel_trk();
     if (v == pad_set(trk))
         return;
-    proj.trk[trk].rsv[2] = (uint8_t)(wv_rule(trk) + NWV * v);
-    mark_dirty();
+    undo_chords(trk);
+    pad_put(trk, v);
+    pad_changed(trk);
+}
+/* Chords' KNOBS 2 to 4: the root, the type, the inversion of the chord pressed last. The first change to one of the sets
+ * takes all eight into the track's own, "user" (in place of what it had there: undo brings that back) */
+static void pad_turn(int trk, int k, int e)
+{
+    const int set = pad_set(trk), key = seq.brain_key;
+    uint8_t nt[PAD_MAX], *own = pad_own(trk);
+    int c, v;
+    if (!set)
+        return;
+    c = pad_chord(trk, ui.pad_sel);
+    v = (clampi(pad_quality(c) + (k == 2 ? e : 0), CQ_MAJ, CQ_N - 1) - 1) * 12 +
+        (clampi(pad_root(c, key) + (k == 1 ? e : 0), 0, 11) + 12 - key) % 12;
+    v += clampi(c / PAD_INV + (k == 3 ? (e > 0 ? 1 : -1) : 0), 0, pad_notes(v, 0, 1, nt) - 1) * PAD_INV;
+    if (v == c)
+        return;
+    undo_chords(trk);
+    if (set != PAD_USER) {
+        char t[20];
+        s_cat(s_cat(t, T(from_)), pad_set_name(set));
+        say(T(USER_SET), t);
+    }
+    for (int i = 0; i < NPAD; i++) {
+        const int w = PAD_TAG + (i == ui.pad_sel ? v : pad_chord(trk, i));
+        own[i * 2] = (uint8_t)w;
+        own[i * 2 + 1] = (uint8_t)(w >> 8);
+    }
+    pad_put(trk, PAD_USER);
+    pad_changed(trk);
 }
 static void chord_add(int note)
 {
@@ -2337,7 +2391,6 @@ static __attribute__((noinline)) int is_pad(int k)   /* key k plays a chord of i
 {
     return k < NPAD && pad_set(keys_trk()) && key_free(k);
 }
-static void pad_press(int k, int how);           /* (below: the chord pads) */
 static void keyboard_down(int k)
 {
     int trk = sel_trk(), b = ordinal(BLACK_K, 11, k), srec = ui.rec_armed && !playing();
@@ -4558,7 +4611,9 @@ static __attribute__((noinline)) int knob_reset(int k)
     } else if (pg == P_MASTER || pg == P_MFILT || pg == P_MASTER3 || (pg == P_THROWS && k > 0)) {
         const int m = mst_m(pg, k);
         master_to(m, project_master_def(m));
-    } else if (pg == P_CHORDS && k == 0) {
+    } else if (pg == P_CHORDS && (k < 3 || trk != AUX_BRAIN)) {   /* (no chords; one chord's knobs have no default) */
+        if (k)
+            return 1;
         pad_set_to(0);
     } else if (pg == P_SENDS || (pg >= P_ENGINE && pg <= P_MIX && pg != P_THROWS && pg != P_WEAVE &&
                                  (!is_aux(trk) || pg == P_MIX))) {   /* a track's parameter (as knob_do finds it) */
@@ -4653,10 +4708,12 @@ static void knob_do(int k, int32_t e)
         else
             master_knob(k, e);
         return;
-    case P_CHORDS:                               /* the set; COND: HEAR, as on its Engine */
+    case P_CHORDS:                               /* the set, one of its chords; COND: HEAR, as on its Engine */
         if (k == 0)
-            pad_set_to(clampi(pad_set(trk) + (int)e, 0, NPADSET));
-        else if (k == 3 && trk == AUX_BRAIN)
+            pad_set_to(clampi(pad_set(trk) + (int)e, 0, pad_last(trk)));
+        else if (k < 3 || trk != AUX_BRAIN)
+            pad_turn(trk, k, (int)e);
+        else
             set_tp(AUX_BRAIN, TP_E4, clampi(proj.trk[AUX_BRAIN].par[TP_E4] + (int)e, 0, 8));
         return;
     case P_WEAVE:
@@ -4810,7 +4867,7 @@ static void presets(int32_t e)
     case P_THROWS: case P_WEAVE:
         break;
     case P_CHORDS:                               /* the next set, round */
-        pad_set_to((pad_set(trk) + d + NPADSET + 1) % (NPADSET + 1));
+        pad_set_to((pad_set(trk) + d + pad_last(trk) + 1) % (pad_last(trk) + 1));
         say(T(CHORD_SET), pad_set_name(pad_set(trk)));
         break;
     case P_MOD: {                                /* the lane picked: its next shape (round: step, linear, ease in,
@@ -8242,7 +8299,7 @@ static void speak_dump(void)
         {"CAN'T MOVE", "clear locks first"}, {"CAN'T MOVE", "NO ROOM"}, {"LOCKS FULL", "some locks left out"},
         {"NO LANE LEFT", "clear locks first"}, {"LOCKS CLEARED", 0}, {"NEW SCENE", "S3"}, {"MUTED", "T1"}, {"UNMUTED", "T1"},
         {"INSERTED", "S2"}, {"T3", 0}, {"SOUND", "snare"}, {"KEY", "snare"}, {"SCALE", "1/2"}, {"BAR", "2"}, {"CURSOR", "5"},
-        {"OCTAVE", "+1"}, {"PRESET", "U3 knit"}, {"CHORD SET", "pop 2"}, {"EFFECT", "delay"}, {"CLEARED", "notes"}, {"COPIED", "pattern"},
+        {"OCTAVE", "+1"}, {"PRESET", "U3 knit"}, {"CHORD SET", "pop 2"}, {"USER SET", "from pop 2"}, {"EFFECT", "delay"}, {"CLEARED", "notes"}, {"COPIED", "pattern"},
         {"PASTED", "pattern"}, {"WOVEN", "copied rhythm"}, {"ROTATED", "forward"}, {"DUPLICATED", "bar"}, {"NO ROOM", "four bars at most"},
         {"SCRAMBLED", 0}, {"PRESET SAVED", "U2"}, {"RESET", "knit"}, {"SONG FULL", "64 slots at most"}, {"NO SLOT HERE", 0},
         {"NO SONG", "press a white key"}, {"LOADED", "slot 2"}, {"EMPTY SLOT", "defaults loaded"}, {"OLD FORMAT", "defaults loaded"},
