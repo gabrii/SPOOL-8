@@ -16,6 +16,9 @@ Follow this runbook to publish a complete **LOOM-8 Control** release (firmware +
 ## Naming & Tag Convention
 
 - **Version string:** `<upstream_ver>` (e.g. `0.43`) or `<upstream_ver>-rc<N>` for pre-releases (e.g. `0.43-rc1`).
+- **New apps for the same firmware:** `<upstream_ver>-<N>` (e.g. `0.45-2`). Its firmware files are the last release's own, neither built again nor
+  renamed (compare them with its `SHA256SUMS`); the APK and the IPA are new and carry the release's name; the site is
+  `tools/publish_installer.sh 0.45 0.45-2`.
 - **Git tag:** **`lc-<version>`** (e.g. `lc-0.43`).
   - **Never** use a `v*` tag on `gabrii/fm1-loom-control` — `v[0-9]*` triggers upstream's `.github/workflows/release.yml`.
 - **Release title:** `LOOM-8 Control <version>`.

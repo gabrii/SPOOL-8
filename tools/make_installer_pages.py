@@ -12,8 +12,9 @@ Outputs:
   backup/, backup/card/              to LOOM-8's backup page
 
 Usage:
-  tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc [DATE]
+  tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc [DATE [RELEASE]]
 DATE: the release's, YYYY-MM-DD, for "Updated to 0.45 on ..."; today's without it.
+RELEASE: its name when it isn't the firmware's version, as 0.45-2, which brought new apps for the firmware of 0.45.
 """
 import html
 import json
@@ -98,25 +99,26 @@ def redirect(to):
             f'<title>LOOM-8 Control</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
 
 
-def page(version, base, builds, conf, day):
+def page(version, release, base, builds, conf, day):
     repo = conf["repo"]
-    apk = f"{repo}/releases/download/lc-{version}/loom-control-{version}.apk"
+    apk = f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk"
     fill = {
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
-        "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
+        "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{release}",
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
         "LINKEDIN": LINKEDIN,
         "ART_FM1": draw.alone(draw.fm1, draw.FM1_W, draw.FM1_H, 240), "ART_APC": draw.alone(draw.apc, draw.APC_W, draw.APC_H, 320),
         "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
+        "ART_TABLET": draw.alone(draw.tablet, draw.TABLET_W, draw.TABLET_H, 280),
         "ART_IPAD": draw.alone(draw.ipad, draw.IPAD_W, draw.IPAD_H, 250), "ART_LAPTOP": draw.alone(draw.laptop, draw.LAPTOP_W, draw.LAPTOP_H, 290),
-        "IPAD_LATER": " This screen comes with the next release." if base == "0.45" else "",      # (its .ipa is the iPhone's alone)
+        "LARGE_LATER": " This screen comes with the next release." if release == "0.45" else "",  # (its app is for phones alone)
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone or iPad"),
         "BROWSER": store("app/", draw.BROWSER, "Open on a computer", "Browser"),
-        "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
+        "VERSION": version, "RELEASE": release, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")
     text = re.sub(r"(?s)<header .*</footer>", lambda m: whole_names(m.group(0)), text)
@@ -126,7 +128,7 @@ def page(version, base, builds, conf, day):
     return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
 
 
-def main(pkg_path, version, out_dir, card_path, day=None):
+def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     out = Path(out_dir).resolve()
     conf = read_conf(SRC / "app" / "fm1.toml")
     base = re.match(r"\d+\.\d+(\.\d+)?", version).group(0)          # the LOOM-8 it is built on: 0.45 for 0.45-rc1
@@ -145,7 +147,7 @@ def main(pkg_path, version, out_dir, card_path, day=None):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
     shutil.copy(PAGE / "app.webp", out / "app.webp")
-    (out / "index.html").write_text(page(version, base, builds, conf, date.fromisoformat(day) if day else date.today()), encoding="utf-8")
+    (out / "index.html").write_text(page(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today()), encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"),
                      ("backup", LOOM + "backup/"), ("backup/card", LOOM + "backup/")):
         (out / path).mkdir(exist_ok=True)
@@ -156,6 +158,6 @@ def main(pkg_path, version, out_dir, card_path, day=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (5, 6):
+    if len(sys.argv) not in (5, 6, 7):
         sys.exit(__doc__)
     main(*sys.argv[1:])

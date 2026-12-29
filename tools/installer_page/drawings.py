@@ -60,7 +60,7 @@ def cloth():
 R, WIRE, GAP = 11, 4, 9
 FM1_KNOBS = [(28, 36), (70, 36), (28, 92), (70, 92)] + [(262 + 29 * i, 36) for i in range(4)]
 APC_KNOBS = [(448 + 36 * (i % 4), 22 + 36 * (i // 4)) for i in range(8)]
-FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H, IPAD_W, IPAD_H, LAPTOP_W, LAPTOP_H = 376, 225, 216, 100, 632, 210, 250, 180, 290, 180
+FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H, IPAD_W, IPAD_H, TABLET_W, TABLET_H, LAPTOP_W, LAPTOP_H = 376, 225, 216, 100, 632, 210, 250, 180, 280, 175, 290, 180
 KEYS = sorted(set(MELODY))
 F = 3                                                 # (the FM-1's first white key, on the APC, whose first is a C)
 PANEL = "#1c1c22"
@@ -179,9 +179,18 @@ def large(x, y, w, h):
     return "".join(out)
 
 
+def slab(w, h, r, edge, x, y):
+    """a tablet with the app, its camera at (x, y) in its border"""
+    return "".join([body(w, h, r, edge), box(9, 9, w - 18, h - 18, 6, "#000"), f'<circle cx="{x:g}" cy="{y:g}" r="1.6" fill="{WEFT}"/>', large(16, 16, w - 32, h - 32)])
+
+
 def ipad(edge):
-    return "".join([body(IPAD_W, IPAD_H, 14, edge), box(9, 9, IPAD_W - 18, IPAD_H - 18, 6, "#000"), f'<circle cx="4.8" cy="{IPAD_H / 2}" r="1.6" fill="{WEFT}"/>',
-                    large(16, 16, IPAD_W - 32, IPAD_H - 32)])
+    return slab(IPAD_W, IPAD_H, 14, edge, 4.8, IPAD_H / 2)
+
+
+def tablet(edge):
+    """Android's: longer, with its camera over the screen"""
+    return slab(TABLET_W, TABLET_H, 11, edge, TABLET_W / 2, 4.8)
 
 
 def laptop(edge):

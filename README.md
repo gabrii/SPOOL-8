@@ -24,7 +24,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 | | Device | Connects by |
 | --- | --- | --- |
 | **Synths** | [M-VAVE FM-1](https://www.m-vave.com/product.html?id=fm-1), on its own, with an [m-card](https://github.com/jvitkauskas/m-card) or with a USB drive | Bluetooth or USB |
-| **Bridge** | Android 11 or later, iOS or iPadOS 16 or later, Chrome or Edge on a computer | |
+| **Bridge** | Android phones and tablets (11 or later), iPhone and iPad (16 or later), Chrome or Edge on a computer | Bluetooth or USB (USB-C on an iPhone or iPad) |
 | **Controllers** | [Akai APC Key 25 MK2](https://www.akaipro.com/apc-key-25-mk2/) | USB |
 
 **Want support for another device?** [Open an issue](https://github.com/gabrii/fm1-loom-control/issues/new?title=Support%20for%20another%20device%3A%20) to gather interest, or reach out on [LinkedIn](https://www.linkedin.com/in/gabriel-gavilan/) to find a way for me to support and test on your desired device.
