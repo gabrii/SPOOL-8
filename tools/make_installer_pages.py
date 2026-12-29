@@ -106,13 +106,15 @@ def page(version, base, builds, conf, day):
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
         "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{version}",
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
-        "LINKEDIN": LINKEDIN, "BAND": draw.band(), "LANE": draw.lane(), "LANE_BACK": draw.lane(" back"),
+        "LINKEDIN": LINKEDIN,
         "ART_FM1": draw.alone(draw.fm1, draw.FM1_W, draw.FM1_H, 240), "ART_APC": draw.alone(draw.apc, draw.APC_W, draw.APC_H, 320),
         "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
+        "ART_IPAD": draw.alone(draw.ipad, draw.IPAD_W, draw.IPAD_H, 250), "ART_LAPTOP": draw.alone(draw.laptop, draw.LAPTOP_W, draw.LAPTOP_H, 290),
+        "IPAD_LATER": " This screen comes with the next release." if base == "0.45" else "",      # (its .ipa is the iPhone's alone)
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone or iPad"),
-        "BROWSER": store("app/", draw.BROWSER, "Open in Chrome or Edge", "Browser"),
+        "BROWSER": store("app/", draw.BROWSER, "Open on a computer", "Browser"),
         "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")

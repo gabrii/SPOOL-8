@@ -9,9 +9,11 @@ compiled to WebAssembly. What is the browser's own (Web MIDI for the cables, Web
 | | FM-1 and APC over USB | FM-1 over Bluetooth |
 |---|---|---|
 | **Chrome, Edge** on Windows, macOS, Linux, ChromeOS | yes | yes (on Linux it may have to be switched on: `chrome://flags`, Web Bluetooth) |
-| **Chrome** on Android | yes | yes |
 | **Firefox** on a computer | yes, after its own question | no |
-| **Safari**, and every browser on an iPhone or iPad | no: there is [an app](../ios/README.md) | no |
+| **Safari** | no | no |
+
+It is for computers only. On a phone or a tablet the page says so, sends people to [the app](https://gabrii.com/loom/#app) and loads
+nothing else.
 
 - **The first time**, press `ALLOW MIDI` and say yes to the browser. It remembers that, and links by itself from then on.
 - **Bluetooth** has to be chosen again after the page is loaded again: `CHOOSE FM-1` in Devices opens the browser's own list. While

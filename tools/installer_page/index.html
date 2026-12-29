@@ -51,7 +51,7 @@
   .star { text-decoration: none; padding-inline: .08em; }
   .mockup { display: block; width: 100%; height: auto; }
   .tall { display: none; }
-  .mockup text, .art text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+  .mockup text, .device text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
   .pad { opacity: .16; }
   .pad.on { opacity: 1; }
   .press.on { fill: #ebebee; }
@@ -116,45 +116,26 @@
   a.store { background: #28ccc0; color: #101014; }
   a.store:hover { filter: brightness(1.08); }
 
-  /* the devices wired up, the synth to each phone and each phone to the controller. Between them a lane each, whose threads go
-     by the devices' tops in the first row (--top: where the first thread is under it, for them to be at the APC's middle) */
-  .devices { padding-block: 5.5rem 4.5rem; --synth: clamp(200px, 23vw, 240px); --phone: clamp(176px, 19.5vw, 206px); --keys: clamp(250px, 27vw, 320px);
-             --row: 1.4rem; --up: 1.65rem; --high: 145px; --top: calc(var(--keys) * .168 - 12px); }
-  .kinds { display: grid; grid-template: auto auto auto / var(--synth) 1fr var(--phone) 1fr var(--keys); margin-top: 2rem; isolation: isolate; }
-  .kind { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; }
-  .kind h3 { margin: 0 0 1.3rem; }
-  .device { display: flex; flex-direction: column; }
-  .device + .device, .lane { margin-top: var(--row); }
-  .device.up { margin: calc(var(--row) - var(--up)) 0 var(--up); }        /* the iPhone nearer to the other phone, its top at that of the places at its sides */
-  .device h4 { font-size: 1.2rem; line-height: 1.3; margin: 0; white-space: nowrap; }
+  /* three kinds of devices, one under the other, each with its name where the other sections have theirs */
+  .devices { padding-block: 5.5rem 4.5rem; }
+  .kind { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.6rem 5rem; padding-block: 2.6rem; border-top: 1px solid var(--rule); }
+  .devices h2 { margin-bottom: 2.2rem; }
+  .kind h3 { margin: 0 0 .5rem; }
+  .kind h3 + p { margin: 0; color: var(--muted); max-width: 17rem; }
+  .list { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 2.2rem; }
+  .device { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+  .device h4 { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; font-size: 1.2rem; line-height: 1.3; margin: 0; }
   .device h4 a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
   .device h4 a:hover { text-decoration-color: currentColor; }
-  .device p { margin: .2rem 0 .7rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
-  .kind:first-child p { margin-right: -6.7rem; }
-  .art { position: relative; height: var(--high); margin-top: auto; }
-  .device + .device .art { height: auto; }
-  .art svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
-  .ports { position: absolute; z-index: 1; top: calc(var(--top) + 12px); left: calc(100% + 6px); translate: 0 -50%; display: flex; gap: 3px; }
-  .ports:first-child { left: auto; right: calc(100% + 6px); }
-  .ports > * { padding: 0 .32rem; border: 1px solid var(--muted); border-radius: 4px; background: var(--ground); font-size: .7rem; line-height: 1.1rem; letter-spacing: .07em; text-decoration: none; }
-  .lane { position: relative; grid-row: 3; isolation: isolate; }
-  .lane.back { direction: rtl; }                                /* mirrored */
-  .lane::before { content: ""; position: absolute; left: -20px; right: -20px; top: calc(var(--top) - var(--high) - var(--row)); height: 24px; background: {{BAND}}; }
-  /* the threads touch: each goes 1 px under the next one inside its curve, for no background to show between them, and the last is a
-     little over 3 px, as a border is cut down to whole pixels of the screen. The halves overlap, their ends cut off: a border's end shows */
-  .lane i::before, .lane i::after { content: ""; position: absolute; border: 0 solid var(--c); }
-  .lane i::before { inset-inline: -20px calc(20px + 3px * var(--i)); top: calc(var(--top) - var(--high) - var(--row) + 3px * var(--i)); bottom: calc(100% - 4px); clip-path: inset(0 0 2px);
-                    --w: min(4px, 24.34px - 3px * var(--i)); border-top-width: var(--w); border-inline-end-width: var(--w); border-start-end-radius: calc(32px - 3px * var(--i)); }
-  .lane i::after { inset-inline: calc(100% - 23px - 3px * var(--i)) -20px; top: -4px; bottom: calc(var(--up) + var(--phone) * .236 + 9px - 3px * var(--i)); clip-path: inset(2px 0 0); z-index: calc(8 - var(--i));
-                   --w: min(4px, 3.34px + 3px * var(--i)); border-bottom-width: var(--w); border-inline-start-width: var(--w); border-end-start-radius: calc(11px + 3px * var(--i)); }
+  .device p { margin: .2rem 0 .9rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+  .device svg { display: block; width: 100%; max-width: var(--w); height: auto; }
+  .ports { display: flex; gap: 4px; }
+  .ports > * { padding: 0 .32rem; border: 1px solid var(--muted); border-radius: 4px; font-size: .7rem; font-weight: 400; line-height: 1.1rem; letter-spacing: .07em; text-decoration: none; }
+  .list > :nth-child(n+3) { margin-top: 2.4rem; }
   .free h4 { color: var(--muted); }
-  .free div { flex: 1; margin-top: .7rem; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 14px; color: var(--muted); font: 700 2.4rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
-  /* its text starts where the phones do */
-  .wanted { position: relative; display: grid; grid-template-columns: calc((100% + var(--synth) - var(--phone) - var(--keys) + 4rem + 4px) / 2 - 4.5rem - 2px) minmax(0, 1fr); align-items: center; gap: .6rem 2.5rem;
-            margin-top: 4rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
-  .wanted::before, .wanted::after { content: ""; position: absolute; left: calc(var(--synth) / 2 - 3px); top: calc(-4rem - 2px); border: 0 dashed var(--muted); }
-  .wanted::before { height: 4rem; border-left-width: 2px; }
-  .wanted::after { right: calc(var(--keys) / 2 - 3px); height: 2rem; border-width: 0 2px 2px 0; border-bottom-right-radius: 20px; }
+  .free div { grid-row: 3; box-sizing: border-box; max-width: var(--w); display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 14px; color: var(--muted); font: 700 2.4rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
+  /* its text starts where the devices do */
+  .wanted { display: grid; grid-template-columns: calc(15rem - 2px) minmax(0, 1fr); align-items: center; gap: .6rem 5rem; padding: 1.6rem 2rem; border: 2px dashed var(--muted); border-radius: 20px; }
   .wanted h3, .wanted p { margin: 0; }
 
   footer p { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--rule); padding-block: 1.6rem 3.5rem; margin: 0; }
@@ -180,22 +161,9 @@
     .steps > li:first-child > div:last-child { padding-top: 0; }
     .stores { grid-template-columns: 1fr 1fr; }
     .store:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .kinds { display: block; }
-    .kind { grid-template: auto auto / 1fr 1fr; gap: 1rem 2.5rem; }
-    .kind + .lane + .kind { margin-top: 3rem; }
-    .kind h3 { margin: 0; grid-column: 1 / -1; }
-    .kind .device, .kind:first-child p { margin: 0; }
-    .kind:first-child p { margin-bottom: .7rem; }
-    .lane { display: none; }
-    .kind .art { height: auto; margin-top: 0; display: flex; align-items: center; gap: .6rem; }
-    .art svg { flex: 0 1 var(--phone); min-width: 0; }
-    .kind:first-child svg { flex-basis: var(--synth); }
-    .kind:last-child svg { flex-basis: var(--keys); }
-    .free div { max-width: var(--synth); box-sizing: border-box; }
-    .kind:last-child .free div { max-width: var(--keys); }
-    .kind .ports { position: static; translate: none; }
-    .wanted { grid-template-columns: 15rem minmax(0, 1fr); margin-top: 3rem; }
-    .wanted::before, .wanted::after { content: none; }
+    .kind { grid-template-columns: minmax(0, 1fr); }
+    .kind h3 + p { max-width: none; }
+    .wanted { grid-template-columns: 15rem minmax(0, 1fr); gap: .6rem 2.5rem; }
   }
   @media (max-width: 44rem) {
     .in { padding-inline: 20px; }
@@ -213,9 +181,9 @@
     .side, .app, .devices { padding-top: 3.5rem; }
     .app { padding-bottom: 3.5rem; }
     .steps > li { gap: 1.2rem; }
-    .kind { display: block; }
-    .kind h3 { margin-bottom: 1rem; }
-    .kind .device + .device { margin-top: 1.8rem; }
+    .kind { padding-block: 2rem; }
+    .list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .list > .device + .device { margin-top: 1.8rem; }
     .free { display: none; }
     .wanted { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
     .warp i:not(.on) { display: none; }
@@ -311,40 +279,61 @@
 
   <section class="in devices" id="devices">
     <h2>Supported devices</h2>
-    <div class="kinds">
-      <div class="kind">
+    <div class="kind" style="--n: 2; --w: 240px">
+      <div>
         <h3>Synths</h3>
+        <p>Where the firmware goes.</p>
+      </div>
+      <div class="list">
         <div class="device">
-          <h4><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a></h4>
+          <h4><a href="{{FM1}}" target="_blank" rel="noopener">M-VAVE FM-1<span class="sr"> (opens in a new tab)</span></a><span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></h4>
           <p>On its own, with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or with a USB drive.</p>
-          <div class="art">{{ART_FM1}}<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></div>
+          {{ART_FM1}}
         </div>
         <div class="device free">
           <h4>Another synth<span class="sr"> (not supported yet)</span></h4>
           <div aria-hidden="true">?</div>
         </div>
       </div>
-      {{LANE}}
-      <div class="kind">
+    </div>
+    <div class="kind" style="--n: 2; --w: 206px">
+      <div>
         <h3>Bridge</h3>
+        <p>Where the app runs, between the synth and the controller.</p>
+      </div>
+      <div class="list">
         <div class="device">
           <h4>Android</h4>
           <p>Version 11 or later.</p>
-          <div class="art">{{ART_ANDROID}}</div>
+          {{ART_ANDROID}}
         </div>
-        <div class="device up">
-          <h4>iOS</h4>
+        <div class="device">
+          <h4>iPhone</h4>
           <p>Version 16 or later.</p>
-          <div class="art">{{ART_IPHONE}}</div>
+          {{ART_IPHONE}}
+        </div>
+        <div class="device" style="--w: 250px">
+          <h4>iPad</h4>
+          <p>Version 16 or later.{{IPAD_LATER}}</p>
+          {{ART_IPAD}}
+        </div>
+        <div class="device" style="--w: 290px">
+          <h4>Browser</h4>
+          <p>Chrome or Edge, on a computer.</p>
+          {{ART_LAPTOP}}
         </div>
       </div>
-      {{LANE_BACK}}
-      <div class="kind">
+    </div>
+    <div class="kind" style="--n: 2; --w: 320px">
+      <div>
         <h3>Controllers</h3>
+        <p>What you play the synth with.</p>
+      </div>
+      <div class="list">
         <div class="device">
-          <h4><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a></h4>
+          <h4><a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a><span class="ports"><span>USB</span></span></h4>
           <p>25 keys, 40 pads and 8 knobs.</p>
-          <div class="art"><span class="ports"><span>USB</span></span>{{ART_APC}}</div>
+          {{ART_APC}}
         </div>
         <div class="device free">
           <h4>Another controller<span class="sr"> (not supported yet)</span></h4>
