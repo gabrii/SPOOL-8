@@ -4,7 +4,7 @@
 then puts LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
 
 Outputs:
-  .nojekyll, index.html, app.webp, fonts/
+  .nojekyll, index.html, app.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
   firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
   firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
   firmware/*.txt                     the licences
@@ -111,7 +111,8 @@ def page(version, base, builds, conf, day):
         "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
-        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone"),
+        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone or iPad"),
+        "BROWSER": store("app/", draw.BROWSER, "Open in Chrome or Edge", "Browser"),
         "VERSION": version, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")

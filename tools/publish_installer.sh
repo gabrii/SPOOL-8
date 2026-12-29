@@ -3,7 +3,7 @@
 # Build LOOM-8 Control's site (tools/make_installer_pages.py) and put it at https://gabrii.com/loom/: the folder loom/ of
 # gabrii/gabrii.github.io, the repository that GitHub Pages serves as gabrii.com. The rest of that repository stays as it is.
 #   tools/publish_installer.sh 0.45
-# Run ./build.sh --release VERSION and ./build.sh --card --release VERSION first, and publish the release lc-VERSION with
+# Run ./build.sh --release VERSION, ./build.sh --card --release VERSION and clients/web/build.sh first, and publish the release lc-VERSION with
 # its APK: the page links to it.
 # SITE_REPO and SITE_DIR put it elsewhere: another repository that is there already, and the folder in it.
 set -e
@@ -17,6 +17,8 @@ PKG="app/build/loom-$V.fwsc"
 CARD="app/build/loom-card-$V.fwsc"
 [ -f "$PKG" ] || { echo "no $PKG: run ./build.sh --release $V first"; exit 1; }
 [ -f "$CARD" ] || { echo "no $CARD: run ./build.sh --card --release $V first"; exit 1; }
+APP=clients/web/build/app
+[ -f "$APP/index.html" ] || { echo "no $APP: run clients/web/build.sh first"; exit 1; }
 REPO="$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
 REL="$(gh release view "lc-$V" -R "$REPO" --json assets,publishedAt --jq '.publishedAt[:10], .assets[].name' 2>/dev/null || true)"
 printf '%s\n' "$REL" | grep -qx "loom-control-$V.apk" ||
@@ -33,6 +35,7 @@ git config user.email "$(git log -1 --format=%ae)"
 rm -rf "./$SITE_DIR"
 mkdir -p "$SITE_DIR"
 cp -R ../installer_pages/. "$SITE_DIR/"
+cp -R "../../$APP" "$SITE_DIR/app"                      # (the app in a browser, its button on the page)
 rm -f "$SITE_DIR/.nojekyll"                              # (it counts only at the top)
 touch .nojekyll
 git add -A

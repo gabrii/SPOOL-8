@@ -54,6 +54,8 @@ then choose the iPhone at the top of Xcode and press Run. If Apple says that the
 
 ## Test without the devices
 
+(`standin/standin.sh mac` puts the same two on the Mac itself, for [the app in a browser](../web/README.md).)
+
 `standin/standin.sh` puts a stand-in FM-1 and APC in the booted simulator. The FM-1 is the real firmware, in its simulator on the
 Mac (`./build.sh --host`), so what the app shows is what LOOM-8 answers:
 

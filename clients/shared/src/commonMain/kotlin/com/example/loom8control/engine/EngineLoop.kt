@@ -2,7 +2,7 @@ package com.example.loom8control.engine
 
 /**
  * The one thread the engine and both links live on: everything they do and hear is run here, one thing at a time.
- * Android's is a Handler, the iPhone's a serial dispatch queue.
+ * Android's is a Handler, the iPhone's a serial dispatch queue, a browser's the page itself.
  */
 interface EngineLoop {
     /** Milliseconds that only go up, also while the device sleeps. */

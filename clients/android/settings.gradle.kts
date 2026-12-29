@@ -15,14 +15,15 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // (Kotlin's browser build adds where its Node and webpack come from by itself)
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
         google()
         mavenCentral()
     }
 }
 
-rootProject.name = "LOOM8 Control"
+rootProject.name = "loom8-control"
 include(":app")
 include(":shared")
 project(":shared").projectDir = file("../shared")

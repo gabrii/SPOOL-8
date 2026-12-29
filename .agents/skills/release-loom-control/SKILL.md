@@ -126,9 +126,11 @@ gh release view "lc-$VER" -R gabrii/fm1-loom-control --json tagName,name,isPrere
 
 ### 5. Publish the Site (gabrii.com/loom)
 
-After the release, as the page links to its APK (the script checks that it's there):
+After the release, as the page links to its APK (the script checks that it's there). The app in a browser goes with it, to
+<https://gabrii.com/loom/app/>:
 
 ```sh
+clients/web/build.sh
 ./tools/publish_installer.sh "$VER"
 ```
 

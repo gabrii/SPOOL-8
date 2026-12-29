@@ -68,11 +68,12 @@ Add focused tests in `tests/host/controller_test.py` exercising every new LCP co
 
 ## 3. Android Engine, Dashboard & Visual Guide
 
-Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/example/loom8control/` (Android, iPhone and iPad all run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
+Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/example/loom8control/` (Android, iPhone, iPad and the browser all run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
 
 1. **`protocol/LcpConstants.kt`:** Add new command/message IDs, `UI_NAV_*` opcodes, `PF_*` flags, `PAGE_NAMES` / `sectionFor` entries.
 2. **`engine/LoomUiState.kt`:** Extend enums (`MiddleView`, `PadMode`, etc.) and UI state fields if needed.
 3. **`engine/LoomControlEngine.kt`:**
+   - A symbol the app's font lacks (▲, →, ●) has to be drawn for the browser: `tools/gen_app_symbols.py` says which.
    - Keep all timing deterministic via monotonic `nowMs` + `tick(nowMs)`.
    - Update `isActivelyAnimating()` whenever a new timer is checked in `tick(nowMs)`.
    - Keep APC soft-key LEDs truthful (dual-destination buttons solid on 1st dest / blink on 2nd dest; `STOP ALL` solid white whenever in `TRACK_SEQ`; `PLAY` pulses with BPM; Lime Pad 8 alias state machine preserved across `T1–T7` clicks and restored only via Algorithm scrolling to `T8` or wrapping past `MOD` to `T1`).
@@ -92,7 +93,7 @@ Update the **LCP v1** tables and **APC Key 25 MK2 Control Highlights** in `READM
 
 ```sh
 # 1. Android unit tests + Debug & Release APK builds
-(cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest :shared:iosSimulatorArm64Test assembleDebug assembleRelease)
+(cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest :shared:iosSimulatorArm64Test :shared:wasmJsBrowserTest assembleDebug assembleRelease)
 
 # 2. Install & launch Debug APK on connected Android phone (TLS mDNS auto-selects serial)
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
