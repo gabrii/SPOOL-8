@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""LOOM-8 Control's site, https://gabrii.com/loom/: one page, which sends people to LOOM-8's own installer and samples first and
-then puts LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
+"""LOOM-8 Control's site, https://gabrii.com/loom/: one page, which installs LOOM-8 Control or LOOM-8 Control SD on an FM-1 with
+any firmware, with LOOM-8's sounds (tools/installer_page/, and the steps of LOOM-8's own installer: app/web/install_*.js).
 
 Outputs:
   .nojekyll, index.html, app.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
   firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
   firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
+  firmware/*-res.bin                 their resource regions, for an FM-1 that has the firmware without its own
+  firmware/factory/, sampler/        LOOM-8's sounds and the Sampler for the card (tools/make_pages.py)
+  samples/factory.bin, breaks.bin    LOOM-8's sounds and its breaks for the FM-1's sample bank
   firmware/*.txt                     the licences
   install/, install/card/            to index.html (the installers' addresses until 0.38-rc1)
   backup/, backup/card/              to LOOM-8's backup page
@@ -28,8 +31,11 @@ from urllib.parse import quote
 SRC = Path(__file__).resolve().parents[1]
 BASE = SRC / "base"
 PAGE = SRC / "tools" / "installer_page"
-sys.path[:0] = [str(BASE / "tools"), str(PAGE)]
+sys.path[:0] = [str(BASE / "tools"), str(PAGE), str(SRC / "tools")]
 import drawings as draw  # noqa: E402
+import gen_samples  # noqa: E402
+import make_pages as loom_site  # noqa: E402  (LOOM-8's own site)
+import sampleio  # noqa: E402
 from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
@@ -66,6 +72,20 @@ def script():
     """control.js after the update code it imports, as one plain script"""
     files = [BASE / "web" / f for f in ("fm1ports.js", "fm1pkg.js", "fm1ota.js")] + [PAGE / "control.js"]
     return "\n".join(strip_module(f.read_text(encoding="utf-8")) for f in files)
+
+
+def steps():
+    """what LOOM-8's installers do around the update, as tools/make_pages.py assembles them, with this page's addresses ->
+    { std, sd }, each { before, after }"""
+    web = SRC / "app" / "web"
+    std = strip_module((web / "samples" / "loom_samples.js").read_text(encoding="utf-8")) + "\n" + (web / "install_app.js").read_text(encoding="utf-8")
+    parts = []
+    for key, code, up in (("std", std, "../"), ("sd", loom_site.card_js("install_card.js"), "../../")):
+        code, n = re.subn(rf'(_URL = "){re.escape(up)}(?=\w)', r"\1", code)
+        if n != 2:
+            raise SystemExit(f"app/web: the {key} installer's two addresses moved ({n} found)")
+        parts.append(f"{key}: (() => {{\n{code}\nreturn {{ before, after }};\n}})()")
+    return "{\n" + ",\n".join(parts) + "\n}"
 
 
 def has_resources(raw):
@@ -105,7 +125,7 @@ def page(version, release, base, builds, conf, day):
     fill = {
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
-        **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
+        **{f"WARP_{n}": draw.warp(n) for n in (1, 2)},
         "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{release}",
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
         "LINKEDIN": LINKEDIN,
@@ -125,7 +145,7 @@ def page(version, release, base, builds, conf, day):
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
     play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "melody": draw.MELODY, "meters": draw.METERS, "turns": draw.TURNS}
-    return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
+    return text.replace("/*LIB*/", script()).replace("/*STEPS*/", steps()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
 
 
 def main(pkg_path, version, out_dir, card_path, day=None, release=None):
@@ -142,7 +162,15 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     for key, stem, (pkg, product) in (("std", "loom", std), ("sd", "loom-card", card)):
         name = f"{stem}-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
         shutil.copy(pkg, out / "firmware" / name)
-        builds[key] = {"pkg": "firmware/" + name, "product": product}
+        res = pkg.with_name(pkg.stem + "-res.bin")
+        payload_of(res.read_bytes())                                # (it checks)
+        shutil.copy(res, out / "firmware" / (Path(name).stem + "-res.bin"))
+        builds[key] = {"pkg": "firmware/" + name, "res": f"firmware/{Path(name).stem}-res.bin", "product": product}
+    loom_site.factory_files(out)
+    loom_site.sampler_files(out)
+    (out / "samples").mkdir()
+    (out / "samples" / "factory.bin").write_bytes(sampleio.user_bank(gen_samples.factory_set()))
+    (out / "samples" / "breaks.bin").write_bytes(sampleio.user_bank(gen_samples.breaks()))
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")

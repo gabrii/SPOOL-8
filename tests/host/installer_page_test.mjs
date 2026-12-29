@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// The site's installer (tools/installer_page/control.js) on a fake WebMIDI: which FM-1s it takes, and a whole install,
-// each part of the package read back as an FM-1 reads it. What the update loader does with it is fm1-base's to test
-// (base/tests/installer_fast_test.mjs, against the real one).
+// The site's installer (tools/installer_page/control.js) on a fake WebMIDI: which FM-1s it takes, a whole install, each
+// part of the package read back as an FM-1 reads it, and the resource region after it. What the update loader does with it
+// is fm1-base's to test (base/tests/installer_fast_test.mjs, against the real one), and LOOM-8's sounds are
+// tests/host/install_web.mjs's.
 //   node tests/host/installer_page_test.mjs
 import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,8 +15,8 @@ const strip = (s) => s.replace(/^export\s+/gm, "").replace(/^import .*?;\n/gm, "
 const lib = ["base/web/fm1ports.js", "base/web/fm1pkg.js", "base/web/fm1ota.js", "tools/installer_page/control.js"]
   .map((f) => strip(readFileSync(path.join(ROOT, f), "utf8"))).join("\n");
 const file = path.join(mkdtempSync(path.join(tmpdir(), "control-")), "page.mjs");
-writeFileSync(file, `${lib}\nexport { loomOf, compare, versionText, look, install, pack7, unpack7 };\n`);
-const { loomOf, compare, versionText, look, install, pack7, unpack7 } = await import(pathToFileURL(file));
+writeFileSync(file, `${lib}\nexport { loomOf, compare, versionText, look, install, resources, crc32, pack7, unpack7 };\n`);
+const { loomOf, compare, versionText, look, install, resources, crc32, pack7, unpack7 } = await import(pathToFileURL(file));
 
 let fails = 0;
 const check = (ok, msg) => { console.log(`${msg.padEnd(74)} ${ok ? "ok" : "FAIL"}`); if (!ok) fails++; };
@@ -33,10 +34,10 @@ check(versionText([0, 45, 0]) === "0.45" && versionText([0, 42, 1]) === "0.42.1"
 // ---- an FM-1: id its identity, reads what it asks for in each step
 const HS = "240,0,50,69,0,0,0,64,127,247", HS_FULL = "240,0,50,69,8,0,0,64,0,126,1,247", UPGRADE = "240,34,36,53,127,247";
 class FakeFM1 {
-  constructor(id, image, { cut = false } = {}) {
-    Object.assign(this, { id, home: id, image, cut, bad: 0, read: 0 });
-    this.input = { name: "FM-1", state: "connected", open: async () => {}, onmidimessage: null };
-    this.output = { name: "FM-1", state: "connected", open: async () => {}, send: (b) => this.rx(Array.from(b)) };
+  constructor(id, image, { cut = false, home = id, name = "FM-1", res = null } = {}) {
+    Object.assign(this, { id, home, image, cut, res, bad: 0, read: 0 });
+    this.input = { name, state: "connected", open: async () => {}, onmidimessage: null, addEventListener() {}, removeEventListener() {} };
+    this.output = { name, state: "connected", open: async () => {}, send: (b) => this.rx(Array.from(b)) };
     this.midi = { inputs: new Map([["i", this.input]]), outputs: new Map([["o", this.output]]) };
   }
   tx(b) { setTimeout(() => this.input.onmidimessage?.({ data: Uint8Array.from(b) }), 0); }
@@ -61,9 +62,20 @@ class FakeFM1 {
       this.queue.push([ota ? 0xF0000000 : 0xE0000000, 8]);
       return this.ask();
     }
-    if (!this.asked) return null;
+    if (!this.asked) {
+      const u = unpack7(d.slice(1, -1));
+      if (u[2] !== 0x44) return null;                     // (the resource region offered: its length and CRC)
+      const n = u[6] | u[7] << 8 | u[8] << 16;
+      this.queue = [];
+      if (!this.res) for (let a = 0; a < n; a += 512) this.queue.push([a, Math.min(512, n - a)]);
+      this.queue.push([0xC0000000, 8]);
+      this.got = this.res ? null : [];
+      return this.ask();
+    }
     const [addr, len] = this.asked, got = unpack7(d.slice(1, -1)).slice(14, 14 + len);
     this.asked = null;
+    if (addr === 0xC0000000) return null;
+    if (this.got) { this.got.push(...got); return this.ask(); }
     if (addr < 0xE0000000) {
       if (got.join() !== Array.from(this.image.subarray(addr, addr + len)).join()) this.bad++;
       this.read += len;
@@ -78,13 +90,19 @@ const code = async (p) => { try { await p; return null; } catch (e) { return e.c
 // ---- who it takes
 const image = Uint8Array.from({ length: 9000 }, (_, i) => (i * 31 + (i >> 8)) & 255);
 const on = (id) => new FakeFM1(id, image).midi;
+const none = { build: null, version: null, resume: false };
 check(same(await look(on("FM-1_10004500"), null), { build: "std", version: [0, 45, 0], resume: false }), "LOOM-8 0.45 on the cable: found");
 check(same(await look(on("FM-1_16004500"), null), { build: "sd", version: [0, 45, 0], resume: false }), "LOOM-8 SD 0.45: found, its build");
-check(await code(look(on("FM-1_016"), null)) === "other", "M-VAVE's firmware: step 1 first");
-check(await code(look(on("ota-FM-1_900"), null)) === "busy", "update mode, not from here: left alone");
+check(same(await look(on("FM-1_016"), null), none), "M-VAVE's firmware: taken, none of ours on it");
+check(same(await look(on("FM-1_12000100"), null), none), "another firmware: taken too");
+check(same(await look(on("ota-FM-1_900"), null), { build: null, resume: true }), "update mode, not from here: taken, which build to ask");
 check(same(await look(on("ota-FM-1_900"), "sd"), { build: "sd", resume: true }), "update mode after an install from here: carried on");
-check(await code(look(on("ota-FM-1_016"), "std")) === "busy", "M-VAVE's update mode: left alone, always");
+check(await code(look(on("ota-FM-1_016"), "std")) === "foreign", "M-VAVE's update mode: left alone, always");
 check(await code(look({ inputs: new Map(), outputs: new Map() }, null)) === "notfound", "no FM-1");
+const odd = new FakeFM1("FM-1_016", image, { name: "Keystation 49" }).midi;
+const err = await look(odd, null).catch((e) => e);
+check(err.code === "notfound" && same(err.detail, ["Keystation 49"]), "an FM-1 under another device's name: not asked, its name given");
+check(same(await look(odd, null, undefined, ["Keystation 49"]), none), "that name chosen: asked, found");
 
 // ---- a whole install, and one cut off in update mode and carried on
 async function whole() {
@@ -94,6 +112,11 @@ async function whole() {
   check(same([...new Set(steps.map((s) => s[0]))], ["check", "restart", "write", "finish"]) && steps.every((s, i) => !i || s[1] >= steps[i - 1][1]),
     "its steps in order, the bar never back");
   check(same(modes, [true, false]), "marked as unfinished while in update mode only");
+}
+async function fromStock() {
+  const fm1 = new FakeFM1("FM-1_016", image, { home: "FM-1_16004500" });
+  const err = await code(install(fm1.midi, image, "FM-1_16004500", false, () => {}, () => {}));
+  check(!err && fm1.bad === 0 && fm1.id === "FM-1_16004500", `over M-VAVE's firmware, LOOM-8 Control SD: installed (${err || "done"})`);
 }
 async function cutOff() {
   const fm1 = new FakeFM1("FM-1_16004500", image, { cut: true }), modes = [];
@@ -105,6 +128,19 @@ async function cutOff() {
   const again = await code(install(fm1.midi, image, "FM-1_16004500", found.resume, () => {}, (o) => modes.push(o)));
   check(found.resume && !again && fm1.bad === 0 && same(modes, [true, false]), `pressed again: carried on to the end (${again || "done"})`);
 }
-await Promise.all([whole(), cutOff()]);   // (side by side: the update's own pauses take most of the time)
+// ---- the resource region after it: a NAME-res.bin (its head: magic, length, CRC, ..., the head's own CRC)
+async function region() {
+  const payload = image.subarray(0, 5000), file = new Uint8Array(32 + payload.length), head = new DataView(file.buffer);
+  head.setUint32(0, 0x31534552, true); head.setUint32(4, payload.length, true); head.setUint32(8, crc32(payload), true);
+  head.setUint32(28, crc32(file.subarray(0, 28)), true);
+  file.set(payload, 32);
+  globalThis.fetch = async (url) => ({ ok: url === "res.bin", status: 404, arrayBuffer: async () => file.buffer });
+  const ask = (fm1, res = "res.bin") => code(resources(fm1.midi, { res, product: "FM-1_10004500" }, () => {}));
+  const there = new FakeFM1("FM-1_10004500", image, { res: true }), gone = new FakeFM1("FM-1_10004500", image);
+  check(!(await ask(there)) && !there.got, "the resource region there: nothing sent");
+  check(!(await ask(gone)) && same(gone.got, Array.from(payload)), "the resource region missing: sent, whole");
+  check(await ask(gone, "none.bin") === "nofile", "the resource region's file missing: said");
+}
+await Promise.all([whole(), fromStock(), cutOff(), region()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");
 process.exit(fails ? 1 : 0);
