@@ -60,7 +60,7 @@ def cloth():
 R, WIRE, GAP = 11, 4, 9
 FM1_KNOBS = [(28, 36), (70, 36), (28, 92), (70, 92)] + [(262 + 29 * i, 36) for i in range(4)]
 APC_KNOBS = [(448 + 36 * (i % 4), 22 + 36 * (i // 4)) for i in range(8)]
-FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H = 376, 225, 216, 100, 632, 210
+FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H, WINDOW_W, WINDOW_H = 376, 225, 216, 100, 632, 210, 216, 142
 KEYS = sorted(set(MELODY))
 F = 3                                                 # (the FM-1's first white key, on the APC, whose first is a C)
 PANEL = "#1c1c22"
@@ -154,20 +154,26 @@ def apc(edge, right=0):
     return "".join(out)
 
 
+def window(edge):
+    """the app in a browser's window, on its large screen: the tracks at the left, the knobs' values over the APC's pads and buttons"""
+    out = [body(WINDOW_W, WINDOW_H, 9, edge), box(5, 17, WINDOW_W - 10, WINDOW_H - 22, 5, "#000"), box(36, 4.5, 110, 8, 4, PANEL)]
+    out += [f'<circle cx="{11 + 8 * i}" cy="8.5" r="2.3" fill="{WEFT}"/>' for i in range(3)]
+    for i, ink in enumerate(INKS):
+        y = 23 + 13.7 * i
+        out += [box(11, y, 4, 9, 1.5, ink), box(18, y + 2, 32, 5, 2.5, "#26262c"), box(18, y + 2, 8 * METERS[i], 5, 2.5, ink)]
+        x, y, v = 58 + 37.5 * (i % 4), 22 + 23 * (i // 4), (TURNS[i] + 135) / 270
+        out += [box(x, y, 35, 20.5, 3.5, PANEL), f'<text x="{x + 17.5}" y="{y + 11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="{TEXT}">'
+                f'{round(v * 127)}</text>', box(x + 5, y + 14, 25, 3.5, 1.75, WEFT), box(x + 5, y + 14, 25 * v, 3.5, 1.75, ink)]
+        out += [box(58 + 13 * i, 70 + 12.4 * (4 - r), 11.5, 10.6, 2, ink, f' class="pad{" on" if r <= METERS[i] else ""}"') for r in range(5)]
+    out += [box(165, 70 + 12.4 * r, 12, 10.6, 2, WEFT) for r in range(5)]
+    out += [box(180 + 14 * i, 70, 12.5, 23, 2, TEXT) for i in range(2)] + [box(180 + 14 * i, 94.8 + 12.4 * r, 12.5, 10.6, 2, WEFT) for i in range(2) for r in range(2)]
+    return "".join(out + [box(180, 119.6, 26.5, 10.6, 2, WEFT)])
+
+
 # ---- the supported devices, each in a drawing of its own
 def alone(draw, w, h, width, **more):
     """width: how wide it is on the page, for every border to be 1.5 px"""
     return f'<svg viewBox="-2 -2 {w + 4} {h + 4}" aria-hidden="true">{draw(1.5 * (w + 4) / width, **more)}</svg>'
-
-
-def band():
-    """the eight threads from the FM-1 to the Android phone or from that to the APC, side by side in one ribbon of 24 px, as a CSS background"""
-    return "linear-gradient(" + ", ".join(f"{ink} {3 * i}px {3 * i + 3}px" for i, ink in enumerate(INKS)) + ")"
-
-
-def lane(more=""):
-    """between two devices: those threads, and over them the iPhone's, which turn down to it or up from it on their way"""
-    return f'<div class="lane{more}" aria-hidden="true">' + "".join(f'<i style="--i:{i};--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
 
 
 def way(points, r=7):
@@ -237,7 +243,7 @@ def warp(step):
         f'<i{" class=on" if i == step - 1 else ""} style="--c:{ink}"></i>' for i, ink in enumerate(INKS)) + "</div>"
 
 
-# the two systems' logos, for the app's buttons (Apple's as in Simple Icons, CC0)
+# the logos for the app's buttons (Apple's as in Simple Icons, CC0)
 APPLE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 '
          '1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 '
          '2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 '
