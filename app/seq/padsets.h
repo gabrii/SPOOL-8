@@ -73,4 +73,28 @@ static inline int pad_notes(int c, int key, int low, uint8_t *nt)
     const int up = __builtin_ctz(m);
     return notes_unpack(NOTES_WIDE | (uint32_t)(root + up % 12) << 24 | m >> up >> 1, nt);
 }
+/* what the page marks of eight chords (their numbers), SEL the one in hand. Bit i: chord i is borrowed, its root outside the
+ * set's major or natural minor: the one its chord on the key has the third of, else the one with more to do with its roots
+ * (A flat against A, then E flat against E). Bit 8 + i: it goes well after SEL: A22's rule, by how far up the root moves (a
+ * nibble each, a fifth down first), three at most, one a root */
+static inline uint32_t pads_marks(const uint16_t *c, int sel)
+{
+    uint32_t key = 0, m = 0;
+    uint8_t at[12] = {0};
+    int i, n = 0;
+    for (i = NPAD; i--;) {                           /* (the roots, and each one's first chord; at 14 and 15 the third) */
+        const int r = c[i] % 12;
+        at[r] = (uint8_t)(i + 1);
+        key |= r ? 1u << r : chord_of(pad_quality(c[i]), 1) << 12 & 0xC000u;
+    }
+    key = (key & 0x4108u) > (key >> 1 & 0x4108u) ? 0x5ADu : 0xAB5u;
+    for (i = 0; i < NPAD; i++)
+        m |= (~key >> c[i] % 12 & 1u) << i;
+    for (uint32_t up = 0x483A2975u; up && n < 3; up >>= 4)
+        if ((i = at[(c[sel] + (up & 15u)) % 12u])) {
+            m |= 0x80u << i;
+            n++;
+        }
+    return m;
+}
 #endif

@@ -958,7 +958,7 @@ chord  C4 E4 G4  | G3 B3 D4  | A3 C4 E4  | F3 A3 C4  | D4 F4 A4  | E4 G4 B4  | F
 
 Each synth track has its own set, and so has COND. The set works on every page where the keys play the track, not only on Chords: on **EDIT** while you change the sound, for example. The keys that play chords glow. While a chord sounds, its key stays lit and the others show the notes as they play, so you can watch an arp run through them. On a page that uses the keys for something else, such as Steps, Arrange or Weave, they do that as before.
 
-The page shows the chords as the keys lie, with the last one you pressed framed. The first line under them is its notes. The next is what the track is holding, or what a MIDI track sent. A sound with one voice holds only one of them, but a step still takes the whole chord. **OCT−** and **OCT+** move the chords as they move the keys. One chord plays at a time.
+The page shows the chords as the keys lie, with the last one you pressed framed. Up to three others have their colors swapped, dark on light: they go well after it. An underlined name is a chord borrowed from another key: its root isn't in the set's own major or minor key, like C# in C minor. The first line under them is its notes. The next is what the track is holding, or what a MIDI track sent. A sound with one voice holds only one of them, but a step still takes the whole chord. **OCT−** and **OCT+** move the chords as they move the keys. One chord plays at a time.
 
 A [player](#players) takes the chord as it takes held keys. Set Players to arp and choose a set, and one key arpeggiates its chord.
 
