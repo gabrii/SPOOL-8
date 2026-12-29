@@ -24,7 +24,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 | | Device | Connects by |
 | --- | --- | --- |
 | **Synths** | [M-VAVE FM-1](https://www.m-vave.com/product.html?id=fm-1), on its own, with an [m-card](https://github.com/jvitkauskas/m-card) or with a USB drive | Bluetooth or USB |
-| **Bridge** | Android 11 or later, iOS or iPadOS 16 or later, Chrome or Edge on a computer or an Android phone | |
+| **Bridge** | Android 11 or later, iOS or iPadOS 16 or later, Chrome or Edge on a computer | |
 | **Controllers** | [Akai APC Key 25 MK2](https://www.akaipro.com/apc-key-25-mk2/) | USB |
 
 **Want support for another device?** [Open an issue](https://github.com/gabrii/fm1-loom-control/issues/new?title=Support%20for%20another%20device%3A%20) to gather interest, or reach out on [LinkedIn](https://www.linkedin.com/in/gabriel-gavilan/) to find a way for me to support and test on your desired device.
@@ -35,7 +35,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 - **On an iPad or a tablet**, from the next release, there is room for more, on its side and upright: the APC's 40 pads and its buttons to play on, lit as on the APC and named by what they do, so that none has to be plugged in (its keys are the only thing missing); `SOLO` beside every `MUTE`; knobs to drag; and `HOME`, `SEL`, `UNDO` and `FULL VEL` with a button each. The pads can be hidden, for larger knobs.
 
   ![The app on an iPad: tracks with solo and mute, the FM-1's knobs, and the APC's pads with a drum pattern playing](docs/img/app-ipad.png)
-- **In a browser** (Chrome or Edge, on a computer or an Android phone) it is the same app with nothing to install, at <https://gabrii.com/loom/app/>: the FM-1 and the APC over USB, or the FM-1 over Bluetooth, which the browser asks about once. `Space` plays, `R` records, `1`–`8` pick a track, the arrows are the APC's, `Shift` is its Shift and the mouse wheel turns a knob (keyboards work with an iPad and a tablet too). It keeps the APC going behind other windows, and opens without a network once it was there. ([What works where](clients/web/README.md))
+- **In a browser** (Chrome or Edge, on a computer: phones and tablets have the app) it is the same app with nothing to install, at <https://gabrii.com/loom/app/>: the FM-1 and the APC over USB, or the FM-1 over Bluetooth, which the browser asks about once. `Space` plays, `R` records, `1`–`8` pick a track, the arrows are the APC's, `Shift` is its Shift and the mouse wheel turns a knob (keyboards work with an iPad and a tablet too). It keeps the APC going behind other windows, and opens without a network once it was there. ([What works where](clients/web/README.md))
 
   ![The same app in a browser's window, with a groove playing](docs/img/app-browser.png)
 

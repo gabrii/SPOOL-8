@@ -51,7 +51,7 @@
   .star { text-decoration: none; padding-inline: .08em; }
   .mockup { display: block; width: 100%; height: auto; }
   .tall { display: none; }
-  .mockup text, .art text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+  .mockup text, .device text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
   .pad { opacity: .16; }
   .pad.on { opacity: 1; }
   .press.on { fill: #ebebee; }
@@ -131,6 +131,7 @@
   .device svg { display: block; width: 100%; max-width: var(--w); height: auto; }
   .ports { display: flex; gap: 4px; }
   .ports > * { padding: 0 .32rem; border: 1px solid var(--muted); border-radius: 4px; font-size: .7rem; font-weight: 400; line-height: 1.1rem; letter-spacing: .07em; text-decoration: none; }
+  .list > :nth-child(n+3) { margin-top: 2.4rem; }
   .free h4 { color: var(--muted); }
   .free div { grid-row: 3; box-sizing: border-box; max-width: var(--w); display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 14px; color: var(--muted); font: 700 2.4rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
   /* its text starts where the devices do */
@@ -182,7 +183,7 @@
     .steps > li { gap: 1.2rem; }
     .kind { padding-block: 2rem; }
     .list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .device + .device { margin-top: 1.8rem; }
+    .list > .device + .device { margin-top: 1.8rem; }
     .free { display: none; }
     .wanted { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.4rem; }
     .warp i:not(.on) { display: none; }
@@ -295,7 +296,7 @@
         </div>
       </div>
     </div>
-    <div class="kind" style="--n: 3; --w: 206px">
+    <div class="kind" style="--n: 2; --w: 206px">
       <div>
         <h3>Bridge</h3>
         <p>Where the app runs, between the synth and the controller.</p>
@@ -307,14 +308,19 @@
           {{ART_ANDROID}}
         </div>
         <div class="device">
-          <h4>iPhone and iPad</h4>
+          <h4>iPhone</h4>
           <p>Version 16 or later.</p>
           {{ART_IPHONE}}
         </div>
-        <div class="device">
+        <div class="device" style="--w: 250px">
+          <h4>iPad</h4>
+          <p>Version 16 or later.{{IPAD_LATER}}</p>
+          {{ART_IPAD}}
+        </div>
+        <div class="device" style="--w: 290px">
           <h4>Browser</h4>
-          <p>Chrome or Edge, not on iOS.</p>
-          {{ART_BROWSER}}
+          <p>Chrome or Edge, on a computer.</p>
+          {{ART_LAPTOP}}
         </div>
       </div>
     </div>

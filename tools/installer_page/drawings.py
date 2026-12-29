@@ -60,7 +60,7 @@ def cloth():
 R, WIRE, GAP = 11, 4, 9
 FM1_KNOBS = [(28, 36), (70, 36), (28, 92), (70, 92)] + [(262 + 29 * i, 36) for i in range(4)]
 APC_KNOBS = [(448 + 36 * (i % 4), 22 + 36 * (i // 4)) for i in range(8)]
-FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H, WINDOW_W, WINDOW_H = 376, 225, 216, 100, 632, 210, 216, 142
+FM1_W, FM1_H, PHONE_W, PHONE_H, APC_W, APC_H, IPAD_W, IPAD_H, LAPTOP_W, LAPTOP_H = 376, 225, 216, 100, 632, 210, 250, 180, 290, 180
 KEYS = sorted(set(MELODY))
 F = 3                                                 # (the FM-1's first white key, on the APC, whose first is a C)
 PANEL = "#1c1c22"
@@ -154,20 +154,42 @@ def apc(edge, right=0):
     return "".join(out)
 
 
-def window(edge):
-    """the app in a browser's window, on its large screen: the tracks at the left, the knobs' values over the APC's pads and buttons"""
-    out = [body(WINDOW_W, WINDOW_H, 9, edge), box(5, 17, WINDOW_W - 10, WINDOW_H - 22, 5, "#000"), box(36, 4.5, 110, 8, 4, PANEL)]
-    out += [f'<circle cx="{11 + 8 * i}" cy="8.5" r="2.3" fill="{WEFT}"/>' for i in range(3)]
+def large(x, y, w, h):
+    """the app's large screen: the tracks with SOLO and MUTE at the left, the knobs' values over the APC's pads and buttons"""
+    left, gap, row, tall = .27 * w, w / 90, h / 8, .16 * h
+    out, x0 = [], x + left + 3 * gap
+    cell, top = (x + w - x0 - 3 * gap) / 4, y + 2 * (tall + gap) + gap
+    pad, high = (x + w - x0 - 12 * gap) / 11, (y + h - top - 4 * gap) / 5
+    meter = left - 29
     for i, ink in enumerate(INKS):
-        y = 23 + 13.7 * i
-        out += [box(11, y, 4, 9, 1.5, ink), box(18, y + 2, 32, 5, 2.5, "#26262c"), box(18, y + 2, 8 * METERS[i], 5, 2.5, ink)]
-        x, y, v = 58 + 37.5 * (i % 4), 22 + 23 * (i // 4), (TURNS[i] + 135) / 270
-        out += [box(x, y, 35, 20.5, 3.5, PANEL), f'<text x="{x + 17.5}" y="{y + 11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="{TEXT}">'
-                f'{round(v * 127)}</text>', box(x + 5, y + 14, 25, 3.5, 1.75, WEFT), box(x + 5, y + 14, 25 * v, 3.5, 1.75, ink)]
-        out += [box(58 + 13 * i, 70 + 12.4 * (4 - r), 11.5, 10.6, 2, ink, f' class="pad{" on" if r <= METERS[i] else ""}"') for r in range(5)]
-    out += [box(165, 70 + 12.4 * r, 12, 10.6, 2, WEFT) for r in range(5)]
-    out += [box(180 + 14 * i, 70, 12.5, 23, 2, TEXT) for i in range(2)] + [box(180 + 14 * i, 94.8 + 12.4 * r, 12.5, 10.6, 2, WEFT) for i in range(2) for r in range(2)]
-    return "".join(out + [box(180, 119.6, 26.5, 10.6, 2, WEFT)])
+        at, v = y + row * (i + .5), (TURNS[i] + 135) / 270
+        out += [box(x, at - 4.5, 4, 9, 1.5, ink), box(x + 7, at - 2.5, meter, 5, 2.5, "#26262c"), box(x + 7, at - 2.5, meter * METERS[i] / 4, 5, 2.5, ink)]
+        out += [box(x + left - 19 + 10 * j, at - 4.5, 9, 9, 2, WEFT) for j in range(2)]
+        a, b = x0 + (cell + gap) * (i % 4), y + (tall + gap) * (i // 4)
+        out += [box(a, b, cell, tall, 3.5, PANEL), f'<text x="{a + cell / 2:.4g}" y="{b + .57 * tall:.4g}" text-anchor="middle" font-size="{.48 * tall:.3g}" '
+                f'font-weight="700" fill="{TEXT}">{round(v * 127)}</text>', box(a + 5, b + .7 * tall, cell - 10, .15 * tall, .075 * tall, WEFT),
+                box(a + 5, b + .7 * tall, (cell - 10) * v, .15 * tall, .075 * tall, ink)]
+        out += [box(x0 + (pad + gap) * i, top + (high + gap) * (4 - r), pad, high, 2, ink, f' class="pad{" on" if r <= METERS[i] else ""}"') for r in range(5)]
+    a, b = x0 + 8 * (pad + gap) + gap, x0 + 9 * (pad + gap) + 2 * gap
+    out += [box(a, top + (high + gap) * r, pad, high, 2, WEFT) for r in range(5)] + [box(b, top + 4 * (high + gap), 2 * pad + gap, high, 2, WEFT)]
+    for c in (b, b + pad + gap):                         # (PLAY and REC, two pads high)
+        out += [box(c, top, pad, 2 * high + gap, 2, TEXT)] + [box(c, top + (high + gap) * r, pad, high, 2, WEFT) for r in (2, 3)]
+    return "".join(out)
+
+
+def ipad(edge):
+    return "".join([body(IPAD_W, IPAD_H, 14, edge), box(9, 9, IPAD_W - 18, IPAD_H - 18, 6, "#000"), f'<circle cx="4.8" cy="{IPAD_H / 2}" r="1.6" fill="{WEFT}"/>',
+                    large(16, 16, IPAD_W - 32, IPAD_H - 32)])
+
+
+def laptop(edge):
+    """with the app in a browser's window, which fills its screen"""
+    lid, foot = LAPTOP_W - 40, LAPTOP_H - 11
+    out = [f'<g transform="translate(20 0)">{body(lid, foot + 4, 10, edge)}</g>', box(26, 6, lid - 12, foot - 10, 5, "#000"), box(26, 6, lid - 12, 13, 5, PANEL),
+           box(26, 13, lid - 12, 6, 0, PANEL), box(62, 9, 120, 7, 3.5, "#000")] + [f'<circle cx="{34 + 7 * i}" cy="12.5" r="2" fill="#5a5a62"/>' for i in range(3)]
+    out += [large(32, 25, lid - 24, foot - 35), f'<path d="M0 {foot}H{LAPTOP_W}V{foot + 3}a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="#141418" stroke="{WEFT}" stroke-width="{edge:.3g}"/>',
+            box(LAPTOP_W / 2 - 22, foot, 44, 4, 2, WEFT)]
+    return "".join(out)
 
 
 # ---- the supported devices, each in a drawing of its own
