@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0
-     LOOM-8 Control's page: LOOM-8 and its extra sounds from its own site first, then LOOM-8 Control over it. tools/make_installer_pages.py
-     fills in {{...}} and inlines base/web's fm1ports.js, fm1pkg.js and fm1ota.js, and control.js. -->
+     LOOM-8 Control's page: one button installs it, with LOOM-8's sounds, over any firmware. tools/make_installer_pages.py fills in
+     {{...}} and inlines base/web's fm1ports.js, fm1pkg.js and fm1ota.js, control.js, backup.js and app/web's install_app.js and
+     install_card.js. The samples and backup pages beside it are LOOM-8's own (app/web, base/web). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -21,6 +22,7 @@
   .screen { --ground: #000000; --card: #141418; --rule: #34343c; --muted: #a2a2aa; --ink: #ebebee; --accent: #ff5caa; --weft: #3a3a40; --focus: #8fb4e0;
             background: #000; color: var(--ink); color-scheme: dark; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
   .in { max-width: 68rem; margin: 0 auto; padding-inline: 24px; }
@@ -100,10 +102,15 @@
   progress::-webkit-progress-bar { background: var(--rule); }
   progress::-webkit-progress-value { background: var(--track); border-radius: 5px; }
   progress::-moz-progress-bar { background: var(--track); border-radius: 5px; }
-  progress[hidden], #status:empty, #alert:empty { display: none; }
-  #status, #alert { margin: .9rem 0 0; }
-  #status { font-variant-numeric: tabular-nums; }
-  #alert { color: var(--bad); }
+  progress:indeterminate { background: linear-gradient(90deg, var(--rule), var(--track), var(--rule)) 0 / 200% 100%; animation: wait 1.6s linear infinite; }
+  progress:indeterminate::-webkit-progress-bar { background: none; }
+  @keyframes wait { to { background-position: -200% 0; } }
+  .status:empty, .alert:empty { display: none; }
+  .status, .alert { margin: .9rem 0 0; }
+  .status { font-variant-numeric: tabular-nums; }
+  .alert { color: var(--bad); }
+  #ports { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: .9rem 0 0; padding: 0; }
+  .later { margin-top: 1.6rem; font-size: .95rem; color: var(--muted); }
 
   .app { padding-block: 5.5rem; }
   .app .in { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem 5rem; align-items: center; }
@@ -152,9 +159,14 @@
   dialog::backdrop { background: rgb(0 0 0 / .6); }
   dialog h2 { font-size: 1.5rem; }
   .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 1.4rem; }
-  .warn { border-left: 4px solid var(--bad); padding-left: .9rem; }
+  fieldset { border: 0; margin: 1.3rem 0; padding: 0; display: grid; gap: 10px; }
+  fieldset label { display: flex; gap: .8rem; align-items: start; padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; }
+  fieldset label:has(:checked) { border-color: var(--track); }
+  fieldset input { flex: none; width: 1.1rem; height: 1.1rem; margin: .25rem 0 0; accent-color: var(--track); }
+  fieldset b { display: block; }
+  fieldset:disabled label { cursor: default; }
 
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } progress:indeterminate { animation: none; } }
   @media (max-width: 66rem) {
     .hero { gap: 2.4rem; }
     .hero > * { grid-area: auto; }
@@ -210,8 +222,9 @@
     <nav aria-label="LOOM-8 Control">
       <a href="#install">Install</a>
       <a href="#app">App</a>
+      <a href="samples/">Samples</a>
+      <a href="backup/">Backup</a>
       <a href="{{NEWS}}">What's new</a>
-      <a href="{{LOOM}}backup/">Backup</a>
       <a href="{{REPO}}">Source</a>
     </nav>
   </div>
@@ -232,37 +245,50 @@
   <section class="in cols" id="install">
     <div class="side">
       <h2>Install it</h2>
-      <p>You need a computer with Chrome or Edge, and the FM-1 connected to it by USB.</p>
-      <p>Already have LOOM-8 {{BASE}}? <a href="#step-3">Go to step 3</a>.</p>
+      <p>All of it from this page: a backup, the firmware and its sounds. You need a computer with Chrome or Edge.</p>
     </div>
     <ol class="steps" id="steps">
       <li style="--track: #ff5caa">
         {{WARP_1}}
         <div>
-          <h3><span class="tag" aria-hidden="true">1</span><span>Install LOOM-8</span></h3>
-          <p>From LOOM-8's own installer, which also brings its sounds. Choose LOOM-8 SD if you play samples from an m-card or a USB drive.</p>
-          <p class="pair"><a class="button" href="{{LOOM}}install/" target="_blank" rel="noopener">Install LOOM-8<span class="sr"> (opens in a new tab)</span></a><a class="button plain" href="{{LOOM}}install/card/" target="_blank" rel="noopener">Install LOOM-8 SD<span class="sr"> (opens in a new tab)</span></a></p>
+          <h3><span class="tag" aria-hidden="true">1</span><span>Connect the FM-1</span></h3>
+          <p>To the computer, by USB. It can have any firmware on it: M-VAVE's own, LOOM-8 or LOOM-8 SD.</p>
+          <p class="pair"><button type="button" id="connect">Connect</button></p>
+          <p class="status" role="status"></p>
+          <p class="alert" role="alert"></p>
+          <ul id="ports" hidden></ul>
         </div>
       </li>
       <li style="--track: #28ccc0">
         {{WARP_2}}
         <div>
-          <h3><span class="tag" aria-hidden="true">2</span><span>Add extra sounds</span></h3>
-          <p>The slice engine's presets are silent until you add LOOM-8's four drum breaks. On the samples page, press <b>Connect</b>, <b>Add the breaks</b>, then <b>Send to the FM-1</b>. Your own samples go there too.</p>
-          <p>LOOM-8 SD already has the breaks, so its page is only for samples of your own.</p>
-          <p class="pair"><a class="button" href="{{LOOM}}samples/" target="_blank" rel="noopener">Samples for LOOM-8<span class="sr"> (opens in a new tab)</span></a><a class="button plain" href="{{LOOM}}samples/card/" target="_blank" rel="noopener">Samples for LOOM-8 SD<span class="sr"> (opens in a new tab)</span></a></p>
+          <h3><span class="tag" aria-hidden="true">2</span><span>Back it up</span></h3>
+          <p>Your projects, presets and samples go to a file on this computer. The <a href="backup/">backup page</a> puts them back.</p>
+          <p class="pair"><button type="button" id="save" disabled>Back up</button></p>
+          <progress max="100" value="0" aria-label="Backup" hidden></progress>
+          <p class="status" role="status"></p>
+          <p class="alert" role="alert"></p>
         </div>
       </li>
       <li style="--track: #f4c83c">
         {{WARP_3}}
         <div>
-          <h3 id="step-3"><span class="tag" aria-hidden="true">3</span><span>Install LOOM-8 Control over it</span></h3>
-          <p>This replaces only the firmware: your projects, presets and samples stay on the FM-1. It finds out whether yours has LOOM-8 or LOOM-8 SD, and installs the right one.</p>
-          <p class="pair"><button type="button" id="go">Install LOOM-8 Control</button></p>
-          <label class="sr" for="bar">Progress</label>
-          <progress id="bar" max="100" value="0" hidden></progress>
-          <p id="status" role="status"></p>
-          <p id="alert" role="alert"></p>
+          <h3><span class="tag" aria-hidden="true">3</span><span>Install LOOM-8 Control</span></h3>
+          <p>It brings LOOM-8 with it: the drums, the instruments, the breaks and the wavetables too. If your FM-1 has LOOM-8 already, your projects, presets and samples stay on it.</p>
+          <div id="choose">
+            <fieldset id="builds" disabled>
+              <legend class="sr">Which one</legend>
+              <label><input type="radio" name="build" value="std" checked><span><b>LOOM-8 Control</b> For an FM-1 on its own.</span></label>
+              <label><input type="radio" name="build" value="sd"><span><b>LOOM-8 Control SD</b> For an FM-1 with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or a USB drive, of 32 GB or less and formatted FAT32.</span></label>
+            </fieldset>
+            <p>It takes a few minutes. Don't unplug the FM-1 or switch it off until this page says it's done.</p>
+            <p class="pair"><button type="button" id="go" disabled>Install LOOM-8 Control</button></p>
+          </div>
+          <progress max="100" value="0" aria-label="Install" hidden></progress>
+          <p class="status" role="status"></p>
+          <p class="alert" role="alert"></p>
+          <div class="pair" id="next" hidden><a class="button" href="#app">Get the app</a><a class="button plain" id="own" href="samples/">Add your own samples</a></div>
+          <p class="later">To go back to plain LOOM-8 or to M-VAVE's firmware, use <a href="{{LOOM}}install/" target="_blank" rel="noopener">LOOM-8's installer<span class="sr"> (opens in a new tab)</span></a>.</p>
         </div>
       </li>
     </ol>
@@ -364,14 +390,11 @@
   <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.</p>
 </footer>
 
-<dialog id="confirm" aria-labelledby="ch" autofocus>
+<dialog id="ask" aria-labelledby="askh">
   <form method="dialog">
-    <h2 id="ch">Install LOOM-8 Control {{VERSION}}?</h2>
-    <p id="found"></p>
-    <p id="warn" class="warn" hidden></p>
-    <p>Back up first, in case something goes wrong: <a href="{{LOOM}}backup/" target="_blank" rel="noopener">LOOM-8's backup page<span class="sr"> (opens in a new tab)</span></a> saves your work to a file.</p>
-    <p>It can take a few minutes. Don't unplug the FM-1 or switch it off until this page says it's done.</p>
-    <div class="row"><button type="submit" class="plain" value="">Cancel</button><button type="submit" value="go" id="yes">Install</button></div>
+    <h2 id="askh"></h2>
+    <div id="askt"></div>
+    <div class="row" id="askrow"></div>
   </form>
 </dialog>
 
@@ -379,16 +402,24 @@
 /*LIB*/
 const META = /*META*/;
 const $ = (id) => document.getElementById(id);
+/* what LOOM-8's own installers do around the update, for each build: before(midi, ui) may ask (ui.ask) and gives its state,
+   or false to stop there; after(midi, ui, state) adds the sounds once the new firmware runs */
+const STEPS = /*STEPS*/;
+/* the backup page's own code: save(midi, picked, on) */
+const BACKUP = /*BACKUP*/;
 const SAY = {
   check: "Checking the firmware", restart: "Restarting the FM-1 in update mode", write: "Writing", finish: "Restarting the FM-1",
+  resources: "Adding the wavetables",
 };
 const AGAIN = "Unplug the USB cable, plug it back in and press Install to carry on.";
 const WHY = {
   nomidi: () => "This browser can't reach the FM-1. Open this page in Chrome or Edge on a computer.",
-  denied: () => "The browser didn't allow MIDI. Allow it for this page in the site settings, next to the address, and press Install again.",
-  notfound: () => "No FM-1 found. Check that it's on, that the USB cable carries data, and that no other app or tab is using it. Then press Install again.",
-  other: (d) => `This FM-1 doesn't have LOOM-8 yet (it says ${d}). Do step 1 first.`,
-  busy: () => "This FM-1 is in update mode from another install. Finish that one in LOOM-8's installer (step 1), then come back.",
+  denied: () => "The browser didn't allow MIDI. Allow it for this page in the site settings, next to the address, and try again.",
+  notfound: (others) => "No FM-1 found. Check that it's on, that the USB cable carries data, and that no other app or tab is using it. Then try again." +
+    (others.length ? " Your computer may also show it under another device's name. If it's one of these, choose it:" : ""),
+  model: () => "That isn't an FM-1.",
+  open: () => `This FM-1 runs M-VAVE's Open firmware, which only takes M-VAVE's own. Put their standard firmware back first, under "Back to the stock firmware" in LOOM-8's installer, linked in step 3.`,
+  foreign: () => "This FM-1 is in the update mode of M-VAVE's own firmware. Finish that update with M-VAVE's updater, then come back.",
   nofile: (d) => `The firmware didn't download (${d}). Check your connection and press Install again.`,
   badpkg: () => "The firmware arrived damaged. Reload this page and try again.",
   lost: () => `The FM-1 was disconnected. ${AGAIN}`,
@@ -397,76 +428,205 @@ const WHY = {
   noreturn: () => "The firmware is written, but the FM-1 didn't come back. Switch it off and on.",
   mismatch: (d) => `The firmware is written, but the FM-1 says it runs ${d}. Press Install to try again.`,
 };
-const NAMES = { std: "LOOM-8", sd: "LOOM-8 SD" };
+const NAMES = { std: "LOOM-8", sd: "LOOM-8 SD" }, OURS = { std: "LOOM-8 Control", sd: "LOOM-8 Control SD" };
 
-/* an install cut off once the FM-1 is in update mode: which build it was, so that the next press finishes it */
-const LEFT = "loom-control-writing";
-let left = null;
-try { left = localStorage.getItem(LEFT); } catch (_) { /* until the page is closed, then */ }
-const setLeft = (b) => {
-  left = b;
-  try { if (b) localStorage.setItem(LEFT, b); else localStorage.removeItem(LEFT); } catch (_) { /* as above */ }
+/* what is kept in this browser: an install cut off once the FM-1 is in update mode (which build it was, so that the next
+   press finishes it), and the ports the user said are their FM-1 */
+const kept = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (_) { /* until the page is closed, then */ } };
+const LEFT = "loom-control-writing", PORTS = "fm1-ports";
+let left = kept(LEFT), picked = [];
+try { picked = JSON.parse(kept(PORTS) || "[]").filter((x) => typeof x === "string"); } catch (_) { /* none */ }
+const setLeft = (b) => { left = b; keep(LEFT, b); };
+
+/* the three steps: what each says, its bar and whether it's done (a check in place of its number) */
+const [ONE, TWO, THREE] = [...document.querySelectorAll("#steps > li")].map((li, i) => {
+  const q = (c) => li.querySelector(c), tag = q(".tag"), bar = q("progress");
+  let said = "";
+  return {
+    status(t) { if (t !== said) { said = t; q(".status").textContent = t; } },
+    alert(t) { q(".alert").textContent = t; },
+    progress(pct) {                                /* (null: how much is left isn't known; none: no bar) */
+      if (!bar) return;                            /* (step 1 has none) */
+      bar.hidden = pct === undefined;
+      if (pct === null) bar.removeAttribute("value"); else bar.value = pct ?? 0;
+    },
+    done(on) {                                     /* (its button quieter then: the next step's is the one to press) */
+      tag.textContent = on ? "✓" : i + 1;
+      q("button").classList.toggle("plain", on);
+    },
+  };
+});
+/* the share is said every 5 percent (a screen reader says each) */
+function say(step, pct) {
+  THREE.progress(pct);
+  THREE.status(SAY[step] + (step === "restart" || step === "finish" ? "" : `, ${Math.floor(pct / 5) * 5}%`) + "…");
+}
+
+/* a question in a dialog -> the button pressed (Escape: the last one, which changes nothing) */
+const ours = (t) => t.replace(/^LOOM-8 is installed/, "LOOM-8 Control is installed");
+const ui = {
+  say: (t) => THREE.status(ours(t)), log: (t) => console.log(t), progress: THREE.progress,
+  ask: async (title, body, choices) => {
+    const d = $("ask");
+    $("askh").textContent = title;
+    $("askt").innerHTML = body;
+    $("askrow").replaceChildren(...choices.map(([value, label], i) => Object.assign(document.createElement("button"),
+      { type: "submit", value, textContent: label, className: i ? "plain" : "" })).reverse());
+    d.returnValue = "";
+    d.showModal();
+    await new Promise((r) => d.addEventListener("close", r, { once: true }));
+    return d.returnValue || choices.at(-1)[0];
+  },
 };
 
-/* the steps, and the share done every 5 percent (a screen reader says each) */
-let said = "";
-const status = (t) => { if (t !== said) { said = t; $("status").textContent = t; } };
-function say(step, pct) {
-  $("bar").hidden = false;
-  $("bar").value = pct;
-  status(SAY[step] + (step === "check" || step === "write" ? `, ${Math.floor(pct / 5) * 5}%` : "") + "…");
-}
+/* the FM-1 connected (look()), whether this page backed it up, and the state from before an install that was cut off, for
+   the press that carries it on (nobody: no FM-1 there to ask) */
+let fm1 = null, saved = false, before = null;
+const NOBODY = { inputs: new Map(), outputs: new Map() };
+const chosen = () => document.querySelector("[name=build]:checked").value;
 
-function confirmed(fm1) {
-  const v = versionText(fm1.version), base = versionText(META.base);
-  const age = fm1.version ? compare(fm1.version, META.base) : -1;
-  $("found").textContent = `This FM-1 has ${NAMES[fm1.build]}${v ? " " + v : ""}.`;
-  $("warn").hidden = !age;
-  $("warn").textContent = age > 0
-    ? `That's newer than ${base}, the version LOOM-8 Control is built on, and projects saved in it may not open afterwards. It's safer to wait for an update here.`
-    : `LOOM-8 Control is built on ${base}. Do step 1 first, so that the FM-1 also gets the sounds that came with it.`;
-  $("yes").textContent = age ? "Install anyway" : "Install";
-  $("yes").className = age ? "plain" : "";
-  const d = $("confirm");
-  d.returnValue = "";
-  d.showModal();
-  return new Promise((r) => d.addEventListener("close", () => r(d.returnValue === "go"), { once: true }));
-}
-
-let writing = false;
-addEventListener("beforeunload", (e) => { if (writing) e.preventDefault(); });
+let busy = false;
+addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 const log = (t) => console.log(t);
-
-$("go").addEventListener("click", async () => {
-  $("go").disabled = true;
-  $("alert").textContent = "";
-  try {
-    if (!navigator.requestMIDIAccess) throw { code: "nomidi" };
-    status("Looking for the FM-1…");
-    const midi = await navigator.requestMIDIAccess({ sysex: true }).catch(() => { throw { code: "denied" }; });
-    const fm1 = await look(midi, left, log);
-    const { pkg, product } = META.builds[fm1.build];
-    const image = await load({ pkg, product });
-    status(fm1.resume ? "Carrying on with the install…" : "");
-    if (!fm1.resume) {
-      if (!(await confirmed(fm1))) return;
-      setLeft(null);
-    }
-    writing = true;
-    await install(midi, image, product, fm1.resume, say, (on) => setLeft(on ? fm1.build : null), log);
-    $("bar").value = 100;
-    status(`Done. Your FM-1 now runs LOOM-8 Control ${META.version}.`);
-    $("steps").classList.add("done");
-  } catch (e) {
+function working(on) {
+  busy = on;
+  $("connect").disabled = on;
+  $("save").disabled = on || !fm1?.build || fm1.resume;
+  $("go").disabled = on || !fm1;
+  $("builds").disabled = on || !fm1 || !!(fm1.resume && fm1.build);
+}
+/* one step's work: its messages cleared, the buttons off meanwhile, and what goes wrong said in it */
+async function run(step, work) {
+  if (busy) return;
+  working(true);
+  step.alert("");
+  step.done(false);
+  others([]);
+  try { await work(); } catch (e) {
     console.error(e);
-    status("");
-    $("bar").hidden = true;
-    $("alert").textContent = WHY[e.code] ? WHY[e.code](e.detail) : `Something went wrong: ${e.message || e}`;
-  } finally {
-    writing = false;
-    $("go").disabled = false;
+    working(false);                                /* (first: whatever happens below, the buttons work again) */
+    step.status("");
+    step.progress();
+    step.alert(WHY[e.code] ? WHY[e.code](e.detail) : ours(e.message || String(e)));
+    if (e.code === "notfound") { ONE.done(false); others(e.detail); }
   }
+  working(false);
+}
+async function access() {
+  if (!navigator.requestMIDIAccess) throw { code: "nomidi" };
+  return navigator.requestMIDIAccess({ sysex: true }).catch(() => { throw { code: "denied" }; });
+}
+
+/* the ports that could be the FM-1 under another name: pressed, one is asked too, now and the next time */
+function others(names) {
+  $("ports").hidden = !names.length;
+  $("ports").replaceChildren(...names.map((name) => {
+    const li = document.createElement("li"), b = Object.assign(document.createElement("button"), { type: "button", className: "plain", textContent: name });
+    b.addEventListener("click", () => { picked.push(name); keep(PORTS, JSON.stringify(picked)); connect(); });
+    li.append(b);
+    return li;
+  }));
+}
+
+/* step 1. The others start again with the FM-1 found */
+function found(now) {
+  fm1 = now;
+  const { build, version, resume } = now, v = versionText(version);
+  ONE.done(true);
+  ONE.status(resume ? "Connected. An install on it was cut off: carry on with it in step 3."
+    : build ? `Connected: ${NAMES[build]}${v ? " " + v : ""}.` : "Connected. It has another firmware on it, not LOOM-8.");
+  TWO.status(resume ? "It can't be backed up until the install is finished." : build || saved ? "" : "Nothing of LOOM-8's to back up. Go on to step 3.");
+  if (build) document.querySelector(`[name=build][value=${build}]`).checked = true;
+  $("go").textContent = resume ? "Carry on with the install" : "Install LOOM-8 Control";
+}
+const connect = () => run(ONE, async () => {
+  fm1 = null;
+  saved = false;
+  for (const s of [TWO, THREE]) { s.done(false); s.status(""); s.alert(""); s.progress(); }
+  $("steps").classList.remove("done");
+  $("choose").hidden = false;
+  $("next").hidden = true;
+  ONE.status("Looking for the FM-1…");
+  found(await look(await access(), left, log, picked));
+  $("connect").textContent = "Connect again";
 });
+
+/* step 2 */
+const save = () => run(TWO, async () => {
+  const midi = await access();
+  /* (its errors are in plain words, for the backup page) */
+  const { file, name, holds, notes } = await BACKUP.save(midi, picked, TWO).catch((e) => { throw { message: e.message.replace("on the Install page", "in step 3") }; });
+  const url = URL.createObjectURL(new Blob([file], { type: "application/octet-stream" }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  saved = true;
+  TWO.progress();
+  TWO.done(true);
+  TWO.status(`Saved: ${name} is in your downloads, with ${holds}. ${notes.join(" ")}`.trim());
+  $("save").textContent = "Back up again";
+});
+
+/* step 3: before it starts, what may be lost -> "go", "save" (the backup first) or "cancel" */
+async function agreed() {
+  const v = versionText(fm1.version), base = versionText(META.base);
+  if (!fm1.build)
+    return ui.ask("Replace this FM-1's firmware?", "<p>What you saved with the firmware it has now may be lost.</p>", [["go", "Install"], ["cancel", "Cancel"]]);
+  if (fm1.version && compare(fm1.version, META.base) > 0 &&
+      (await ui.ask(`Replace ${v} with an older version?`, `<p>LOOM-8 Control is built on LOOM-8 ${base}, and projects saved in ${v} may not open afterwards. It's safer to wait for an update here.</p>`,
+        [["go", "Install anyway"], ["cancel", "Cancel"]])) !== "go") return "cancel";
+  return saved ? "go" : ui.ask("Install without a backup?", "<p>The install keeps your projects, presets and samples. If something goes wrong, a backup brings them back.</p>",
+    [["save", "Back up first"], ["go", "Install without it"], ["cancel", "Cancel"]]);
+}
+async function go() {
+  let how = "go";
+  await run(THREE, async () => {
+    const build = chosen(), midi = await access(), now = await look(midi, left, log, picked);
+    /* (another FM-1 than the one of step 1, or this one after an install that didn't end well) */
+    if (now.build !== fm1.build || now.resume !== fm1.resume || versionText(now.version) !== versionText(fm1.version)) {
+      if (!before) saved = false;
+      found(now);
+      if (!now.resume) document.querySelector(`[name=build][value=${build}]`).checked = true;
+    }
+    how = fm1.resume ? "go" : await agreed();
+    if (how !== "go") return;
+    await write(midi, fm1.resume && fm1.build || build);
+  });
+  if (how === "save") await save();
+}
+async function write(midi, build) {
+  const { pkg, res, product } = META.builds[build], steps = STEPS[build], { resume } = fm1;
+  const image = await load({ pkg, product });
+  const state = resume && before?.build === build ? before.state : await steps.before(resume ? NOBODY : midi, ui);
+  THREE.status("");
+  if (state === false) { THREE.progress(); return; }
+  before = { build, state };
+  if (!resume) setLeft(null);
+  await install(midi, image, product, resume, say, (on) => setLeft(on ? build : null), log, picked);
+  /* the firmware runs by now: what fails from here on is said, and the next install adds it */
+  fm1 = { build, version: META.base, resume: false };
+  ONE.status(`Connected: ${OURS[build]} ${versionText(META.base)}.`);
+  if (!saved) TWO.status("");
+  let missing = "";
+  try { await resources(midi, { res, product }, say, log, picked); } catch (e) {
+    console.error(e);
+    missing = "LOOM-8 Control is installed, but without jacquard's wavetables. Press Install to try again.";
+  }
+  THREE.status("LOOM-8 Control is installed.");
+  if (state.factory === null) missing ||= "LOOM-8 Control is installed, but its sounds didn't download. Check your connection and press Install to add them.";
+  await steps.after(midi, ui, state);
+  if (missing) throw { message: missing };
+  before = null;
+  THREE.progress(100);
+  THREE.done(true);
+  $("steps").classList.add("done");
+  $("choose").hidden = true;
+  $("own").href = build === "sd" ? "samples/card/" : "samples/";
+  $("next").hidden = false;
+}
+$("connect").addEventListener("click", connect);
+$("save").addEventListener("click", save);
+$("go").addEventListener("click", go);
 
 /* each step as tall as whole pieces of its threads (16 px), so that they run on into the next one's */
 {

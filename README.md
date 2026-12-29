@@ -8,16 +8,13 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 
 [▶ Watch it in action on YouTube](https://youtu.be/bbFwvlO99q8)
 
-- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>
-  1. LOOM-8 first, from [its own installer](https://charlesvestal.github.io/fm1-loom/install/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/install/card/), for an m-card or a USB drive), which also brings its sounds.
-  2. Extra sounds, if you want them, from [its samples page](https://charlesvestal.github.io/fm1-loom/samples/) (or [LOOM-8 SD's](https://charlesvestal.github.io/fm1-loom/samples/card/)): the drum breaks, which the slice engine's presets need and LOOM-8 SD already has, and samples of your own.
-  3. Then LOOM-8 Control over it, from the page above. It replaces only the firmware, with the build for the LOOM-8 or LOOM-8 SD it finds.
+- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>. Connect, back up, install: LOOM-8 Control, or LOOM-8 Control SD for an m-card or a USB drive, goes over any firmware, with LOOM-8's sounds, its drum breaks and its wavetables. Samples of your own go on later, from [the samples page](https://gabrii.com/loom/samples/) (or [LOOM-8 Control SD's](https://gabrii.com/loom/samples/card/)).
 - **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases> ([how to install it on an iPhone or iPad](clients/ios/README.md#install-it-without-building))
 - **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
-> Installing custom firmware is at your own risk. Back up your projects first, on [LOOM-8's backup page](https://charlesvestal.github.io/fm1-loom/backup/): it works with LOOM-8 Control too. LOOM-8's installer takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
+> Installing custom firmware is at your own risk. Back up your projects first: it's step 2 of the install, and [the backup page](https://gabrii.com/loom/backup/) restores them. [LOOM-8's installer](https://charlesvestal.github.io/fm1-loom/install/) takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
 
 ## Supported Devices
 
@@ -82,7 +79,8 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 
 ### Around the Firmware
 - **Links**: `app/fm1.toml`, `firmware.json` and `.gitmodules` point to this fork's site and repositories.
-- **Site**: one page (`tools/installer_page/`) in place of upstream's, with a logo of its own. It installs only over a LOOM-8 that is there already; the sounds, backups, the manual, m-bootloader and M-VAVE's firmware are upstream's site's.
+- **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual, presets, export, m-bootloader and M-VAVE's firmware are on upstream's site.
+- **First install**: the installer adds the four drum breaks too, when the sample bank holds none of the user's samples, so that the slice engine's presets play, and the samples page has three steps and says what needs each sound ([suggested upstream](https://github.com/charlesvestal/fm1-loom/pull/177)).
 - **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
 - **Tools and notes**: `clients/`, `tools/perf/`, `tools/loom_control/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `LOOM-Control-Specification-v0.1.md` and `docs/superpowers/2026-12-26-flash-size-handoff.md`.
 

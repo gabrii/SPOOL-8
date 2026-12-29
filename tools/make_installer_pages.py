@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""LOOM-8 Control's site, https://gabrii.com/loom/: one page, which sends people to LOOM-8's own installer and samples first and
-then puts LOOM-8 Control over the LOOM-8 (or LOOM-8 SD) it finds on the FM-1 (tools/installer_page/).
+"""LOOM-8 Control's site, https://gabrii.com/loom/: a page which backs up an FM-1 with any firmware and installs LOOM-8 Control or
+LOOM-8 Control SD on it, with LOOM-8's sounds (tools/installer_page/, and the steps of LOOM-8's own installer:
+app/web/install_*.js), and LOOM-8's own samples and backup pages under this site's header.
 
 Outputs:
   .nojekyll, index.html, app.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
   firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
   firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
+  firmware/*-res.bin                 their resource regions, for an FM-1 that has the firmware without its own
+  firmware/factory/, sampler/        LOOM-8's sounds and the Sampler for the card (tools/make_pages.py)
+  samples/                           the samples page (app/web/samples/) and what it fetches: LOOM-8's sounds and its breaks
+                                     for the FM-1's sample bank (factory.bin, breaks.bin, breaks/), kitdata.json
+  samples/card/                      LOOM-8 SD's samples page (app/web/card_samples/)
+  backup/                            backup and restore, for both (base/web/backup/)
   firmware/*.txt                     the licences
   install/, install/card/            to index.html (the installers' addresses until 0.38-rc1)
-  backup/, backup/card/              to LOOM-8's backup page
+  backup/card/                       to backup/
 
 Usage:
   tools/make_installer_pages.py app/build/loom-0.45.fwsc 0.45 build/installer_pages app/build/loom-card-0.45.fwsc [DATE [RELEASE]]
@@ -28,8 +35,11 @@ from urllib.parse import quote
 SRC = Path(__file__).resolve().parents[1]
 BASE = SRC / "base"
 PAGE = SRC / "tools" / "installer_page"
-sys.path[:0] = [str(BASE / "tools"), str(PAGE)]
+sys.path[:0] = [str(BASE / "tools"), str(PAGE), str(SRC / "tools")]
 import drawings as draw  # noqa: E402
+import gen_samples  # noqa: E402
+import make_pages as loom_site  # noqa: E402  (LOOM-8's own site)
+import sampleio  # noqa: E402
 from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
@@ -68,6 +78,113 @@ def script():
     return "\n".join(strip_module(f.read_text(encoding="utf-8")) for f in files)
 
 
+# where LOOM-8's installers send people to its backup page: here that is step 2, and one page restores for both builds
+REWORD = {
+    "std": [("Back up on LOOM-8 SD's backup page first. A restore there brings everything back if you return.",
+             "Back up in step 2 first. A restore brings everything back if you return.")],
+    "sd": [("Back up on the backup page first, then restore that backup on LOOM-8 SD's backup page.",
+            "Back up in step 2 first, then restore that backup on the backup page."),
+           ("Back up on the backup page first: a restore there brings your projects and presets to LOOM-8 SD.",
+            "Back up in step 2 first: restored on the backup page, it brings your projects and presets to LOOM-8 SD.")],
+}
+
+
+def steps():
+    """what LOOM-8's installers do around the update, as tools/make_pages.py assembles them, with this page's addresses ->
+    { std, sd }, each { before, after }"""
+    web = SRC / "app" / "web"
+    std = strip_module((web / "samples" / "loom_samples.js").read_text(encoding="utf-8")) + "\n" + (web / "install_app.js").read_text(encoding="utf-8")
+    parts = []
+    for key, code, up in (("std", std, "../"), ("sd", loom_site.card_js("install_card.js"), "../../")):
+        code, n = re.subn(rf'(_URL = "){re.escape(up)}(?=\w)', r"\1", code)
+        if n != 2:
+            raise SystemExit(f"app/web: the {key} installer's two addresses moved ({n} found)")
+        for said, here in REWORD[key]:
+            if code.count(said) != 1:
+                raise SystemExit(f"app/web: the {key} installer no longer says {said!r}: see REWORD")
+            code = code.replace(said, here)
+        parts.append(f"{key}: (() => {{\n{code}\nreturn {{ before, after }};\n}})()")
+    return "{\n" + ",\n".join(parts) + "\n}"
+
+
+def backup_js(filled):
+    """step 2's code: the backup page's own, as it is filled in (its protocol, LOOM-8's sections and its Link, which follow one
+    another), then backup.js -> { save }"""
+    m = re.search(r"// --- backup protocol: begin[^\n]*\n(.*?)\n// a backup without the parts the firmware couldn't reach", filled, re.S)
+    if not m or any(m.group(1).count(x) != 1 for x in ("const FW = ", "const PB = ", "\nconst EXTRAS = ", "(as fm1ota.js)\nclass Link ")):
+        raise SystemExit("base/web/backup/index.html: its protocol, sections and Link are no longer together")
+    return "(() => {\n" + m.group(1) + "\n" + (PAGE / "backup.js").read_text(encoding="utf-8") + "\nreturn { save };\n})()"
+
+
+# LOOM-8's own pages under this site's header, in its colors and with its fonts
+COLORS = {"light": loom_site.PALETTE["light"],
+          "dark": {**loom_site.PALETTE["dark"], "bg": "#101014", "card": "#18181e", "now": "#26262e", "rule": "#2e2e36"}}
+SHARED_CSS = """<style>
+:root { %s color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { %s color-scheme: dark; } }
+body { padding-top: 0; }
+.lc-top { background: #000; box-shadow: 0 0 0 100vmax #000; clip-path: inset(0 -100vmax); margin-bottom: 2.6rem; }
+.lc-top > div { max-width: 65rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding: .95rem 0;
+                font: 600 1rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
+.lc-top a { color: #a2a2aa; text-decoration: none; }
+.lc-top a:hover, .lc-top a[aria-current] { color: #ebebee; }
+.lc-top a:focus-visible { outline: 3px solid #8fb4e0; outline-offset: 3px; border-radius: 4px; }
+.lc-top .lc-brand { display: inline-flex; align-items: center; gap: .7rem; color: #ebebee; font: 700 1.45rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
+.lc-top .lc-brand svg { height: 1.4rem; width: auto; }
+.lc-top .lc-brand i { font: 400 1em "Barlow", sans-serif; letter-spacing: .09em; color: #a2a2aa; }
+.lc-top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; }
+@media (max-width: 40rem) { .lc-top nav { margin-left: 0; } }
+</style>
+""" % (loom_site.tokens(COLORS["light"]), loom_site.tokens(COLORS["dark"]))
+
+
+def shared(text, here, news, repo):
+    """one of LOOM-8's pages as a page of this site; here: its folder"""
+    up = "../" * here.count("/")
+    links = [(up + "#install", "Install"), (up + "#app", "App"), (up + "samples/", "Samples"), (up + "backup/", "Backup"), (news, "What's new"), (repo, "Source")]
+    nav = "".join(f'<a href="{to}"' + (' aria-current="page"' if to == up + here.split("/")[0] + "/" else "") + f">{name}</a>" for to, name in links)
+    top = (f'<header class="lc-top"><div><a class="lc-brand" href="{up}">{draw.mark()}<span>LOOM-8 <i>CONTROL</i></span></a>'
+           f'<nav aria-label="LOOM-8 Control">{nav}</nav></div></header>')
+    text = re.sub(r'<link [^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\n', "", text)
+    if "fonts/fonts.css" not in text:
+        text = text.replace("<style>", f'<link rel="stylesheet" href="{up}fonts/fonts.css">\n<style>', 1)
+    text = re.sub(r'(href=\\?")(?:\.\./)+(?=(?:manual|export|presets)/)', rf"\g<1>{LOOM}", text)       # (pages that are only there)
+    text = re.sub(r"(<title>[^<]*LOOM-8)", r"\1 Control", text, count=1)
+    text = text.replace("</head>", f'<link rel="icon" href="data:image/svg+xml,{icon()}">\n{SHARED_CSS}</head>', 1)
+    return re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + top, text, count=1)
+
+
+def shared_pages(out, tools, news, repo):
+    """samples/, samples/card/ and backup/, filled in as tools/make_pages.py does"""
+    web = SRC / "app" / "web"
+    read = lambda f: (web / f).read_text(encoding="utf-8")
+    plain = lambda *files: "\n".join(strip_module(read(f)) for f in files)
+    lib = loom_site.base_site.ports_js() + "\n" + plain("samples/loom_samples.js", "presets/presets.js", "samples/kit.js")
+    pages = {"samples/": read("samples/index.html").replace("/*LIB*/", lib),
+             "samples/card/": read("card_samples/index.html").replace("/*LIB*/", loom_site.card_page_lib()),
+             "backup/": tools["backup/index.html"]}
+    for here, text in pages.items():
+        (out / here).mkdir(parents=True, exist_ok=True)
+        (out / here / "index.html").write_text(shared(text, here, news, repo), encoding="utf-8")
+    shutil.copy(web / "samples" / "kitdata.json", out / "samples" / "kitdata.json")
+    (out / "samples" / "factory.bin").write_bytes(sampleio.user_bank(gen_samples.factory_set()))
+    (out / "samples" / "breaks.bin").write_bytes(sampleio.user_bank(gen_samples.breaks()))
+    (out / "samples" / "breaks").mkdir()
+    for name, f, _, _ in gen_samples.RECORDINGS:
+        shutil.copy(gen_samples.SAMPLE_DIR / f, out / "samples" / "breaks" / f"{name}.wav")
+
+
+def check_links(out):
+    """every address in the pages that is in this site is there (app/: tools/publish_installer.sh puts it there after)"""
+    for f in out.rglob("*.html"):
+        for to in re.findall(r'(?:href|src)="([^"#?]+)', re.sub(r"(?s)<script.*?</script>", "", f.read_text(encoding="utf-8"))):
+            if re.match(r"[a-z]+:", to) or to == "app/":
+                continue
+            at = (f.parent / to).resolve()
+            if not (at / "index.html" if at.is_dir() else at).exists():
+                raise SystemExit(f"{f.relative_to(out)}: no {to} in the site")
+
+
 def has_resources(raw):
     """the package brings its resource region (fm1pkg_make.py --res), as the page writes nothing but the package"""
     at = raw.find(b"RES1")
@@ -99,7 +216,7 @@ def redirect(to):
             f'<title>LOOM-8 Control</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
 
 
-def page(version, release, base, builds, conf, day):
+def page(version, release, base, builds, conf, day, backup):
     repo = conf["repo"]
     apk = f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk"
     fill = {
@@ -125,7 +242,7 @@ def page(version, release, base, builds, conf, day):
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
     play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "melody": draw.MELODY, "meters": draw.METERS, "turns": draw.TURNS}
-    return text.replace("/*LIB*/", script()).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
+    return text.replace("/*LIB*/", script()).replace("/*STEPS*/", steps()).replace("/*BACKUP*/", backup).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
 
 
 def main(pkg_path, version, out_dir, card_path, day=None, release=None):
@@ -142,17 +259,24 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     for key, stem, (pkg, product) in (("std", "loom", std), ("sd", "loom-card", card)):
         name = f"{stem}-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
         shutil.copy(pkg, out / "firmware" / name)
-        builds[key] = {"pkg": "firmware/" + name, "product": product}
+        res = pkg.with_name(pkg.stem + "-res.bin")
+        payload_of(res.read_bytes())                                # (it checks)
+        shutil.copy(res, out / "firmware" / (Path(name).stem + "-res.bin"))
+        builds[key] = {"pkg": "firmware/" + name, "res": f"firmware/{Path(name).stem}-res.bin", "product": product}
+    loom_site.factory_files(out)
+    loom_site.sampler_files(out)
+    tools = loom_site.backup_tools(conf)
+    shared_pages(out, tools, f"{conf['repo']}/releases/tag/lc-{release or version}", conf["repo"])
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
     shutil.copy(PAGE / "app.webp", out / "app.webp")
-    (out / "index.html").write_text(page(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today()), encoding="utf-8")
-    for path, to in (("install", "../"), ("install/card", "../../"),
-                     ("backup", LOOM + "backup/"), ("backup/card", LOOM + "backup/")):
+    (out / "index.html").write_text(page(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"])), encoding="utf-8")
+    for path, to in (("install", "../"), ("install/card", "../../"), ("backup/card", "../")):
         (out / path).mkdir(exist_ok=True)
         (out / path / "index.html").write_text(redirect(to), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    check_links(out)
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"site: {out}, {size / 1e6:.1f} MB: LOOM-8 Control {version} for {std[1]} and {card[1]}")
 
