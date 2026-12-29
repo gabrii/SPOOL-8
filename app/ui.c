@@ -7729,8 +7729,10 @@ static void leds(void)
         }
         const int pk = pad_sounds();
         const uint32_t down = ui.keys | ctl_ext_keys_mask(trk);
-        for (i = 0; i < NKEYS; i++) {            /* the keys that play chords, wherever they do: the glow; on Chords the one
-                                                  * its knobs are for brighter. While a chord sounds: its key lit, and all
+        uint16_t c[NPAD];
+        const uint32_t next = pk < 0 && pad_set(keys_trk()) ? pad_marks(keys_trk(), c) >> NPAD : 0;
+        for (i = 0; i < NKEYS; i++) {            /* the keys that play chords, wherever they do: the glow, those that go well
+                                                  * after the last one brighter. While a chord sounds: its key lit, and all
                                                   * the keys that play show the notes as the track plays them (keys down:
                                                   * the glow) */
             const uint32_t m = 1u << i, n = (uint32_t)(KEY_BASE + ui.oct * 12) + i;
@@ -7739,7 +7741,7 @@ static void leds(void)
                 continue;
             k &= ~m, mid &= ~m, dim &= ~m;
             if (pk < 0)
-                *(ui.pad_key == i + 1u ? &k : ui.page == P_CHORDS && ui.pad_sel == i ? &mid : &dim) |= m;
+                *(ui.pad_key == i + 1u ? &k : next & m ? &mid : &dim) |= m;
             else if ((int)i == pk || (n < 128 && (play_m[n >> 5] >> (n & 31) & 1u)))
                 k |= m;
             else if (!pad)

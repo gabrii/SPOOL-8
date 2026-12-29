@@ -540,7 +540,9 @@ Tartan plays a four-note chord from every key, so one finger gives you stabs and
 | Voices | WAVES sets the waves of the four voices, and SHAPE changes them. WIDTH spreads them left and right, and FM adds bells and metal |
 | Morph | MORPH and AMOUNT set how loud each voice is. PAN places them, and SWAY keeps them moving |
 
-The last two chords in the list follow the conductor. With "in key", each key plays the chord that belongs there in the scale. With "cond", every key plays the conductor's chord of the moment, starting from the note you press. Tartan has four voices, so from a bigger chord it takes the lowest four notes.
+The last three chords in the list aren't fixed. With "in key", each key plays the chord that belongs there in the scale. With "cond", every key plays the conductor's chord of the moment, starting from the note you press. With "notes", you make the chord: the keys you hold, a step's notes or a [chord key](#chords) sound together as one tartan chord. A single note plays in octaves.
+
+Tartan has four voices. From a bigger chord it takes the two lowest notes and the two highest.
 
 A tartan track plays two chords at a time.
 
@@ -956,7 +958,7 @@ key    1 (F)     | 2 (F#)    | 3 (G)     | 4 (Ab)    | 5 (A)     | 6 (Bb)    | 7
 chord  C4 E4 G4  | G3 B3 D4  | A3 C4 E4  | F3 A3 C4  | D4 F4 A4  | E4 G4 B4  | F3 A3 C4 G4  | G3 C4 D4
 ```
 
-Each synth track has its own set, and so has COND. The set works on every page where the keys play the track, not only on Chords: on **EDIT** while you change the sound, for example. The keys that play chords glow. While a chord sounds, its key stays lit and the others show the notes as they play, so you can watch an arp run through them. On a page that uses the keys for something else, such as Steps, Arrange or Weave, they do that as before.
+Each synth track has its own set, and so has COND. The set works on every page where the keys play the track, not only on Chords: on **EDIT** while you change the sound, for example. The keys that play chords glow, and those that go well after the last one glow brighter. While a chord sounds, its key stays lit and the others show the notes as they play, so you can watch an arp run through them. On a page that uses the keys for something else, such as Steps, Arrange or Weave, they do that as before.
 
 The page shows the chords as the keys lie, with the last one you pressed framed. Up to three others have their colors swapped, dark on light: they go well after it. An underlined name is a chord borrowed from another key: its root isn't in the set's own major or minor key, like C# in C minor. The first line under them is its notes. The next is what the track is holding, or what a MIDI track sent. A sound with one voice holds only one of them, but a step still takes the whole chord. **OCT−** and **OCT+** move the chords as they move the keys. One chord plays at a time.
 
@@ -1014,6 +1016,7 @@ diatonic    C4 E4 G4  | A3 C4 E4   | F3 A3 C4   | G3 B3 D4
 transpose   C4 E4 G4  | A3 C#4 E4  | F3 A3 C4   | G3 B3 D4
 harmony     C4 E4 G4  | C4 E4 A4   | C4 F4      | B3 D4 G4
 degree      C4 E4 G4  | A3 E4 C5   | C4 F4 A4   | G3 D4 B4
+chord       C4 E4 G4  | C4 E4 A4   | C4 F4 A4   | D4 G4 B4
 ```
 
 | Mode | How the notes move | Good for |
@@ -1023,6 +1026,9 @@ degree      C4 E4 G4  | A3 E4 C5   | C4 F4 A4   | G3 D4 B4
 | transpose | Together, by the same distance, even out of the key. Here the A minor turns major | Riffs that must keep their exact shape |
 | harmony | Each to the nearest note of the chord, so they move as little as possible | Pads and held chords |
 | degree | The first note of the scale plays the chord's first note, the second its second, and so on around the chord, in the nearest octave | Melodies and arps that should always land on the chord |
+| chord | Every note becomes the conductor's whole chord, from that note up | One-finger pads, stabs and arps |
+
+In chord, only the lowest note of a step counts, and a key you press takes over from the one before. The arp runs through the chord. The random player plays single notes of it.
 
 In harmony, two notes can land on the same one, as the E and G do on F. Drum tracks never follow.
 

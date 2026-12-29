@@ -2532,6 +2532,222 @@ static void pad_keys(int trk, const uint8_t *nt, int n, int on)
             seq_key(&S, trk, nt[i], how, 100);
     }
 }
+/* "chord": any note is the conductor's whole chord from it up, a step's lowest one, in every player */
+static int ons_are(int from, int n, int a, int b, int c)   /* the notes on from the from-th: these three, in any order; n in all */
+{
+    int got = 0;
+    for (int k = 0; k < 3; k++) {
+        const ev_t *e = on_n(from + k);
+        got |= !e ? 0 : e->a == a ? 1 : e->a == b ? 2 : e->a == c ? 4 : 8;
+    }
+    return got == 7 && count(E_ON, 0) == n;
+}
+static int all_ended(void)                       /* every note on has its off after it */
+{
+    for (int k = 0; k < count(E_ON, 0); k++)
+        if (!off_of(on_n(k)))
+            return 0;
+    return 1;
+}
+static void cond3(int step, int a, int b, int c)
+{
+    step_t *q = pat_stw(&P, &P.pat[AUX_BRAIN][0], step);
+    q->note[0] = (uint8_t)a, q->note[1] = (uint8_t)b, q->note[2] = (uint8_t)c;
+    q->vel = 100;
+}
+static void whole_reset(int player)
+{
+    reset();
+    cond3(0, 60, 64, 67);                        /* C, then G a beat on (step 5) */
+    cond3(1, 55, 59, 62);
+    par[0][TP_BRAIN] = BM_CHORD;
+    par[0][TP_PLAYER] = (uint8_t)player;
+}
+static uint32_t rnd_t(uint32_t *r) { return (*r = *r * 1664525u + 1013904223u) >> 8; }
+static void key1(int n, int on) { seq_key(&S, 0, n, on, 100); seq_keys_live(&S, 0, &sink); }
+static void t_whole(void)
+{
+    cur = "whole chord";
+    static const int PLS[3] = {PL_OFF, PL_STRUM, PL_HOLD};
+    for (int i = 0; i < 3; i++) {
+        /* steps: D is E G C (the first C at or above it), then G B D from it; of several notes the lowest; one that ignores
+         * the progression, as written */
+        whole_reset(PLS[i]);
+        note(0, 0, 62, 100);
+        note(0, 4, 62, 100);
+        note(0, 5, 60, 100);
+        st(0, 5)->note[1] = 65, st(0, 5)->note[2] = 69;
+        note(0, 6, 61, 100);
+        st(0, 6)->comp = SC_TONALITY, st(0, 6)->cval = 0;
+        start();
+        run(L16 - 200);
+        CHECK(ons_are(0, 3, 64, 67, 72));
+        run(4 * L16);
+        CHECK(ons_are(3, 6, 67, 71, 62));
+        run(L16);
+        CHECK(ons_are(6, 9, 67, 71, 62));
+        run(L16);
+        CHECK(on_n(9) && on_n(9)->a == 61 && (PLS[i] == PL_STRUM || count(E_ON, 0) == 10));   /* (the strum: its own chord) */
+        run(L16);
+        stop();
+        CHECK(all_ended());
+        /* a key: the chord, all of it let go with it though the conductor plays another by then; a second key: its own, the
+         * first's ended */
+        whole_reset(PLS[i]);
+        start();
+        key1(62, 1);
+        CHECK(ons_are(0, 3, 64, 67, 72));
+        run(5 * L16);
+        CHECK(count(E_OFF, 0) == 0);
+        if (PLS[i] != PL_HOLD) {
+            key1(62, 0);
+            CHECK(count(E_OFF, 0) >= 3 && all_ended());
+        }
+        key1(60, 1);
+        CHECK(ons_are(3, 6, 67, 71, 62));
+        key1(64, 1);
+        CHECK(ons_are(6, 9, 67, 71, 74));
+        CHECK(off_of(on_n(3)) && off_of(on_n(4)) && off_of(on_n(5)));
+        key1(60, 0);
+        CHECK(!off_of(on_n(6)));
+        key1(64, 0);
+        CHECK((off_of(on_n(6)) != 0) == (PLS[i] != PL_HOLD));
+        stop();
+        /* the mode turned off while a key is held: its chord still ends with it */
+        if (PLS[i] != PL_HOLD) {
+            whole_reset(PLS[i]);
+            start();
+            key1(62, 1);
+            par[0][TP_BRAIN] = BM_NO;
+            key1(62, 0);
+            CHECK(count(E_ON, 0) == 3 && all_ended());
+        }
+        /* a chord key on it: from its lowest, once */
+        whole_reset(PLS[i]);
+        start();
+        {
+            static const int D7[4] = {62, 65, 69, 72};
+            for (int k = 0; k < 4; k++)
+                seq_key(&S, 0, D7[k], KEY_ON | KEY_CHORD | (k < 3 ? KEY_MORE : 0), 100);
+            seq_keys_live(&S, 0, &sink);
+        }
+        CHECK(ons_are(0, 3, 64, 67, 72));
+        stop();
+    }
+    /* the pedal holds it */
+    whole_reset(PL_OFF);
+    start();
+    seq_pedal(&S, 0, 1);
+    key1(62, 1);
+    key1(62, 0);
+    CHECK(count(E_ON, 0) == 3 && count(E_OFF, 0) == 0);
+    seq_pedal(&S, 0, 0);
+    seq_keys_live(&S, 0, &sink);
+    CHECK(all_ended());
+    /* MIDI out: each of its notes on and off once */
+    whole_reset(PL_OFF);
+    par[0][TP_ENGINE] = EG_MIDI;
+    start();
+    key1(64, 1);
+    key1(65, 1);
+    key1(64, 0);
+    CHECK(midi_n(0x90) == 6 && midi_n(0x80) == 3);   /* (E's still down in it: from F's key) */
+    key1(65, 0);
+    CHECK(midi_n(0x80) == 6);
+    /* the arp: the chord on the key, note by note as the conductor plays; a step's, the chord as it fires (as in the other
+     * modes); a step that ignores the progression, its note as written */
+    for (int step = 0; step < 2; step++) {
+        whole_reset(PL_ARP);
+        par[0][TP_P1] = 7;                       /* (sixteenths) */
+        par[0][TP_P3] = 1;
+        par[0][TP_AP1] = 60;
+        if (step) {
+            note(0, 0, 62, 100);
+            st(0, 0)->note[1] = 65;
+            st(0, 0)->len = 32;                  /* (eight steps) */
+        }
+        start();
+        if (!step)
+            key1(62, 1);
+        run(4 * L16 - 200);
+        const int n = count(E_ON, 0);
+        CHECK(n >= 3);
+        for (int k = 0; k < n; k++)
+            CHECK(on_n(k)->a == 64 || on_n(k)->a == 67 || on_n(k)->a == 72);
+        run(3 * L16);
+        CHECK(count(E_ON, 0) >= n + 3);
+        for (int k = n; k < count(E_ON, 0); k++)
+            CHECK(step ? on_n(k)->a == 64 || on_n(k)->a == 67 || on_n(k)->a == 72
+                       : on_n(k)->a == 62 || on_n(k)->a == 67 || on_n(k)->a == 71);
+        if (!step)
+            key1(62, 0);
+        run(3 * L16);
+        CHECK(all_ended());
+    }
+    whole_reset(PL_ARP);
+    par[0][TP_P1] = 7;
+    par[0][TP_P3] = 1;
+    note(0, 0, 61, 100);
+    st(0, 0)->len = 16;
+    st(0, 0)->comp = SC_TONALITY, st(0, 0)->cval = 0;
+    start();
+    run(4 * L16 - 200);
+    CHECK(count(E_ON, 0) >= 3);
+    for (int k = 0; k < count(E_ON, 0); k++)
+        CHECK(on_n(k)->a == 61);
+    stop();
+    CHECK(all_ended());
+    /* the random player: one note at a time, of the chord; no chord yet: the key's triad */
+    whole_reset(PL_RAND);
+    par[0][TP_P1] = 127;
+    note(0, 0, 60, 100);
+    start();
+    run(L16);
+    CHECK(count(E_ON, 0) <= 1 && (!on_n(0) || on_n(0)->a % 12 == 0 || on_n(0)->a % 12 == 4 || on_n(0)->a % 12 == 7));
+    whole_reset(PL_OFF);
+    pat_stw(&P, &P.pat[AUX_BRAIN][0], 0)->note[0] = 0;
+    start();
+    S.brain_chord = 0;
+    key1(62, 1);
+    CHECK(ons_are(0, 3, 62, 65, 69));
+    /* anything in any order: every note ends */
+    {
+        uint32_t r = 7;
+        for (int go = 0; go < 300; go++) {
+            uint32_t down[4] = {0};
+            int nd = 0;                          /* (the hold player remembers 16 notes: a key at a time) */
+            whole_reset(go % 5);
+            for (int k = 0; k < 6; k++)
+                note(0, (int)(rnd_t(&r) % 16u), 48 + (int)(rnd_t(&r) % 24u), 100);
+            par[0][TP_P1] = (uint8_t)(rnd_t(&r) % 20u);
+            start();
+            for (int k = 0; k < 40 && nev < 1500; k++) {
+                const int n = 48 + (int)(rnd_t(&r) % 24u);
+                switch (rnd_t(&r) % 8u) {
+                case 0: par[0][TP_BRAIN] = (uint8_t)(rnd_t(&r) % NBM); break;
+                case 1: seq_pedal(&S, 0, (int)(rnd_t(&r) & 1u)); break;
+                case 2: S.brain_chord = 0; break;
+                default:
+                    if (!(down[n >> 5] >> (n & 31) & 1u) && nd >= (go % 5 == PL_HOLD ? 1 : 8))
+                        break;
+                    down[n >> 5] ^= 1u << (n & 31);
+                    nd += down[n >> 5] >> (n & 31) & 1u ? 1 : -1;
+                    key1(n, (int)(down[n >> 5] >> (n & 31) & 1u));
+                }
+                run(rnd_t(&r) % L16);
+            }
+            seq_pedal(&S, 0, 0);
+            for (int n = 1; n < 128; n++)
+                if (down[n >> 5] >> (n & 31) & 1u)
+                    key1(n, 0);
+            stop();
+            seq_key_all_off(&S, 0);
+            seq_keys_live(&S, 0, &sink);
+            CHECK(nev < 4000 && all_ended());
+        }
+    }
+    printf("ok %s\n", cur);
+}
 static void t_pad(void)
 {
     static const uint8_t AM9[5] = {57, 60, 64, 67, 71}, F[3] = {53, 57, 60}, G[3] = {55, 59, 62};
@@ -6103,6 +6319,7 @@ int main(void)
     t_pulse_kit();
     t_follow();
     t_harmony();
+    t_whole();
     t_hold();
     t_multiply();
     t_velocity();
