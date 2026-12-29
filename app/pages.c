@@ -443,7 +443,7 @@ static const uint8_t METRO_POS[SEQ_NMETRO] = {0, 2, 3, 1};             /* SEQ_ME
 static const uint8_t METRO_AT[SEQ_NMETRO] = {SEQ_METRO_OFF, SEQ_METRO_COUNT, SEQ_METRO_REC, SEQ_METRO_ON};
 NAMES(ONOFF, 2, "off", "on");
 NAMES(LINK_NAME, 9, "off", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8");
-NAMES(FOLLOW_NAME, NBM, "no", "diatonic", "transpose", "harmony", "degree");
+NAMES(FOLLOW_NAME, NBM, "no", "diatonic", "transpose", "harmony", "degree", "chord");
 NAMES(CORE2_NAME, 4, "one core", "two cores", "lost", "barred");
 NAMES(USBA_NAME, 3, "follows volume", "full level", "stereo");
 NAMES(BRAIN_KNOB, 4, "key", "scale", "hear", "snap");
@@ -7634,13 +7634,14 @@ static void brain_chips(int src, int32_t cy, int32_t ty)
             ui_t(x + 13, ty, t, FSPEC(FT_B, AL_C, CK_BG));
             continue;
         }
-        if (m == BM_DIATONIC || m == BM_HARMONY)
+        const int full = m & 1;                      /* (diatonic, harmony, chord) */
+        if (full)
             ui_r(x, cy, 26, HRC(22, 5, CK_TEXT));
         else
             ui_fr(x, cy, 26, HFR(22, 5, m == BM_TRANSPOSE || m == BM_DEGREE ? CK_TEXT : CK_LINE, CK_BG));
-        if (m >= BM_HARMONY)                         /* the harmony modes: a bar under the number */
-            ui_r(x + 8, cy + 18, 10, HRC(2, 0, m == BM_HARMONY ? CK_BG : CK_TEXT));
-        ui_t(x + 13, ty, t, FSPEC(FT_B, AL_C, m == BM_DIATONIC || m == BM_HARMONY ? CK_BG : m ? CK_TEXT : CK_FAINT));
+        if (m >= BM_HARMONY)                         /* the harmony modes: a bar under the number (chord: all along it) */
+            ui_r(m == BM_CHORD ? x + 3 : x + 8, cy + 18, m == BM_CHORD ? 20 : 10, HRC(2, 0, full ? CK_BG : CK_TEXT));
+        ui_t(x + 13, ty, t, FSPEC(FT_B, AL_C, full ? CK_BG : m ? CK_TEXT : CK_FAINT));
     }
 }
 static void brain_tones(int32_t xr, int32_t y, uint32_t chord)   /* the active chord: the tones harmony plays (five notes
@@ -9014,6 +9015,13 @@ static void pad_cell(int i, int st, uint32_t mark)   /* key i's: st 0 none (off)
         ui_r(x + 23 - k, y + ch - 4, 2 * k, HRC(1, 0, fg));
     loom_track = 0;
 }
+/* track trk's chords' numbers into c (its set is on), and how each is drawn and lit beside the one pressed last (padsets.h) */
+static __attribute__((noinline)) uint32_t pad_marks(int trk, uint16_t *c)
+{
+    for (int i = 0; i < NPAD; i++)
+        c[i] = (uint16_t)pad_chord(trk, i);
+    return pads_marks(c, ui.pad_sel);
+}
 /* Chords: the set's eight chords on the first 8 keys as they lie, F to C, the one pressed last framed (lit while it
  * sounds), those that go well after it with their colors swapped, the borrowed ones underlined; under them its notes, then
  * what the track that plays them holds (COND's: who leads its chords if a track does, HEAR's track, or the way to choose
@@ -9053,13 +9061,13 @@ static void draw_pads(void)
     play_line[63] = 0;
 #endif
     h = hash_s(hash_s(h, t[0]), t[1]);
-    for (int i = 0; set && i < NPAD; i++)
-        h = hash_u(h, c[i] = (uint16_t)pad_chord(trk, i));
+    const uint32_t mark = set ? pad_marks(trk, c) : 0;
+    if (set)
+        h = hash_bytes(h, (const uint8_t *)c, sizeof c);
     if (!begin_main(h))
         return;
     ui_t(1, l1, t[0], FSPEC(ft, AL_L, CK_TEXT));
     ui_tf(1, l1 + 18, t[1], FWCAP(ft, 238, CK_DIM, 0));
-    const uint32_t mark = set ? pads_marks(c, ui.pad_sel) : 0;
     for (int i = 0; i < NPAD; i++)
         pad_cell(i, !set ? 0 : i != ui.pad_sel ? 1 : 2 + on, mark >> i);
 }

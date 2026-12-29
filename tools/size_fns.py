@@ -118,7 +118,8 @@ COLD = {
                     "synth_lock", "synth_tempo", "synth_acid_lite", "synth_limit",
                     "synth_trk_held", "synth_bend", "synth_sounding",
                     # (once a note, a block, a setting or a key: never a sample)
-                    "synth_bus_joins", "smp_xf_free", "synth_lock_value", "acid_note"],
+                    "synth_bus_joins", "smp_xf_free", "synth_lock_value", "acid_note", "tt_four", "tt_held", "trk_vmode", "synth_note_on",
+                    "synth_conductor"],
     # (the effects' coefficients, when a knob moves; the pages' pictures and texts)
     "dsp/efx.c": ["efx_gate_levels", "lu_moving", "efx_char_coefs", "efx_char_picture", "efx_char_hz", "efx_knob_name", "efx_list_name", "ch_lp_hz",
                   "ch_pivot_hz", "ch_alpha", "ch_tape_hz", "ch_smp_hz", "ch_smp_rate", "efx_send_nums", "efx_nums",

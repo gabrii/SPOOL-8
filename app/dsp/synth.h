@@ -112,10 +112,12 @@ enum { LX_MALLET, LX_NOISE, LX_BOW, NLX };
  * others' phase); its Morph page (TP_KSYNC..TP_KSUB, knit's Mod page's bytes) morph (the voices' levels, Chordism's
  * sixteen), its amount, pan morph (their places, its sixteen), sway (each voice's shape swept, a quarter cycle on: Chordism's
  * shape LFO) */
-#define TT_NCHORD 18                         /* Chordism's 16, then "in key" (thirds stacked in the conductor's scale on
-                                              * the note) and "conductor" (its chord now, voiced from the note up) */
+#define TT_NCHORD 19                         /* Chordism's 16, then "in key" (thirds stacked in the conductor's scale on
+                                              * the note), "conductor" (its chord now, voiced from the note up) and "notes"
+                                              * (the notes held, one chord: synth.c tt_held) */
 #define TT_INKEY 16
 #define TT_COND 17
+#define TT_NOTES 18
 #define TT_NWAVES 12
 /* the conductor, for tartan's "in key" and "conductor" (the engine's, each block): its key (0..11), its scale (a
  * 12-bit mask from the key), its chord now (n MIDI notes, from the lowest; 0 none) */
@@ -280,8 +282,9 @@ static inline int rand_oct_lo(int v) { return v < 0 ? 0 : v > 3 ? 3 : v; }
 static inline int rand_oct_hi(int v) { return v < 0 ? 0 : v > 3 ? 3 : v; }
 /* how a track follows the conductor (TP_BRAIN): 0 and 1..2 are saved before harmony and keep their meaning;
  * 3 and 4 are appended (append only: a project stores the byte). 3 "harmony" takes each note to the nearest tone of
- * the active chord; 4 "degree" takes the note's place in the scale to pick a chord tone. See seq.c brain_note */
-enum { BM_NO, BM_DIATONIC, BM_TRANSPOSE, BM_HARMONY, BM_DEGREE, NBM };
+ * the active chord; 4 "degree" takes the note's place in the scale to pick a chord tone; 5 "chord" plays all of it from
+ * the note up (a step's lowest). See seq.c brain_note */
+enum { BM_NO, BM_DIATONIC, BM_TRANSPOSE, BM_HARMONY, BM_DEGREE, BM_CHORD, NBM };
 #define TP_DRUM(s, k) (TP_DRUM0 + (s) * DP_N + (k))
 #define DPX_N 4                                      /* knobs 5..8 of a key's model */
 #define TP_DRUMX(s, j) (TP_DRUMX0 + (s) * DPX_N + (j))

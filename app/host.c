@@ -57,6 +57,7 @@
  *   expect playnotes N1 N2 ..    this frame's Players pitch mask (the selected track's held notes)
  *   expect heldnotes T N1 N2 ..  track T's gated voice targets, or a MIDI track's notes sent
  *   expect ledkey K LEVEL        key K (0..26): 0 off, 1 dim or mid, 2 full
+ *   expect midkey K ON           1: key K glows at the middle level (plat_lights_mid), brighter than the glow
  *   expect playleds              Players: each key's full LED matches the pitch mask in this octave
  *   expect playhi                Players: bright keyboard keys match the held pitches in this octave
  *   expect playline TEXT         Players: the formatted line (exact match, <= 216 px)
@@ -1549,6 +1550,8 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         got = (lit_keys >> key & 1u) ? 2 : ((dim_keys | mid_keys) >> key & 1u) ? 1 : 0;
         printf("%s ledkey %d == %d, got %d\n", got == want ? "  ok" : "FAIL", key, want, got);
         host_fails += got != want;
+    } else if (!strcmp(what, "midkey")) {
+        host_fails += expect_val(what, atoi(a) >= 0 && atoi(a) <= 26 ? (int)(mid_keys >> atoi(a) & 1u) : -1, b);
     } else if (!strcmp(what, "playleds")) {        /* screen window vs key LEDs: active keys full, others not */
         const int base = KEY_BASE + ui.oct * 12;
         int bad = 0;
