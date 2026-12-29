@@ -345,7 +345,7 @@ static void ctl_emit_hello_reply(uint32_t to, uint8_t req)
 {
     int kt = ctl_kit_trk(inst_trk());
     uint8_t kn0 = kt >= 0 ? (uint8_t)(kit_note0(proj.trk[kt].par) & 0x7Fu) : KIT_NOTE0;
-    uint8_t rep[12] = {req, LCP_VER, 0u, 45u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
+    uint8_t rep[12] = {req, LCP_VER, 0u, 46u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
                        NTRK, NSCENE, kn0, ctl.proj_gen, proj_slot < NPROJ ? proj_slot : LCP_NONE_7, ctl.rev};
     ctl_emit(to, LCP_MSG_HELLO_REPLY, rep, 12u, 0);
 }
@@ -1262,8 +1262,9 @@ static int ctl_loads(int i)                      /* a sound to load (ENGINE, PRE
 static uint8_t ctl_menu_type(int i)
 {
     const int k = lst.row[i].kind, id = lst.row[i].id;
-    uint8_t t = k == LK_NOTE ? LCP_MR_NOTE : k == LK_HEAD ? LCP_MR_HEAD : row_opens(i) ? LCP_MR_MENU
+    uint8_t t = k == LK_NOTE ? LCP_MR_NOTE : k == LK_HEAD ? LCP_MR_HEAD
               : k == LK_KNOB || ctl_loads(i) || (k == LK_PICK && pick_sets(id)) ? LCP_MR_VALUE
+              : row_opens(i) ? LCP_MR_MENU       /* (after the knobs: on LOOM-8 SD a sample's opens the card, and turns) */
               : k == LK_PICK ? LCP_MR_CHOICE : LCP_MR_ACTION;
     if (lst.row[i].off || (k == LK_ACTION && id == A_EFFECT && lst.row[i].val[0] == 'n'))
         t |= LCP_MR_OFF;

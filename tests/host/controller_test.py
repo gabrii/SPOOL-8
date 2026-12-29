@@ -242,7 +242,7 @@ def test_t01_handshake_and_reconnect():
     hellos = [m for m in msgs if m.get("msg") == MSG_HELLO_REPLY]
     assert len(hellos) == 2, f"expected 2 HELLO_REPLYs (boot + reconnect), got {len(hellos)}"
     h = hellos[0]
-    assert h["ver"] == 1 and h["fw"] == (0, 45) and h["ntrk"] == 8 and h["nscene"] == 32 and h["kit0"] == 36
+    assert h["ver"] == 1 and h["fw"] == (0, 46) and h["ntrk"] == 8 and h["nscene"] == 32 and h["kit0"] == 36
     bounds = [m for m in msgs if m.get("msg") == MSG_BOUNDARY]
     assert [(b["kind"], b["req"]) for b in bounds] == [(0, 1), (1, 1), (0, 2), (1, 2)]
     trks = [m for m in msgs if m.get("msg") == MSG_TRACK_INFO][:8]
@@ -558,7 +558,7 @@ def test_usb_unplug_stall_and_ble_failover():
     h1 = [i for i, m in enumerate(msgs1) if m.get("msg") == MSG_HELLO_REPLY and m["req"] == 1]
     h2 = [i for i, m in enumerate(msgs1) if m.get("msg") == MSG_HELLO_REPLY and m["req"] == 2]
     assert h1 and h2 and h1[0] < h2[0], f"missing unplug/replug HELLO_REPLY: {h1} {h2}"
-    assert any(m.get("msg") == MSG_HELLO_REPLY and m["fw"] == (0, 45) for m in msgs1)
+    assert any(m.get("msg") == MSG_HELLO_REPLY and m["fw"] == (0, 46) for m in msgs1)
     # Between end of snapshot 1 and HELLO 2, tap PLAY must NOT have produced any TRANSPORT_STATE (TO_USB dropped!)
     e1 = [i for i, m in enumerate(msgs1) if m.get("msg") == MSG_BOUNDARY and m["kind"] == 1 and m["req"] == 1][0]
     between = [m for m in msgs1[e1 + 1 : h2[0]] if m.get("msg") == MSG_TRANSPORT]
@@ -1581,6 +1581,11 @@ def test_menu_loads():
             if (trk, name) != (0, "ENGINE") and len(turn) == 2:                 # (the track has it: its name)
                 nm = [m for m in msgs if m.get("msg") == MSG_TRACK_INFO and m["trk"] == trk][-1]
                 assert nm["name"] == names[to], (name, nm)
+
+    # a sample's row: a value that turns, and on LOOM-8 SD one SEL opens the card's files for too (not a submenu)
+    _, rows = menu_state(run_scenario(["wait 100", "knob 3 engine sample", *way(2)])[1])
+    smp = next(r for r in rows if r["name"] == "SAMPLE")
+    assert smp["type"] == 4 and smp["lst"] and smp["opens"] == ("card" in HOST.name), smp
 
     def slid(trk, op, name, to, want, turn=0):
         pre = way(trk, op)

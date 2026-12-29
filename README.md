@@ -41,7 +41,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 
 ## Differences From Upstream
 
-In step with upstream **v0.45** ([`d5320b1`](https://github.com/charlesvestal/fm1-loom/commit/d5320b1c)), all of it included; `base/` with [fm1-base `3d3fb89`](https://github.com/charlesvestal/fm1-base/commit/3d3fb891). The fork stays as close to upstream as it can, and this section lists everything that still differs. The sound engine (`app/dsp/`), presets, kits, fonts and project format are upstream's, unchanged.
+In step with upstream **v0.46** ([`8aa4c86`](https://github.com/charlesvestal/fm1-loom/commit/8aa4c86f)), all of it included; `base/` with [fm1-base `3d3fb89`](https://github.com/charlesvestal/fm1-base/commit/3d3fb891). The fork stays as close to upstream as it can, and this section lists everything that still differs. The sound engine (`app/dsp/`), presets, kits, fonts and project format are upstream's, unchanged.
 
 ### Firmware UX Enhancements (Non-LCP)
 Personal tweaks, there with or without a controller, and not meant for upstream unless a line says so:
@@ -214,7 +214,7 @@ Clone with submodules (`base/` and `base/bsp/`):
 git clone --recursive https://github.com/gabrii/fm1-loom-control.git
 ```
 
-- **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.45-lc` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).
+- **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.46-lc` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).
 - **Android app**: open `clients/android/` in Android Studio or build directly from CLI: `cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease`. Most of its code is in `clients/shared/`.
 - **The app in a browser**: `clients/web/build.sh serve` builds it and serves it on this computer; see [`clients/web/README.md`](clients/web/README.md).
 - **iPhone and iPad app**: see [`clients/ios/README.md`](clients/ios/README.md); it needs a Mac with Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).

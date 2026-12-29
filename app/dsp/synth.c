@@ -5244,8 +5244,7 @@ static void voice_chunk(synth_t *s, voice_t *v)
     }
     if (gd == GD_VOL)                            /* (a tremolo: down to silence, up to +6 dB) */
         vg *= fm_clampf(1.0f + g * (1.0f / 127.0f), 0.0f, 2.0f);
-    pan = fm_clampf((pf(s, trk, TP_PAN, dest, off) - 64.0f + (float)t->perf.pan + (gd == GD_PAN ? g : 0.0f)) *
-                    (1.0f / 64.0f), -1.0f, 1.0f);
+    pan = tp_pan_pos(pf(s, trk, TP_PAN, dest, off) - 64.0f + (float)t->perf.pan + (gd == GD_PAN ? g : 0.0f));
     if (pan != v->pan_in || v->fresh) {          /* the pan's cos / sin: only when it moved */
         v->pan_in = pan;
         v->pan_l = pan == 0.0f ? 0.70710678f : fm_cosf((pan + 1.0f) * 0.78539816f);   /* centre: exactly equal */
@@ -7103,24 +7102,28 @@ const char *lfo_target_at(const uint8_t *par, int i, int *mod, int *lx)
 }
 _Static_assert(3 + 4 + LX_EXT + 5 + 4 + 6 == NLFO_TARGET, "lfo_target_at's places");
 
-const tp_info_t *tp_info_par(int p, const uint8_t *par)
+const tp_info_t *tp_player_info(int p, int player)
 {
-    int engine = par[TP_ENGINE], player = par[TP_PLAYER], lt = par[TP_LTYPE];
-    if (!eknob_ready)
-        eknob_init();
-    if (p == TP_E1 && engine == EG_JACQUARD)    /* (the table: the built-ins and the bank's wavetables) */
-        eknob[EG_JACQUARD][0].hi = (int16_t)(WT_NTABLE - 1 + smp_wt_count());
-    if (p >= TP_P1 && p <= TP_AP4) {
-        if (player == PL_ARP)
-            return &FIXED[p];
-        if (player == PL_STRUM && p <= TP_P4)
-            return &STRUM_P[p - TP_P1];
-        if (player == PL_RAND)
-            return &RAND_P[p - TP_P1];
-        return &NONE_P;
-    }
     if (p == TP_RUP)                             /* (the random player's second octave knob, the arp's hits) */
         return player == PL_RAND ? &RUP_P : player == PL_ARP ? &HITS_P : &NONE_P;
+    if (player == PL_ARP)
+        return &FIXED[p];
+    if (player == PL_STRUM && p <= TP_P4)
+        return &STRUM_P[p - TP_P1];
+    if (player == PL_RAND)
+        return &RAND_P[p - TP_P1];
+    return &NONE_P;
+}
+
+const tp_info_t *tp_info_par(int p, const uint8_t *par)
+{
+    int engine = par[TP_ENGINE], lt = par[TP_LTYPE];
+    if (!eknob_ready)
+        eknob_init();
+    if (tp_is_player_control(p))
+        return tp_player_info(p, par[TP_PLAYER]);
+    if (p == TP_E1 && engine == EG_JACQUARD)    /* (the table: the built-ins and the bank's wavetables) */
+        eknob[EG_JACQUARD][0].hi = (int16_t)(WT_NTABLE - 1 + smp_wt_count());
     if ((p >= TP_CAMT && p <= TP_CTONE) || (p >= TP_I1 && p <= TP_I3) || p >= TP_S1K3) {   /* a slot's knobs and
                                                   * extras, as its effect names them */
         int j, q = tp_slot_of(p, &j);

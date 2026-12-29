@@ -44,6 +44,22 @@ expect ledkey 7 0
 expect ledkey 8 0
 # step 1 (white key 0) is active on pattern 1; after release, step LEDs are shown again (not off)
 leds
+# a step key held from MIDI (channel 11's notes 96-111: midisteps.xy) plays nothing: the steps stay lit
+midi 9A 64 64
+midi 8A 64 00
+wait 80
+expect ledkey 7 1
+midi 9A 67 64
+wait 200
+expect ledkey 7 1
+expect ledkey 12 2
+midi 8A 67 00
+wait 80
+expect ledkey 7 1
+midi 9A 64 64
+midi 8A 64 00
+wait 80
+expect ledkey 7 0
 
 # 3. EDIT with Conductor snap off: pressed key lights full, no stray snapped key
 param 9 34 0
