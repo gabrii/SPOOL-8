@@ -227,6 +227,7 @@ class LoomControlEngine(
     private var padsDirty: Boolean = true
     private var uiDirty: Boolean = true
     private var metersDirty: Boolean = false
+    private var apcDirty: Boolean = true
     private var footer: String = "Tap link dot to connect FM-1"
 
     init {
@@ -280,8 +281,7 @@ class LoomControlEngine(
 
     fun onApcDisconnected() {
         releaseAllHeld(alsoSustain = false)
-        ledCache.clear()
-        btnCache.clear()
+        invalidateLEDs() // (drawn again by the next tick: for the picture of it on a large screen)
         uiDirty = true
     }
 
@@ -572,6 +572,44 @@ class LoomControlEngine(
         }
     }
 
+    /** Solo an instrument track (1..8), or let all of them sound again when it is the only one: from the companion's track list. */
+    fun toggleTrackSolo(trackNumber1: Int, nowMs: Long) {
+        if (trackNumber1 !in 1..8) return
+        if (!sink.isFm1TransportReady()) return
+        disarmConfirm(silent = false)
+        actionSoloViaNoteMute(trackNumber1, nowMs)
+        if (padsDirty) {
+            padsDirty = false
+            drawAllHardware(nowMs)
+        }
+    }
+
+    /** A pad or a button (its note, [ApcKeys]) pressed or let go on the screen: the same as on the APC itself. */
+    fun pressApc(note: Int, down: Boolean, nowMs: Long) =
+        onApcControlMessage(byteArrayOf((if (down) 0x90 else 0x80).toByte(), note.toByte(), if (down) 127 else 0), nowMs)
+
+    /** A button tapped with Shift held, in one touch: Shift itself is let go of, unless a finger is on it. */
+    fun tapApcWithShift(note: Int, nowMs: Long) {
+        val wasHeld = shift
+        if (!wasHeld) pressApc(ApcKeys.SHIFT, true, nowMs)
+        pressApc(note, true, nowMs)
+        pressApc(note, false, nowMs)
+        if (!wasHeld) pressApc(ApcKeys.SHIFT, false, nowMs)
+    }
+
+    fun tapSustain(nowMs: Long) =
+        onApcControlMessage(byteArrayOf(0xB0.toByte(), ApcKeys.CC_SUSTAIN.toByte(), 127), nowMs)
+
+    /** Knob 1..8 turned on the screen by [clicks] of the APC's: to the right when they are more than 0. */
+    fun turnKnob(knob: Int, clicks: Int, nowMs: Long) {
+        if (knob !in 1..8 || !sink.isFm1TransportReady()) return
+        actionEncoder(knob, clicks, nowMs)
+        if (padsDirty) {
+            padsDirty = false
+            drawAllHardware(nowMs)
+        }
+    }
+
     /** Select an aux track (COND/THROW/WEAVE/MOD) directly from the companion dashboard. */
     fun selectAuxTrack(trackId0: Int, nowMs: Long) {
         if (trackId0 !in 0..LcpConstants.AUX_MOD) return
@@ -626,7 +664,11 @@ class LoomControlEngine(
         }
         ledCache.clear()
         btnCache.clear()
+        apcDirty = true
     }
+
+    /** Returns true if a light of the APC changed since last asked. */
+    fun consumeApcDirty(): Boolean = apcDirty.also { apcDirty = false }
 
     /** Returns true if UI state changed since last [buildUiState]. */
     fun consumeUiDirty(): Boolean {
@@ -2245,6 +2287,81 @@ class LoomControlEngine(
         )
     }
 
+    /** The APC as it is lit now, with what each pad stands for. */
+    fun buildApcUi(): ApcUi {
+        val linked = link == LinkStatus.LINKED || link == LinkStatus.SYNCING
+        return ApcUi(
+            pads = List(ApcKeys.PADS) { i ->
+                val led = ledCache[indexToPad(i)] ?: 0
+                val color = led and 0x7F
+                val mode = led shr 8
+                ApcPadUi(
+                    label = if (linked) padLabel(i) else "",
+                    rgb = if (linked && color != 0) padRgb(i, color) else null,
+                    level = if (linked && color != 0) PAD_LEVELS.getOrElse(mode) { 1f } else 0f,
+                    motion = when {
+                        !linked || mode <= 6 -> PadMotion.STEADY
+                        mode <= 10 -> PadMotion.PULSE
+                        else -> PadMotion.BLINK
+                    },
+                )
+            },
+            lit = btnCache.filterValues { it == LcpConstants.BTN_WHITE || it == LcpConstants.BTN_RED }.keys.toSet(),
+            blinking = btnCache.filterValues { it == LcpConstants.BTN_BLINK }.keys.toSet(),
+            isLinked = linked,
+            isShiftHeld = shift,
+            sustain = susState,
+            isFixedVelocity = fixedVelocity,
+            isPlaying = linked && play == 1,
+            isOnBeat = play == 1 && playBeatOn,
+            record = when {
+                !linked || rec == 0 -> RecordState.OFF
+                rec >= 3 -> RecordState.RECORDING
+                else -> RecordState.ARMED
+            },
+        )
+    }
+
+    /** What pad [i] (from the top left) stands for in the views that are open, or "". */
+    private fun padLabel(i: Int): String {
+        val col = i % 8
+        return when {
+            i >= 32 -> if (col == 7) pad8AuxTrack0?.let(::trackLabel) ?: "T8" else "T${col + 1}"
+            i >= 16 -> when (middleView) {
+                MiddleView.PATTERNS -> if (i >= 24) "P${col + 1}" else ""
+                MiddleView.TRACK_SEQ -> stepLabel(trackSeqPage * 16 + i - 16, if (hasActiveSeqPattern()) trackPatLen else 0)
+                MiddleView.DRUM_SEQ -> stepLabel(drumPage * 16 + i - 16, drumPatLen)
+                MiddleView.METERS -> ""
+            }
+
+            padMode == PadMode.SCENES -> "S${scenePage * 16 + i + 1}"
+            padMode == PadMode.DRUMS -> drumIndex(i)?.takeIf { isKitReady() }?.let { LcpConstants.DRUM_TAGS[it - 1] } ?: ""
+            isBarRowVisible() -> if (i < (barRow()?.shown ?: 0)) "BAR ${i + 1}" else ""
+            else -> ""
+        }
+    }
+
+    private fun stepLabel(step: Int, length: Int): String = if (step < length) "${step + 1}" else ""
+
+    /** The color as the screen has it everywhere else: the track's own, not the nearest the APC's lights come to it. */
+    private fun padRgb(i: Int, color: Int): LcpConstants.Rgb8 {
+        val th = LcpConstants.themeAt(activeThemeIx())
+        val seq0 = activeSeqTrack0()
+        val drum = LcpConstants.DRUM_COLORS.indexOf(color)
+        return when {
+            color == LcpConstants.PAD_WHITE -> th.text
+            i < 16 && padMode == PadMode.DRUMS && drum >= 0 -> LcpConstants.DRUM_RGB[drum]
+            i in 16..31 && drum >= 0 && (middleView == MiddleView.DRUM_SEQ || (middleView == MiddleView.TRACK_SEQ && seq0 in 0..7 &&
+                tracks[seq0].eng == LcpConstants.EG_KIT)) -> LcpConstants.DRUM_RGB[drum]
+
+            (i >= 32 || middleView == MiddleView.METERS) && tracks[i % 8].apc == color -> tracks[i % 8].rgb
+            seq0 in 0..7 && tracks[seq0].apc == color -> tracks[seq0].rgb
+            color == LcpConstants.PAD_RED -> th.rec
+            color == auxApcColor() -> th.aux
+            else -> LcpConstants.APC_PAL.firstOrNull { it.velocity == color }?.let { LcpConstants.Rgb8(it.r, it.g, it.b) } ?: th.text
+        }
+    }
+
     // -------------------------------------------------------------------------
     // APC Hardware LED Rendering (incremental diff-cached + USB MIDI batched)
     // -------------------------------------------------------------------------
@@ -2271,6 +2388,7 @@ class LoomControlEngine(
         val packed = (m shl 8) or c
         if (ledCache[p] != packed) {
             ledCache[p] = packed
+            apcDirty = true
             enqueueApc3(0x90 + m, p and 0x7F, c)
         }
     }
@@ -2279,6 +2397,7 @@ class LoomControlEngine(
         val v = value and 0x7F
         if (btnCache[note] != v) {
             btnCache[note] = v
+            apcDirty = true
             enqueueApc3(0x90, note and 0x7F, v)
         }
     }
@@ -3700,6 +3819,9 @@ class LoomControlEngine(
         private const val NOTICE_MS = 2500L
         private const val NEEDS_FIRMWARE = "That needs a newer LOOM-8 Control firmware on the FM-1"
         private const val KIND_MISMATCH = "Can't paste there: kits only go to kits, synths to synths"
+
+        /** How bright a pad looks at each of the APC's seven steady levels. */
+        private val PAD_LEVELS = floatArrayOf(0.13f, 0.32f, 0.46f, 0.6f, 0.74f, 0.88f, 1f)
 
         fun padIndex(p: Int): Int = (4 - p / 8) * 8 + (p % 8)
         fun indexToPad(i: Int): Int = (4 - i / 8) * 8 + (i % 8)

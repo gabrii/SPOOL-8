@@ -1,6 +1,7 @@
 package com.example.loom8control.session
 
 import com.example.loom8control.engine.ActiveFm1Transport
+import com.example.loom8control.engine.ApcUi
 import com.example.loom8control.engine.BleConnectionState
 import com.example.loom8control.engine.ConnectionState
 import com.example.loom8control.engine.DiscoveredBleDevice
@@ -71,6 +72,11 @@ class LoomSession(
 
     private val _dashboardState = MutableStateFlow(LoomDashboardState())
     val dashboardState: StateFlow<LoomDashboardState> = _dashboardState.asStateFlow()
+
+    /** The APC's picture, told only while a screen shows it: see [setApcShown]. */
+    private val _apcState = MutableStateFlow(ApcUi())
+    val apcState: StateFlow<ApcUi> = _apcState.asStateFlow()
+    private var isApcShown = false
 
     private val _connectionState = MutableStateFlow(ConnectionState())
     val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
@@ -472,6 +478,24 @@ class LoomSession(
 
     fun selectAuxTrack(trackId0: Int) = withEngine { selectAuxTrack(trackId0, loop.nowMs()) }
 
+    fun toggleTrackSolo(trackNumber1: Int) = withEngine { toggleTrackSolo(trackNumber1, loop.nowMs()) }
+
+    fun turnKnob(knob: Int, clicks: Int) = withEngine { turnKnob(knob, clicks, loop.nowMs()) }
+
+    fun pressApc(note: Int, down: Boolean) = withEngine { pressApc(note, down, loop.nowMs()) }
+
+    fun tapApcWithShift(note: Int) = withEngine { tapApcWithShift(note, loop.nowMs()) }
+
+    fun tapSustain() = withEngine { tapSustain(loop.nowMs()) }
+
+    /** A screen large enough for the APC's picture shows it, or not any more. */
+    fun setApcShown(shown: Boolean) {
+        loop.post {
+            isApcShown = shown
+            if (shown) _apcState.value = engine.buildApcUi()
+        }
+    }
+
     fun setFm1TransportPreference(pref: Fm1TransportPreference) {
         if (bridgeStopped) startOrRestartBridge()
         loop.post {
@@ -689,8 +713,10 @@ class LoomSession(
 
     private fun publishDashboardImmediately() {
         engine.consumeUiDirty()
+        engine.consumeApcDirty()
         val snap = engine.buildUiState()
         _dashboardState.value = snap
+        if (isApcShown) _apcState.value = engine.buildApcUi()
         host.onDashboardChanged(snap)
     }
 
@@ -703,7 +729,11 @@ class LoomSession(
     }
 
     private fun publishIfDirty() {
-        if (engine.consumeUiDirty()) {
+        val isApcDirty = engine.consumeApcDirty()
+        val isUiDirty = engine.consumeUiDirty()
+        // (what a pad stands for changes with the screen, not only with its light)
+        if (isApcShown && (isApcDirty || isUiDirty)) _apcState.value = engine.buildApcUi()
+        if (isUiDirty) {
             val snapshot = engine.buildUiState()
             _dashboardState.value = snapshot
             host.onDashboardChanged(snapshot)

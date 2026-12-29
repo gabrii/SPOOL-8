@@ -95,13 +95,18 @@ fun ConnectionSettingsOverlay(
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     val edges = LocalScreenEdges.current
     val shape = edges.panelShape(12.dp)
+    val isLarge = LocalWindowForm.current.isLarge // (then a MenuPanel is around it)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.74f))
-            .clickable(onClick = onDismiss)
-            .screenPadding(edges),
+            .then(
+                if (isLarge) {
+                    Modifier
+                } else {
+                    Modifier.background(Color.Black.copy(alpha = 0.74f)).clickable(onClick = onDismiss).screenPadding(edges)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -1207,6 +1212,16 @@ private fun SettingsTabContent(
                         }
                     },
                 )
+                if (LocalWindowForm.current.isLarge) {
+                    ConfigCycleRow(
+                        label = "Pads & Buttons on Screen",
+                        value = if (config.showPads) "ON" else "OFF",
+                        palette = palette,
+                        onClick = {
+                            onUpdateConfig { it.copy(showPads = !it.showPads) }
+                        },
+                    )
+                }
                 ConfigCycleRow(
                     label = "Show Stopped Meters",
                     value = if (config.showStoppedMeters) "ON" else "OFF",
@@ -1257,7 +1272,7 @@ private fun SettingsTabContent(
             }
 
             Text(
-                text = "LOOM-8 Control v0.15.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
+                text = "LOOM-8 Control v0.16.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
                 color = palette.faint,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 4.dp),
