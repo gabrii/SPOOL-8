@@ -9,8 +9,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.loom8control.engine.ApcUi
 import com.example.loom8control.engine.ConnectionState
 import com.example.loom8control.engine.LoomConfig
 import com.example.loom8control.engine.LoomDashboardState
@@ -30,6 +32,7 @@ class LoomAppState {
 private val noDashboard = MutableStateFlow(LoomDashboardState())
 private val noConnection = MutableStateFlow(ConnectionState())
 private val noConfig = MutableStateFlow(LoomConfig())
+private val noApc = MutableStateFlow(ApcUi())
 
 /** The whole app, on any platform. [svc] is null until the platform has it running. */
 @Composable
@@ -43,8 +46,10 @@ fun LoomApp(
     onKeepScreenOn: (Boolean) -> Unit,
 ) {
     LOOM8ControlTheme {
-        CompositionLocalProvider(LocalScreenEdges provides screenEdges()) {
-            LoomScreens(svc, app, hasBtPermissions, onRequestPermissions, onStartBridge, onStopBridge, onKeepScreenOn)
+        InWindow {
+            CompositionLocalProvider(LocalScreenEdges provides screenEdges()) {
+                LoomScreens(svc, app, hasBtPermissions, onRequestPermissions, onStartBridge, onStopBridge, onKeepScreenOn)
+            }
         }
     }
 }
@@ -62,6 +67,10 @@ private fun LoomScreens(
     val dashboard by (svc?.dashboardState ?: noDashboard).collectAsState()
     val connection by (svc?.connectionState ?: noConnection).collectAsState()
     val config by (svc?.config ?: noConfig).collectAsState()
+    val palette = remember(dashboard.themeIx) { loomPaletteFor(dashboard.themeIx) }
+    val isLarge = LocalWindowForm.current.isLarge
+    val isApcShown = isLarge && config.showPads
+    LaunchedEffect(svc, isApcShown) { svc?.setApcShown(isApcShown) }
 
     BackHandler(enabled = app.showGuide || app.activeOverlayTab != null) {
         if (app.showGuide) {
@@ -100,55 +109,70 @@ private fun LoomScreens(
                 app.activeOverlayTab = null
                 app.showGuide = true
             },
+            large = if (!isLarge) LargeScreen() else LargeScreen(
+                apc = if (isApcShown) (svc?.apcState ?: noApc).collectAsState().value else null,
+                onApc = ApcActions(
+                    onPress = { note, down -> svc?.pressApc(note, down) },
+                    onTapWithShift = { note -> svc?.tapApcWithShift(note) },
+                    onTapSustain = { svc?.tapSustain() },
+                ),
+                onShowApc = { shown -> svc?.updateConfig { it.copy(showPads = shown) } },
+                onToggleTrackSolo = { trackNumber1 -> svc?.toggleTrackSolo(trackNumber1) },
+                onTurnKnob = { knob, clicks -> svc?.turnKnob(knob, clicks) },
+            ),
         )
 
         dashboard.menu?.let { menu ->
             BackHandler(enabled = !app.showGuide && app.activeOverlayTab == null) { svc?.withEngine { menuBack() } }
-            MenuScreen(
-                menu = menu,
-                state = dashboard,
-                onTap = { row -> svc?.withEngine { menuTap(row) } },
-                onTurn = { row, delta -> svc?.withEngine { menuTurn(row, delta) } },
-                onAskOptions = { row -> svc?.withEngine { askOptions(row) } },
-                onPick = { row, value -> svc?.pickOption(row, value) },
-                onBack = { svc?.withEngine { menuBack() } },
-                onClose = { svc?.withEngine { menuClose() } },
-                onConfirm = { svc?.withEngine { menuConfirm() } },
-            )
+            MenuPanel(palette, onDismiss = { svc?.withEngine { menuClose() } }) {
+                MenuScreen(
+                    menu = menu,
+                    state = dashboard,
+                    onTap = { row -> svc?.withEngine { menuTap(row) } },
+                    onTurn = { row, delta -> svc?.withEngine { menuTurn(row, delta) } },
+                    onAskOptions = { row -> svc?.withEngine { askOptions(row) } },
+                    onPick = { row, value -> svc?.pickOption(row, value) },
+                    onBack = { svc?.withEngine { menuBack() } },
+                    onClose = { svc?.withEngine { menuClose() } },
+                    onConfirm = { svc?.withEngine { menuConfirm() } },
+                )
+            }
         }
 
         val openTab = app.activeOverlayTab
         if (openTab != null) {
-            ConnectionSettingsOverlay(
-                dashboard = dashboard,
-                connection = connection,
-                config = config,
-                hasBluetoothPermissions = hasBtPermissions,
-                initialTab = openTab,
-                onSelectTab = { app.activeOverlayTab = it },
-                onRequestPermissions = onRequestPermissions,
-                onSetFm1TransportPreference = { pref ->
-                    svc?.setFm1TransportPreference(pref)
-                },
-                onStartBleScan = { svc?.startBleScan() },
-                onStopBleScan = { svc?.stopBleScan() },
-                onConnectBle = { addr, name -> svc?.connectBle(addr, name) },
-                onDisconnectBle = { svc?.disconnectBle() },
-                onRefreshUsb = { svc?.refreshUsbDevices() },
-                onSelectUsbApc = { id -> svc?.selectUsbApc(id) },
-                onConnectUsbFm1 = { id -> svc?.connectUsbFm1(id) },
-                onDisconnectUsbFm1 = { svc?.disconnectUsbFm1() },
-                onUpdateConfig = { transform -> svc?.updateConfig(transform) },
-                onResync = { svc?.requestResync() },
-                onRefreshApcLeds = { svc?.refreshApcLeds() },
-                onStartBackgroundService = onStartBridge,
-                onStopBackgroundService = onStopBridge,
-                onOpenGuide = {
-                    app.activeOverlayTab = null
-                    app.showGuide = true
-                },
-                onDismiss = { app.activeOverlayTab = null },
-            )
+            MenuPanel(palette, onDismiss = { app.activeOverlayTab = null }) {
+                ConnectionSettingsOverlay(
+                    dashboard = dashboard,
+                    connection = connection,
+                    config = config,
+                    hasBluetoothPermissions = hasBtPermissions,
+                    initialTab = openTab,
+                    onSelectTab = { app.activeOverlayTab = it },
+                    onRequestPermissions = onRequestPermissions,
+                    onSetFm1TransportPreference = { pref ->
+                        svc?.setFm1TransportPreference(pref)
+                    },
+                    onStartBleScan = { svc?.startBleScan() },
+                    onStopBleScan = { svc?.stopBleScan() },
+                    onConnectBle = { addr, name -> svc?.connectBle(addr, name) },
+                    onDisconnectBle = { svc?.disconnectBle() },
+                    onRefreshUsb = { svc?.refreshUsbDevices() },
+                    onSelectUsbApc = { id -> svc?.selectUsbApc(id) },
+                    onConnectUsbFm1 = { id -> svc?.connectUsbFm1(id) },
+                    onDisconnectUsbFm1 = { svc?.disconnectUsbFm1() },
+                    onUpdateConfig = { transform -> svc?.updateConfig(transform) },
+                    onResync = { svc?.requestResync() },
+                    onRefreshApcLeds = { svc?.refreshApcLeds() },
+                    onStartBackgroundService = onStartBridge,
+                    onStopBackgroundService = onStopBridge,
+                    onOpenGuide = {
+                        app.activeOverlayTab = null
+                        app.showGuide = true
+                    },
+                    onDismiss = { app.activeOverlayTab = null },
+                )
+            }
         }
 
         if (app.showGuide) {

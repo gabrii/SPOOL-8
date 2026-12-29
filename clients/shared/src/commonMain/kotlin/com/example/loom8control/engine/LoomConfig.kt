@@ -46,6 +46,8 @@ data class LoomConfig(
     val autoReconnectBle: Boolean = true,
     val swapApcPorts: Boolean = false,
     val themeOverride: ThemeOverride = ThemeOverride.FOLLOW_FM1,
+    /** The APC's pads and buttons on a large screen, to play on. */
+    val showPads: Boolean = true,
     val fm1TransportPreference: Fm1TransportPreference = Fm1TransportPreference.AUTO,
     val lastBleAddress: String? = null,
     val lastBleName: String? = null,
@@ -76,6 +78,7 @@ class LoomConfigStore(private val prefs: KeyValueStore) {
         autoReconnectBle = prefs.getBoolean(KEY_AUTO_RECONNECT_BLE, true),
         swapApcPorts = prefs.getBoolean(KEY_SWAP_APC_PORTS, false),
         themeOverride = ThemeOverride.fromId(prefs.getInt(KEY_THEME_OVERRIDE, ThemeOverride.FOLLOW_FM1.id)),
+        showPads = prefs.getBoolean(KEY_SHOW_PADS, true),
         fm1TransportPreference = Fm1TransportPreference.fromWireName(
             prefs.getString(KEY_FM1_TRANSPORT_PREF, null),
         ),
@@ -97,6 +100,7 @@ class LoomConfigStore(private val prefs: KeyValueStore) {
                 KEY_AUTO_RECONNECT_BLE to config.autoReconnectBle,
                 KEY_SWAP_APC_PORTS to config.swapApcPorts,
                 KEY_THEME_OVERRIDE to config.themeOverride.id,
+                KEY_SHOW_PADS to config.showPads,
                 KEY_FM1_TRANSPORT_PREF to config.fm1TransportPreference.wireName,
                 KEY_LAST_BLE_ADDRESS to config.lastBleAddress,
                 KEY_LAST_BLE_NAME to config.lastBleName,
@@ -117,6 +121,7 @@ class LoomConfigStore(private val prefs: KeyValueStore) {
         private const val KEY_AUTO_RECONNECT_BLE = "auto_reconnect_ble"
         private const val KEY_SWAP_APC_PORTS = "swap_apc_ports"
         private const val KEY_THEME_OVERRIDE = "theme_override"
+        private const val KEY_SHOW_PADS = "show_pads"
         private const val KEY_FM1_TRANSPORT_PREF = "fm1_transport_pref"
         private const val KEY_LAST_BLE_ADDRESS = "last_ble_address"
         private const val KEY_LAST_BLE_NAME = "last_ble_name"

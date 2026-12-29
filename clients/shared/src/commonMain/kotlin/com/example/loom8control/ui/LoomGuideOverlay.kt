@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
@@ -87,6 +90,13 @@ private enum class OverviewZone(
     val subtitle: String,
     val jumpTo: GuideTab?,
 ) {
+    // (only on a large screen, the first one there)
+    ON_SCREEN(
+        "Or Play It Right Here",
+        "The main screen has these pads and buttons too, no APC needed, named by what they do: Scenes is Clip Stop, Drums Solo, " +
+            "Patterns Select, Steps Stop All. Hold one and tap another; a mouse's right button keeps one held. Drag a knob to turn it.",
+        null,
+    ),
     PADS("8×5 RGB Pads", "Scenes, Patterns, Track & Drum Sequencers, live meters & Track Select (lime Pad 8 = Aux)", GuideTab.SEQUENCER),
     SOFT_KEYS("Soft Keys Strip", "Clip Stop, Solo, Mute, Rec Arm (hold settings), Select & Stop All (Seq)", GuideTab.SOLO_MUTE),
     BOTTOM("Arrows & Shortcuts", "▲▼ presets · $BACK$PLAY page · Vol Mix · Pan Arp/LFO · Send Sends · Dev Edit/Env", GuideTab.KNOBS),
@@ -184,7 +194,8 @@ fun LoomGuideOverlay(
     var activeTab by remember {
         mutableStateOf(GuideTab.entries.getOrElse(initialTabIndex) { GuideTab.OVERVIEW })
     }
-    var selectedZone by remember { mutableStateOf(OverviewZone.PADS) }
+    val isLarge = LocalWindowForm.current.isLarge
+    var selectedZone by remember { mutableStateOf(if (isLarge) OverviewZone.ON_SCREEN else OverviewZone.PADS) }
     var selectedActionIdx by remember {
         val initialActions = actionsFor(GuideTab.entries.getOrElse(initialTabIndex) { GuideTab.OVERVIEW })
         mutableIntStateOf(initialActionIndex.coerceIn(0, (initialActions.size - 1).coerceAtLeast(0)))
@@ -264,6 +275,7 @@ fun LoomGuideOverlay(
             .background(palette.bg),
     ) {
         val edges = LocalScreenEdges.current
+        val isUpright = isLarge && LocalWindowForm.current.isUpright
         val corners = edges.panelShape(10.dp)
         val sideShape = corners.copy(topEnd = CornerSize(10.dp), bottomEnd = CornerSize(10.dp))
         val apcShape = corners.copy(topStart = CornerSize(10.dp), bottomStart = CornerSize(10.dp), bottomEnd = CornerSize(10.dp))
@@ -276,7 +288,7 @@ fun LoomGuideOverlay(
             // Left Vertical Sidebar: Title + Close + Section Navigation (frees top vertical height for larger APC mockup)
             Column(
                 modifier = Modifier
-                    .width(114.dp)
+                    .width(if (isLarge) 132.dp else 114.dp)
                     .fillMaxHeight()
                     .clip(sideShape)
                     .background(palette.panel)
@@ -364,7 +376,8 @@ fun LoomGuideOverlay(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        // (upright, the APC keeps its shape and the cards are a list under it)
+                        .then(if (isUpright) Modifier.aspectRatio(1.45f) else Modifier.weight(1f))
                         .clip(apcShape)
                         .background(palette.panel)
                         .border(1.dp, palette.line, apcShape)
@@ -485,7 +498,7 @@ fun LoomGuideOverlay(
                         onJumpTab = { target -> selectTab(target) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(80.dp),
+                            .then(if (isUpright) Modifier.weight(1f) else Modifier.height(if (isLarge) 104.dp else 80.dp)),
                     )
                 } else {
                     ActionCardsSlider(
@@ -498,10 +511,29 @@ fun LoomGuideOverlay(
                         onSelectAction = { idx -> selectAction(idx, oneShot = false) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(84.dp),
+                            .then(if (isUpright) Modifier.weight(1f) else Modifier.height(if (isLarge) 112.dp else 84.dp)),
                     )
                 }
             }
+        }
+    }
+}
+
+/** Cards side by side to slide through; under each other, as wide as there is, on a large upright screen. */
+@Composable
+private fun CardSlider(modifier: Modifier, cards: @Composable (card: (width: Dp) -> Modifier, maxLines: Int) -> Unit) {
+    val form = LocalWindowForm.current
+    if (form.isLarge && form.isUpright) {
+        Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cards({ Modifier.fillMaxWidth().heightIn(min = 58.dp) }, Int.MAX_VALUE)
+        }
+    } else {
+        Row(
+            modifier = modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            cards({ Modifier.width(if (form.isLarge) it * 1.15f else it).fillMaxHeight() }, if (form.isLarge) 5 else 3)
         }
     }
 }
@@ -515,17 +547,12 @@ private fun OverviewZonesSlider(
     onJumpTab: (GuideTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OverviewZone.entries.forEach { zone ->
+    CardSlider(modifier) { card, maxLines ->
+        val isLarge = LocalWindowForm.current.isLarge
+        OverviewZone.entries.filter { isLarge || it != OverviewZone.ON_SCREEN }.forEach { zone ->
             val selected = zone == selectedZone
             Column(
-                modifier = Modifier
-                    .width(210.dp)
-                    .fillMaxHeight()
+                modifier = card(if (zone == OverviewZone.ON_SCREEN) 330.dp else 210.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) palette.panel2 else palette.panel)
                     .border(
@@ -535,7 +562,7 @@ private fun OverviewZonesSlider(
                     )
                     .clickable { onSelectZone(zone) }
                     .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = if (LocalWindowForm.current.isLarge) Arrangement.spacedBy(6.dp) else Arrangement.SpaceBetween,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -574,7 +601,7 @@ private fun OverviewZonesSlider(
                     color = if (selected) palette.text.copy(alpha = 0.88f) else palette.dim,
                     fontSize = 10.5.sp,
                     lineHeight = 13.5.sp,
-                    maxLines = 3,
+                    maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -593,11 +620,7 @@ private fun ActionCardsSlider(
     onSelectAction: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    CardSlider(modifier) { card, maxLines ->
         actions.forEachIndexed { idx, action ->
             val selected = idx == selectedIdx
             val progress = if (selected && cycleMs > 0L) {
@@ -607,9 +630,7 @@ private fun ActionCardsSlider(
             }
 
             Column(
-                modifier = Modifier
-                    .width(236.dp)
-                    .fillMaxHeight()
+                modifier = card(236.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) palette.panel2 else palette.panel)
                     .border(
@@ -619,7 +640,7 @@ private fun ActionCardsSlider(
                     )
                     .clickable { onSelectAction(idx) }
                     .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = if (LocalWindowForm.current.isLarge) Arrangement.spacedBy(6.dp) else Arrangement.SpaceBetween,
             ) {
                 Column {
                     Row(
@@ -658,7 +679,7 @@ private fun ActionCardsSlider(
                         color = if (selected) palette.text.copy(alpha = 0.90f) else palette.dim,
                         fontSize = 10.5.sp,
                         lineHeight = 13.5.sp,
-                        maxLines = 3,
+                        maxLines = maxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -834,19 +855,22 @@ private fun ApcHardwareCanvas(
 ) {
     val measurer = rememberTextMeasurer()
     val font = LocalLoomFontFamily.current
-    val textMeasurer = remember(measurer, font) { LabelMeasurer(measurer, font) }
+    // (on a large screen the pads are larger than a phone's by more than the letters)
+    val grow = if (LocalWindowForm.current.isLarge) 1.4f else 1f
+    val textMeasurer = remember(measurer, font, grow) { LabelMeasurer(measurer, font, grow) }
 
     Canvas(modifier = modifier) {
         val m = ApcLayoutMetrics(size.width, size.height)
 
         // Optional Overview Zone highlight frame
-        if (highlightZone != null) {
+        if (highlightZone != null && highlightZone != OverviewZone.ON_SCREEN) {
             val zoneRect = when (highlightZone) {
                 OverviewZone.PADS -> m.padsZoneRect
                 OverviewZone.SOFT_KEYS -> m.softKeysZoneRect
                 OverviewZone.BOTTOM -> m.bottomZoneRect
                 OverviewZone.KNOBS -> m.knobsZoneRect
                 OverviewZone.RIGHT_CTRL -> m.rightCtrlZoneRect
+                OverviewZone.ON_SCREEN -> Rect.Zero
             }
             drawRoundRect(
                 color = accent.copy(alpha = 0.13f),
@@ -1400,7 +1424,7 @@ private fun DrawScope.drawFingerCapsule(
 }
 
 /** Measures the labels drawn on the APC, in the app's font. */
-private class LabelMeasurer(val measurer: TextMeasurer, val font: FontFamily)
+private class LabelMeasurer(val measurer: TextMeasurer, val font: FontFamily, val grow: Float)
 
 private fun DrawScope.drawCenteredLabel(
     textMeasurer: LabelMeasurer,
@@ -1410,16 +1434,23 @@ private fun DrawScope.drawCenteredLabel(
     fontSizeSp: Float,
     weight: FontWeight,
 ) {
-    val result = textMeasurer.measurer.measure(
+    fun measured(size: Float) = textMeasurer.measurer.measure(
         text = text,
         style = TextStyle(
             fontFamily = textMeasurer.font,
             fontWeight = weight,
-            fontSize = fontSizeSp.sp,
+            fontSize = size.sp,
             color = color,
         ),
         maxLines = 1,
     )
+    val large = measured(fontSizeSp * textMeasurer.grow)
+    val room = rect.width * 0.94f
+    val result = if (textMeasurer.grow > 1f && large.size.width > room) {
+        measured(fontSizeSp * maxOf(1f, textMeasurer.grow * room / large.size.width))
+    } else {
+        large
+    }
     val x = rect.center.x - result.size.width / 2f
     val y = rect.center.y - result.size.height / 2f
     drawText(result, topLeft = Offset(x, y))

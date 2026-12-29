@@ -70,8 +70,10 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.engine.ActiveFm1Transport
+import com.example.loom8control.engine.ApcUi
 import com.example.loom8control.engine.AuxTrackButtonUi
 import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.KnobCellUi
@@ -89,7 +91,7 @@ import kotlin.math.roundToInt
  * using LOOM-8's exact Barlow Semi Condensed firmware typography (`tnum` tabular figures).
  */
 @Composable
-fun LoomDashboardScreen(
+internal fun LoomDashboardScreen(
     state: LoomDashboardState,
     activeTransport: ActiveFm1Transport = ActiveFm1Transport.NONE,
     bridgeStopped: Boolean = false,
@@ -102,6 +104,7 @@ fun LoomDashboardScreen(
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
+    large: LargeScreen = LargeScreen(),
 ) {
     val palette = remember(state.themeIx) { loomPaletteFor(state.themeIx) }
     var tapped by remember { mutableStateOf<Tapped?>(null) }
@@ -118,7 +121,7 @@ fun LoomDashboardScreen(
     Box(modifier.fillMaxSize()) {
         Dashboard(
             state, activeTransport, bridgeStopped, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, onTapKnob,
-            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide,
+            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide, large,
         )
         val at = tapped
         val options = state.options
@@ -135,6 +138,15 @@ fun LoomDashboardScreen(
     }
 }
 
+/** What a large screen has besides ([WindowForm.isLarge]): the APC to play on, unless [apc] is null, a SOLO on each track, knobs to turn. */
+internal class LargeScreen(
+    val apc: ApcUi? = null,
+    val onApc: ApcActions = ApcActions(),
+    val onShowApc: (Boolean) -> Unit = {},
+    val onToggleTrackSolo: (Int) -> Unit = {},
+    val onTurnKnob: (knob: Int, clicks: Int) -> Unit = { _, _ -> },
+)
+
 @Composable
 private fun Dashboard(
     state: LoomDashboardState,
@@ -149,8 +161,33 @@ private fun Dashboard(
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
+    large: LargeScreen,
 ) {
     val edges = LocalScreenEdges.current
+    val form = LocalWindowForm.current
+    if (form.isLarge) {
+        val header: @Composable () -> Unit = {
+            HeaderBar(
+                state, activeTransport, bridgeStopped, palette, onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide,
+                isApcShown = large.apc != null, onShowApc = large.onShowApc,
+            )
+        }
+        val knobs: @Composable (Modifier) -> Unit = {
+            KnobArea(
+                state, palette, onTapKnob,
+                onFooterClick = { if (state.linkStatus != LinkStatus.LINKED || bridgeStopped) onOpenDevices() },
+                modifier = it, onTurnKnob = large.onTurnKnob, hasButtons = large.apc != null,
+            )
+        }
+        val tracks: @Composable (Modifier) -> Unit = {
+            TrackColumn(
+                state.tracks, state.auxTracks, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, it,
+                onToggleTrackSolo = large.onToggleTrackSolo, columns = if (form.isUpright) 2 else 1,
+            )
+        }
+        LargeDashboard(palette, header, knobs, tracks, apc = large.apc?.let { { ApcPanel(it, palette, large.onApc, Modifier.fillMaxSize()) } })
+        return
+    }
     // (the first track's number stands clear of a round corner of the screen, and its row is as round)
     val tracksLeft = max(edges.panelLeft, edges.clearOfCorner(edges.panelTop + 12.dp) - 10.dp)
     BoxWithConstraints(
@@ -253,6 +290,45 @@ private fun Dashboard(
     }
 }
 
+/** On its side: the tracks along all of it, the rest beside them. Upright: one under the other, the APC nearest the hands. */
+@Composable
+private fun LargeDashboard(
+    palette: LoomUiPalette,
+    header: @Composable () -> Unit,
+    knobs: @Composable (Modifier) -> Unit,
+    tracks: @Composable (Modifier) -> Unit,
+    apc: (@Composable () -> Unit)?,
+) {
+    val edges = LocalScreenEdges.current
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(palette.bg)
+            .screenPadding(edges)
+            .padding(4.dp),
+    ) {
+        if (LocalWindowForm.current.isUpright) {
+            // (its pads as high as they are wide: the tracks and the knobs share the rest)
+            val apcHeight = min(apcPanelHeight(maxWidth), maxHeight * 0.45f)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                header()
+                knobs(Modifier.fillMaxWidth().weight(1f))
+                tracks(Modifier.fillMaxWidth().weight(0.9f))
+                if (apc != null) Box(Modifier.fillMaxWidth().height(apcHeight)) { apc() }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                tracks(Modifier.fillMaxHeight().weight(0.3f))
+                Column(Modifier.fillMaxHeight().weight(0.7f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    header()
+                    knobs(Modifier.fillMaxWidth().weight(0.42f))
+                    if (apc != null) Box(Modifier.fillMaxWidth().weight(0.58f)) { apc() }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun HeaderBar(
     state: LoomDashboardState,
@@ -263,6 +339,8 @@ private fun HeaderBar(
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
+    isApcShown: Boolean = false,
+    onShowApc: ((Boolean) -> Unit)? = null,
 ) {
     val edges = LocalScreenEdges.current
     Row(
@@ -414,6 +492,32 @@ private fun HeaderBar(
 
         Spacer(modifier = Modifier.width(5.dp))
 
+        // The APC on the screen, there or not (its pads and the row under them)
+        if (onShowApc != null) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(if (isApcShown) palette.text else palette.panel)
+                    .border(1.dp, palette.line, RoundedCornerShape(5.dp))
+                    .clickable { onShowApc(!isApcShown) }
+                    .semantics { contentDescription = if (isApcShown) "Hide the pads" else "Show the pads" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.size(12.dp)) {
+                    val side = size.width * 0.26f
+                    for (i in 0 until 9) {
+                        drawRect(
+                            color = if (isApcShown) palette.bg else palette.dim,
+                            topLeft = Offset(i % 3 * side * 1.42f, i / 3 * side * 1.42f),
+                            size = Size(side, side),
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(5.dp))
+        }
+
         // Quiet FM-1-styled sliders button for Controller Settings
         Box(
             modifier = Modifier
@@ -421,7 +525,8 @@ private fun HeaderBar(
                 .clip(RoundedCornerShape(5.dp))
                 .background(palette.panel)
                 .border(1.dp, palette.line, RoundedCornerShape(5.dp))
-                .clickable(onClick = onOpenSettings),
+                .clickable(onClick = onOpenSettings)
+                .semantics { contentDescription = "Settings" },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.size(12.dp)) {
@@ -568,7 +673,13 @@ private fun TrackColumn(
     // How round the first row and the first button have to be, in the screen's own corners
     topLeft: Dp = 0.dp,
     bottomLeft: Dp = 0.dp,
+    onToggleTrackSolo: ((Int) -> Unit)? = null, // (null: no SOLO beside MUTE)
+    columns: Int = 1,
 ) {
+    if (onToggleTrackSolo != null) {
+        LargeTracks(tracks, auxTracks, columns, palette, onSelectTrack, onToggleTrackMute, onToggleTrackSolo, onSelectAuxTrack, modifier)
+        return
+    }
     BoxWithConstraints(modifier = modifier) {
         // MUTE as large as the buttons under the tracks, over the last of them, and as far from the edges of its row
         val row = (maxHeight - ROW_GAP * tracks.size) / (tracks.size + 1)
@@ -601,6 +712,51 @@ private fun TrackColumn(
                         .padding(BUTTON_ROOM),
                 )
             }
+        }
+    }
+}
+
+/** The tracks with SOLO and MUTE each, one under the other or in two columns, and the four special ones under them. */
+@Composable
+private fun LargeTracks(
+    tracks: List<TrackRowUi>,
+    auxTracks: List<AuxTrackButtonUi>,
+    columns: Int,
+    palette: LoomUiPalette,
+    onSelectTrack: (Int) -> Unit,
+    onToggleTrackMute: (Int) -> Unit,
+    onToggleTrackSolo: (Int) -> Unit,
+    onSelectAuxTrack: (Int) -> Unit,
+    modifier: Modifier,
+) {
+    val patternWidth = plainPatternWidth(tracks)
+    val soloed = tracks.filter { !it.isEffectivelyMuted }.takeIf { it.size == 1 && tracks.size > 1 }?.first() // (all the others are muted)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+        val rows = (tracks.size + columns - 1) / columns
+        for (r in 0 until rows) {
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (c in 0 until columns) {
+                    val row = tracks.getOrNull(c * rows + r) ?: continue
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                        TrackRowItem(
+                            row = row,
+                            shape = RoundedCornerShape(10.dp),
+                            patternWidth = patternWidth,
+                            muteSize = DpSize(44.dp, min(maxHeight - BUTTON_ROOM * 2, 44.dp)),
+                            palette = palette,
+                            onSelectTrack = onSelectTrack,
+                            onToggleTrackMute = onToggleTrackMute,
+                            modifier = Modifier.fillMaxSize(),
+                            onToggleTrackSolo = onToggleTrackSolo,
+                            isSoloed = row == soloed || row.statusKind == TrackStatusKind.SOLO,
+                            isTall = maxHeight >= 54.dp,
+                        )
+                    }
+                }
+            }
+        }
+        if (auxTracks.isNotEmpty()) {
+            AuxTrackRow(auxTracks, palette, onSelectAuxTrack, bottomLeft = 0.dp, Modifier.fillMaxWidth().weight(0.8f).padding(BUTTON_ROOM))
         }
     }
 }
@@ -642,6 +798,7 @@ private fun AuxTrackRow(
                 FitText(
                     text = aux.label,
                     sameSizeAs = BUTTON_LABELS,
+                    maxSize = if (LocalWindowForm.current.isLarge) 17.dp else 96.dp,
                     color = fg,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp),
@@ -661,6 +818,9 @@ private fun TrackRowItem(
     onSelectTrack: (Int) -> Unit,
     onToggleTrackMute: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onToggleTrackSolo: ((Int) -> Unit)? = null,
+    isSoloed: Boolean = false,
+    isTall: Boolean = false,
 ) {
     val ink = row.inkRgb.toComposeColor()
     val numColor = when {
@@ -668,11 +828,11 @@ private fun TrackRowItem(
         row.isEffectivelyMuted -> palette.faint
         else -> palette.dim
     }
-    val (muteLabel, muteBg, muteFg) = when (row.statusKind) {
+    val (muteLabel, muteBg, muteFg) = when (row.statusKind.takeIf { it != TrackStatusKind.SOLO || onToggleTrackSolo == null }) {
         TrackStatusKind.SOLO -> Triple("SOLO", palette.text, palette.bg)
         TrackStatusKind.MUTE -> Triple("MUTE", palette.rec, Color.White)
         TrackStatusKind.WET -> Triple("WET", palette.panel2, palette.dim)
-        TrackStatusKind.NONE -> Triple("MUTE", palette.panel2, palette.dim)
+        else -> Triple("MUTE", palette.panel2, palette.dim)
     }
 
     // (read only while drawing: a level that moves lays nothing out again)
@@ -724,18 +884,18 @@ private fun TrackRowItem(
             Text(
                 text = row.name,
                 color = numColor,
-                fontSize = 17.sp,
-                lineHeight = 18.sp,
+                fontSize = if (isTall) 20.sp else 17.sp,
+                lineHeight = if (isTall) 22.sp else 18.sp,
                 fontWeight = if (row.isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(if (isTall) 5.dp else 2.dp))
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(9.dp)
+                    .height(if (isTall) 11.dp else 9.dp)
                     .clip(CircleShape),
             ) {
                 drawRect(palette.panel2)
@@ -744,6 +904,26 @@ private fun TrackRowItem(
                 val long = maxOf(end, size.height)
                 drawRoundRect(ink, Offset(end - long, 0f), Size(long, size.height), CornerRadius(size.height / 2f))
             }
+        }
+
+        if (onToggleTrackSolo != null) {
+            Box(
+                modifier = Modifier
+                    .size(muteSize)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isSoloed) palette.text else palette.panel2)
+                    .clickable { onToggleTrackSolo(row.trackNumber) },
+                contentAlignment = Alignment.Center,
+            ) {
+                FitText(
+                    text = "SOLO",
+                    sameSizeAs = BUTTON_LABELS,
+                    color = if (isSoloed) palette.bg else palette.dim,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp),
+                )
+            }
+            Spacer(Modifier.width(BUTTON_ROOM))
         }
 
         // Tappable / pulsable MUTE button (shows MUTE in red when muted, SOLO when soloed, WET when wet)
@@ -791,6 +971,8 @@ private fun KnobArea(
     onTapKnob: (KnobCellUi, Rect) -> Unit,
     onFooterClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onTurnKnob: ((knob: Int, clicks: Int) -> Unit)? = null,
+    hasButtons: Boolean = false, // (sustain, record and play are on the screen, and lit there)
 ) {
     val edges = LocalScreenEdges.current
     Column(modifier = modifier) {
@@ -799,6 +981,7 @@ private fun KnobArea(
             palette = palette,
             compact = true,
             onTapKnob = onTapKnob,
+            onTurnKnob = onTurnKnob,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(0.62f),
@@ -811,6 +994,7 @@ private fun KnobArea(
             palette = palette,
             compact = false,
             onTapKnob = onTapKnob,
+            onTurnKnob = onTurnKnob,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
@@ -849,6 +1033,7 @@ private fun KnobArea(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusPill(pill = state.modePill, minWidthDp = 54)
+                if (hasButtons) return@Row
                 if (state.fixedVelocity) {
                     StatusPill(
                         pill = HeaderPillUi(
@@ -874,6 +1059,7 @@ private fun KnobRowSection(
     onTapKnob: (KnobCellUi, Rect) -> Unit,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
+    onTurnKnob: ((knob: Int, clicks: Int) -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -900,7 +1086,14 @@ private fun KnobRowSection(
                 compact = compact,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .then(
+                        if (onTurnKnob != null && knob.available && knob.isLinked) {
+                            Modifier.turnable { onTurnKnob(knob.index, it) }
+                        } else {
+                            Modifier
+                        },
+                    ),
             )
         }
     }
@@ -937,17 +1130,19 @@ private fun KnobCell(
         knob.isLiveLocked -> palette.rec
         else -> palette.text
     }
+    // (from an arm's length the value is what matters: names smaller than a phone's, values larger)
+    val isLarge = LocalWindowForm.current.isLarge
     if (compact) {
         Column(cell, horizontalAlignment = Alignment.CenterHorizontally) {
             FitText(
                 text = knob.name,
                 sameSizeAs = rowNames,
-                maxSize = 24.dp,
+                maxSize = if (isLarge) 18.dp else 24.dp,
                 color = nameColor,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.fillMaxWidth().weight(0.33f),
+                modifier = Modifier.fillMaxWidth().weight(if (isLarge) 0.25f else 0.33f),
             )
-            Column(Modifier.fillMaxWidth().weight(0.67f)) {
+            Column(Modifier.fillMaxWidth().weight(if (isLarge) 0.75f else 0.67f)) {
                 if (knob.isPages && knob.available && knob.isLinked) {
                     PageDots(knob, palette, placed.fillMaxSize().padding(horizontal = 6.dp))
                     return@Column
@@ -971,7 +1166,8 @@ private fun KnobCell(
             val measurer = rememberTextMeasurer()
             val density = LocalDensity.current
             val style = fitStyle(FontWeight.Medium)
-            val labelRoom = (maxHeight - VALUE_HEIGHT) * 0.9f
+            val valueHeight = if (isLarge) min(maxHeight * 0.6f, 56.dp) else VALUE_HEIGHT
+            val labelRoom = min((maxHeight - valueHeight) * 0.9f, if (isLarge) 24.dp else LABEL_MAX * 2)
             val labels = remember(rowNames, style, constraints, density) {
                 fitLabels(rowNames, measurer, density, style, maxWidth, labelRoom)
             }
@@ -985,10 +1181,10 @@ private fun KnobCell(
                 }
                 FitText(
                     text = knob.valueText,
-                    maxSize = 36.dp,
+                    maxSize = if (isLarge) 46.dp else 36.dp,
                     color = valColor,
                     fontWeight = FontWeight.Bold,
-                    modifier = placed.fillMaxWidth().height(VALUE_HEIGHT),
+                    modifier = placed.fillMaxWidth().height(valueHeight),
                 )
             }
         }
