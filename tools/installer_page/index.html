@@ -179,6 +179,7 @@
     .side { position: static; }
     .steps > li:first-child > div:last-child { padding-top: 0; }
     .stores { grid-template-columns: 1fr 1fr; }
+    .store:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .kinds { display: block; }
     .kind { grid-template: auto auto / 1fr 1fr; gap: 1rem 2.5rem; }
     .kind + .lane + .kind { margin-top: 3rem; }
@@ -298,6 +299,7 @@
         <div class="stores">
           {{ANDROID}}
           {{IPHONE}}
+          {{BROWSER}}
         </div>
       </div>
       <div class="phones">

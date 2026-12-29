@@ -1,7 +1,7 @@
 package com.example.loom8control.midi
 
 /**
- * The platform's MIDI devices with a cable (Android's MidiManager, the iPhone's CoreMIDI): what [UsbMidiBridge] needs of them.
+ * The platform's MIDI devices with a cable (Android's MidiManager, the iPhone's CoreMIDI, a browser's Web MIDI): what [UsbMidiBridge] needs of them.
  * Every callback comes on the engine's loop.
  */
 interface MidiSystem {

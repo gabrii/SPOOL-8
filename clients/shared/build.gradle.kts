@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,7 +9,7 @@ plugins {
 }
 
 // What every LOOM-8 Control app shares: the engine, the protocol, the session and the screens.
-// Android's app is ../android/app, the iPhone's ../ios.
+// Android's app is ../android/app, the iPhone's and iPad's ../ios, and the browser's is wasmJsMain here, whole (../web).
 kotlin {
     android {
         namespace = "com.example.loom8control.shared"
@@ -27,6 +28,17 @@ kotlin {
         }
     }
 
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName = "loom8control"
+        compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }
+        browser {
+            commonWebpackConfig { outputFileName = "loom8control.js" }
+            testTask { useKarma { useChromeHeadless() } }
+        }
+        binaries.executable()
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(libs.compose.runtime)
@@ -37,6 +49,9 @@ kotlin {
             implementation(libs.navigationevent.compose)
             implementation(libs.compose.resources)
             api(libs.kotlinx.coroutines.core)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.kotlinx.browser)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

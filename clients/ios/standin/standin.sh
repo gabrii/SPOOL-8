@@ -1,8 +1,10 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# A stand-in FM-1 (the real firmware) and APC Key 25 mk2 in the iOS Simulator, for the app there (see standin.swift):
+# A stand-in FM-1 (the real firmware) and APC Key 25 mk2 in the iOS Simulator, for the app there (see standin.swift), or on
+# this Mac, for the app in a browser here:
 #   standin.sh up [HOST]      starts both in the booted simulator, and the app with them if it is installed
 #                             (HOST: the firmware's simulator, app/build/host/loom_host by default: ./build.sh --host)
+#   standin.sh mac [HOST]     starts both on this Mac: every program with MIDI sees them, a page in Chrome too
 #   standin.sh do "key 60 100" [...]   what is done on the APC, one after another
 #   standin.sh log            what went by
 #   standin.sh down           ends them
@@ -19,7 +21,7 @@ down() {
 }
 
 case $1 in
-    up)
+    up|mac)
         host=${2:-$here/../../../app/build/host/loom_host}
         [ -x "$host" ] || { echo "no $host: ./build.sh --host makes it"; exit 1; }
         down
@@ -29,18 +31,24 @@ case $1 in
 <plist version="1.0"><dict><key>CFBundleIdentifier</key><string>loom8.standin</string>
 <key>UIBackgroundModes</key><array><string>audio</string></array></dict></plist>
 P
-        if [ "$here/standin.swift" -nt "$dir/standin" ]; then
-            xcrun --sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios16.0-simulator" -O "$here/standin.swift" \
-                -o "$dir/standin" -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$dir/Info.plist" || exit 1
+        if [ "$1" = mac ]; then
+            sdk=macosx target=$(uname -m)-apple-macos13.0 program=$dir/standin-mac run=()
+        else
+            sdk=iphonesimulator target=$(uname -m)-apple-ios16.0-simulator program=$dir/standin run=(xcrun simctl spawn booted)
+        fi
+        if [ "$here/standin.swift" -nt "$program" ]; then
+            xcrun --sdk $sdk swiftc -target "$target" -O "$here/standin.swift" \
+                -o "$program" -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$dir/Info.plist" || exit 1
         fi
         mkfifo "$dir/sx.pipe" "$dir/host.in" "$dir/ctl.pipe" || exit 1
         # (holds the script's pipe open: the firmware's simulator ends with its script)
         sleep 1000000 > "$dir/host.in" & echo $! > "$dir/pids"
         "$host" /dev/stdin "$dir/out" < "$dir/host.in" > "$dir/host.txt" 2>&1 & echo $! >> "$dir/pids"
-        xcrun simctl spawn booted "$dir/standin" "$dir" > "$log" 2>&1 & echo $! >> "$dir/pids"
+        "${run[@]}" "$program" "$dir" > "$log" 2>&1 & echo $! >> "$dir/pids"
         for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; grep -q ready "$log" && break; done
         cat "$log"
         grep -q ready "$log" || { down; exit 1; }
+        [ "$1" = mac ] && exit 0
         app=com.gabrii.loom8control
         if xcrun simctl get_app_container booted $app >/dev/null 2>&1; then
             SIMCTL_CHILD_LOOM_VIRTUAL_MIDI=1 xcrun simctl launch --terminate-running-process booted $app
@@ -53,5 +61,5 @@ P
         tail -n +$((n + 1)) "$log";;
     log) cat "$log";;
     down) down;;
-    *) sed -n '3,9p' "$0"; exit 1;;
+    *) sed -n '3,11p' "$0"; exit 1;;
 esac

@@ -243,6 +243,9 @@ APPLE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" 
          '2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 '
          '2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207'
          '.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>')
+BROWSER = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" '
+           'd="M3 4.5h18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM2 9h20"/>'
+           '<path stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M5.2 6.8h.01M8.2 6.8h.01"/></svg>')
 ANDROID = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1.5 18.5a10.5 10.5 0 0 1 21 0z'
            'M6 14.2a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0-2.3 0M15.7 14.2a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0-2.3 0"/>'
            '<path stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M7.4 10 5 5.8M16.6 10 19 5.8"/></svg>')

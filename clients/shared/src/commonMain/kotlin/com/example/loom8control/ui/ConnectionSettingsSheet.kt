@@ -332,6 +332,12 @@ private fun DevicesTabContent(
             Spacer(modifier = Modifier.height(10.dp))
         }
 
+        val browser = LocalBrowserLinks.current
+        if (browser != null && browser.midi != MidiAccess.ALLOWED) {
+            BrowserMidiRow(browser, palette)
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -397,6 +403,49 @@ private fun DevicesTabContent(
     }
 }
 
+/** Above both devices: over USB the browser shows neither before the person allows it. */
+@Composable
+private fun BrowserMidiRow(browser: BrowserLinks, palette: LoomUiPalette) {
+    val canAsk = browser.midi == MidiAccess.TO_ASK
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(palette.panel2)
+            .border(1.dp, (if (canAsk) palette.ok else palette.warn).copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = when (browser.midi) {
+                    MidiAccess.MISSING -> "No USB in this browser"
+                    MidiAccess.REFUSED -> "USB isn't allowed for this page"
+                    else -> "Let this page use your USB devices"
+                },
+                color = palette.text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = when (browser.midi) {
+                    MidiAccess.MISSING -> "Chrome and Edge can use the FM-1 and the APC over USB, on a computer or an Android phone."
+                    MidiAccess.REFUSED -> "Allow MIDI devices in the browser's settings for this site, beside the address, and load the page again."
+                    else -> "The browser asks once whether it may use MIDI devices: that's the FM-1 and the APC."
+                },
+                color = palette.dim,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
+        if (canAsk) {
+            Spacer(modifier = Modifier.width(10.dp))
+            ActionChip(label = "ALLOW MIDI", bg = palette.ok, fg = palette.bg, onClick = browser.onAllowMidi)
+        }
+    }
+}
+
 @Composable
 private fun Fm1DeviceCard(
     dashboard: LoomDashboardState,
@@ -421,6 +470,7 @@ private fun Fm1DeviceCard(
     val otherUsbDevices = connection.usbMidiDevices.filter { !it.isApcCandidate && !it.isFm1Candidate }
     val showUsb = config.fm1TransportPreference != Fm1TransportPreference.BLUETOOTH
     val showBle = config.fm1TransportPreference != Fm1TransportPreference.USB
+    val browser = LocalBrowserLinks.current
 
     SectionCard(
         title = "M-VAVE FM-1  (LOOM-8)",
@@ -602,7 +652,13 @@ private fun Fm1DeviceCard(
                     letterSpacing = 0.6.sp,
                 )
                 Spacer(modifier = Modifier.height(3.dp))
-                if (!hasBluetoothPermissions) {
+                if (browser != null && !browser.hasBluetooth) {
+                    Text(
+                        text = "This browser has no Bluetooth. Chrome and Edge have it, or use a USB cable.",
+                        color = palette.dim,
+                        fontSize = 12.sp,
+                    )
+                } else if (!hasBluetoothPermissions) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -632,7 +688,8 @@ private fun Fm1DeviceCard(
                         Column(modifier = Modifier.weight(1f)) {
                             val bleLabel = when (connection.bleState) {
                                 BleConnectionState.CONNECTED ->
-                                    "Connected: ${connection.bleDeviceName ?: "FM-1"} (MTU ${connection.bleMtuPayload}B)"
+                                    "Connected: ${connection.bleDeviceName ?: "FM-1"}" +
+                                        if (connection.bleMtuPayload > 0) " (MTU ${connection.bleMtuPayload}B)" else ""
                                 BleConnectionState.CONNECTING ->
                                     "Connecting to ${connection.bleDeviceName ?: "FM-1"}..."
                                 BleConnectionState.SCANNING -> "Scanning nearby BLE MIDI..."
@@ -667,7 +724,7 @@ private fun Fm1DeviceCard(
                             )
                         } else {
                             ActionChip(
-                                label = if (connection.bleScanning) "STOP SCAN" else "SCAN BLE",
+                                label = if (browser != null) "CHOOSE FM-1" else if (connection.bleScanning) "STOP SCAN" else "SCAN BLE",
                                 bg = palette.bg,
                                 fg = palette.text,
                                 border = palette.line,
@@ -700,11 +757,14 @@ private fun Fm1DeviceCard(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                Text(
-                                    text = lastAddr,
-                                    color = palette.dim,
-                                    fontSize = 11.sp,
-                                )
+                                // (a browser's is only a number it made up)
+                                if (browser == null) {
+                                    Text(
+                                        text = lastAddr,
+                                        color = palette.dim,
+                                        fontSize = 11.sp,
+                                    )
+                                }
                             }
                             ActionChip(
                                 label = "CONNECT",
@@ -1081,7 +1141,7 @@ private fun BackgroundServiceCard(
                         text = when {
                             connection.bridgeStopped -> "Tap Start Bridge to reconnect USB & Bluetooth MIDI."
                             inBackground -> "Keeps APC & FM-1 linked while screen is off."
-                            asGoodAsItGets -> "Keep the app on screen: it lets go of the APC & FM-1 in the background."
+                            asGoodAsItGets -> platformWords.runsUntil
                             else -> "Tap Start Service to keep bridge alive in background."
                         },
                         color = palette.dim,

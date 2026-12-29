@@ -89,13 +89,22 @@ private enum class OverviewZone(
     val title: String,
     val subtitle: String,
     val jumpTo: GuideTab?,
+    /** Of a large screen, not of the APC: nothing is lit up for it. */
+    val isOfScreen: Boolean = false,
 ) {
-    // (only on a large screen, the first one there)
     ON_SCREEN(
         "Or Play It Right Here",
         "The main screen has these pads and buttons too, no APC needed, named by what they do: Scenes is Clip Stop, Drums Solo, " +
             "Patterns Select, Steps Stop All. Hold one and tap another; a mouse's right button keeps one held. Drag a knob to turn it.",
         null,
+        isOfScreen = true,
+    ),
+    KEYBOARD(
+        "With a Computer's Keyboard",
+        "Space plays and pauses, R records, 1 to 8 pick a track, the arrows are the APC's. Hold Shift for the second thing a button does. " +
+            "Esc closes a list.",
+        null,
+        isOfScreen = true,
     ),
     PADS("8×5 RGB Pads", "Scenes, Patterns, Track & Drum Sequencers, live meters & Track Select (lime Pad 8 = Aux)", GuideTab.SEQUENCER),
     SOFT_KEYS("Soft Keys Strip", "Clip Stop, Solo, Mute, Rec Arm (hold settings), Select & Stop All (Seq)", GuideTab.SOLO_MUTE),
@@ -549,10 +558,10 @@ private fun OverviewZonesSlider(
 ) {
     CardSlider(modifier) { card, maxLines ->
         val isLarge = LocalWindowForm.current.isLarge
-        OverviewZone.entries.filter { isLarge || it != OverviewZone.ON_SCREEN }.forEach { zone ->
+        OverviewZone.entries.filter { isLarge || !it.isOfScreen }.forEach { zone ->
             val selected = zone == selectedZone
             Column(
-                modifier = card(if (zone == OverviewZone.ON_SCREEN) 330.dp else 210.dp)
+                modifier = card(if (zone.isOfScreen) 330.dp else 210.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) palette.panel2 else palette.panel)
                     .border(
@@ -863,14 +872,14 @@ private fun ApcHardwareCanvas(
         val m = ApcLayoutMetrics(size.width, size.height)
 
         // Optional Overview Zone highlight frame
-        if (highlightZone != null && highlightZone != OverviewZone.ON_SCREEN) {
+        if (highlightZone != null && !highlightZone.isOfScreen) {
             val zoneRect = when (highlightZone) {
                 OverviewZone.PADS -> m.padsZoneRect
                 OverviewZone.SOFT_KEYS -> m.softKeysZoneRect
                 OverviewZone.BOTTOM -> m.bottomZoneRect
                 OverviewZone.KNOBS -> m.knobsZoneRect
                 OverviewZone.RIGHT_CTRL -> m.rightCtrlZoneRect
-                OverviewZone.ON_SCREEN -> Rect.Zero
+                OverviewZone.ON_SCREEN, OverviewZone.KEYBOARD -> Rect.Zero
             }
             drawRoundRect(
                 color = accent.copy(alpha = 0.13f),

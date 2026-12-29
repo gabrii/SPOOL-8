@@ -358,7 +358,7 @@ class LoomSession(
      */
     private fun updateSearch() {
         val connection = _connectionState.value
-        val should = isDevicesOpen && uiVisible && !bridgeStopped && !isSearchDeclined && !isLinkingPicked &&
+        val should = bleClient.findsByItself && isDevicesOpen && uiVisible && !bridgeStopped && !isSearchDeclined && !isLinkingPicked &&
             _config.value.fm1TransportPreference != Fm1TransportPreference.USB &&
             !usbBridge.isUsbFm1Connected() && connection.bleState != BleConnectionState.CONNECTED
         if (should == isSearching) return

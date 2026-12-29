@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// A stand-in FM-1 and APC Key 25 mk2 for the app in the iOS Simulator (standin.sh): two sets of made-up MIDI ports. Behind the
+// A stand-in FM-1 and APC Key 25 mk2 for the app in the iOS Simulator, or in a browser on this Mac (standin.sh): two sets of made-up MIDI ports. Behind the
 // FM-1's is the firmware itself, the simulator of ./build.sh --host, which runs on the Mac and is joined by pipes in DIR: host.in
 // is its script, sx.pipe what it sends. DIR/ctl.pipe takes commands, a line each:
 //   key NOTE VEL (0: up) | pad NOTE | padup NOTE | cc N VALUE | leds | unplug | plug | quit

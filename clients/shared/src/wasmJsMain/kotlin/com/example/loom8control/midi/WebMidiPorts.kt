@@ -1,0 +1,51 @@
+package com.example.loom8control.midi
+
+/** A port as a browser tells of it: it knows of no devices, and calls the ports as the computer does. */
+internal data class WebMidiPort(
+    val id: String,
+    val name: String,
+    val manufacturer: String,
+    /** The device sends on it (what the page calls an input). */
+    val isOutput: Boolean,
+)
+
+/** A device made of its ports again: those it sends on and those it listens on, each in the order of the port numbers. */
+internal class WebMidiDevice(val key: String, val name: String, val manufacturer: String, ports: List<WebMidiPort>) {
+    val outputs: List<WebMidiPort> = ports.filter { it.isOutput }.sortedBy { numberOf(it.name) }
+    val inputs: List<WebMidiPort> = ports.filter { !it.isOutput }.sortedBy { numberOf(it.name) }
+
+    fun describe(id: Int) = MidiDeviceDesc(
+        id = id,
+        name = name,
+        manufacturer = manufacturer,
+        ports = inputs.mapIndexed { n, p -> MidiPortDesc(n, isOutput = false, name = p.name) } +
+            outputs.mapIndexed { n, p -> MidiPortDesc(n, isOutput = true, name = p.name) },
+    )
+
+    companion object {
+        /**
+         * The APC's two ports are one device whatever a computer calls them ("APC Key 25 mk2 Control" on a Mac,
+         * "MIDIIN2 (APC Key 25 mk2)" on Windows, "APC Key 25 mk2 MIDI 2" on Linux), and so are the FM-1's. Others go by their name.
+         */
+        fun of(ports: List<WebMidiPort>): List<WebMidiDevice> = ports.groupBy { port ->
+            when {
+                UsbMidiBridge.matchesApcDescriptor(null, null, port.name, null, port.manufacturer) -> "apc"
+                UsbMidiBridge.matchesFm1Descriptor(null, null, port.name, null, port.manufacturer) -> "fm1"
+                else -> plainName(port.name)
+            }
+        }.map { (key, all) ->
+            WebMidiDevice(key, plainName(all.minBy { numberOf(it.name) }.name), all.first().manufacturer, all)
+        }
+
+        private val WINDOWS = Regex("""^MIDI(?:IN|OUT)(\d+) \((.*)\)$""")
+        private val LINUX = Regex("""^(.*) MIDI (\d+)$""")
+        private val ROLE = Regex("""^(.*\S) (?:Control|Keys)$""")
+
+        /** Which of its device's ports this is, from 1, as far as its name tells. */
+        internal fun numberOf(name: String): Int =
+            (WINDOWS.find(name)?.groupValues?.get(1) ?: LINUX.find(name)?.groupValues?.get(2))?.toIntOrNull() ?: 1
+
+        internal fun plainName(name: String): String =
+            WINDOWS.find(name)?.groupValues?.get(2) ?: LINUX.find(name)?.groupValues?.get(1) ?: ROLE.find(name)?.groupValues?.get(1) ?: name
+    }
+}

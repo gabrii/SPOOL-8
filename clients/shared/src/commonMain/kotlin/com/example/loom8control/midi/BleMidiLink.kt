@@ -18,6 +18,9 @@ interface BleMidiLink {
         fun onBleMidiMessageReceived(message: ByteArray)
     }
 
+    /** False in a browser: it shows a list of its own, and only when the person asks for it ([startScan]). */
+    val findsByItself: Boolean get() = true
+
     fun isConnectedAndReady(): Boolean
     fun setAutoReconnect(enabled: Boolean)
 
@@ -25,7 +28,7 @@ interface BleMidiLink {
     fun startScan()
     fun stopScan()
 
-    /** [address] is what the platform knows the device by: a MAC address on Android, an identifier of its own on the iPhone. */
+    /** [address] is what the platform knows the device by: a MAC address on Android, an identifier of its own elsewhere. */
     fun connect(address: String, displayName: String? = null, isAutoReconnect: Boolean = false)
     fun disconnect(clearTarget: Boolean = true)
     fun sendMidi(message: ByteArray)
