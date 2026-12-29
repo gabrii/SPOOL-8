@@ -7,9 +7,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOOM-8 Control</title>
-<meta name="description" content="Mirror LOOM-8's controls, on the M-VAVE FM-1, to your phone and an external controller.">
+<meta name="description" content="LOOM-8, on the M-VAVE FM-1, played from an external controller through your {{BRIDGE_NAMES}}.">
 <meta property="og:title" content="LOOM-8 Control">
-<meta property="og:description" content="Mirror LOOM-8's controls, on the M-VAVE FM-1, to your phone and an external controller.">
+<meta property="og:description" content="LOOM-8, on the M-VAVE FM-1, played from an external controller through your {{BRIDGE_NAMES}}.">
 <link rel="icon" href="data:image/svg+xml,{{ICON}}">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -49,7 +49,14 @@
   .hero > * { grid-area: 1 / 1; }
   .pitch { align-self: start; max-width: 36rem; }
   .star { text-decoration: none; padding-inline: .08em; }
-  .mockup { display: block; width: 100%; height: auto; }
+  /* the title's last word and the device with the app in the drawing, which the script changes together: all in one place, one shown */
+  .words { display: inline-block; position: relative; min-width: 3.4em; }           /* (the longest one's width, for the title to stay as it is) */
+  .words b { display: inline-block; position: absolute; left: 0; top: 0; font: inherit; color: var(--c); translate: 0 .25em; }
+  .words .now { position: static; }                                               /* (in the line, for it to be copied without a break) */
+  .words b, .bridge { opacity: 0; visibility: hidden; transition: opacity .4s, translate .4s, visibility .4s; }
+  .words .now, .bridge.now { opacity: 1; visibility: visible; translate: 0; }
+  /* (it lies over the text: the mouse goes through it, to the text's links and to select it) */
+  .mockup { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
   .tall { display: none; }
   .mockup text, .device text { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
   .pad { opacity: .16; }
@@ -193,6 +200,7 @@
     h3 { font-size: 1.45rem; }
   }
   @media (max-width: 26rem) { .pair .button, .pair button { width: 100%; text-align: center; } }
+  @media (max-width: 22rem) { .stores { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -212,7 +220,7 @@
   <div class="screen" id="show">
     <div class="in hero">
       <div class="pitch">
-        <h1>Mirror LOOM-8's controls to your phone and an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a></h1>
+        <h1>LOOM-8 controls on an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a> through your <span class="words" role="img" aria-label="{{BRIDGE_NAMES}}">{{BRIDGES}}</span></h1>
         <p class="lede">A fork of Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, plus a companion app for external controllers, and <a href="{{DIFF}}">a few other changes</a>.</p>
         <a class="updated" href="{{NEWS}}">Updated to {{VERSION}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
       </div>
@@ -507,7 +515,7 @@ $("go").addEventListener("click", async () => {
     const ink = (e, share, color = "var(--ink)") => { e.style.fill = `color-mix(in srgb, ${color} ${100 * share}%, ${e.getAttribute("fill")})`; };
     show.style.setProperty("--threads", mix(.2, 1, rest));
     for (const p of pads) p.style.opacity = mix(.16, 1, within(level(p.dataset.t) - p.dataset.r + 1));
-    for (const l of levels) l.setAttribute("width", 9 * level(l.dataset.t));
+    for (const l of levels) l.setAttribute("width", l.dataset.w * level(l.dataset.t));
     for (const r of rises) {
       const height = 4 * level(r.dataset.t);
       r.setAttribute("height", height);
@@ -570,6 +578,15 @@ $("go").addEventListener("click", async () => {
   show.addEventListener("pointerenter", () => { over = true; play(); });
   show.addEventListener("pointerleave", () => { over = false; });
   setTimeout(play, 700);
+
+  /* the title's last word and its device, one after the other, except while some text is selected */
+  const bridges = all("[data-bridge]"), names = all(".words b").length;
+  let shown = 0;
+  setInterval(() => {
+    if (calm.matches || !getSelection().isCollapsed) return;
+    shown = (shown + 1) % names;
+    for (const b of bridges) b.classList.toggle("now", +b.dataset.bridge === shown);
+  }, 5000);
 }
 </script>
 </body>

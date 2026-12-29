@@ -52,7 +52,7 @@ def cloth():
             f'<rect width="100%" height="100%" fill="url(#cloth)"/></svg>')
 
 
-# ---- the FM-1, the phone and the APC Key 25 MK2, wired as the app wires them: FM-1, phone, APC. Knobs 0-3 are the FM-1's
+# ---- the FM-1, what the app runs on and the APC Key 25 MK2, wired as the app wires them: FM-1, phone, APC. Knobs 0-3 are the FM-1's
 # MASTER, SELECT, PRESETS and ALGORITHM and the APC's top row, 4-7 the FM-1's KNOB 1-4 and the APC's bottom row; knob k has the
 # color of track k on all three. The two rows take ways of their own, and no knob's thread crosses another. Two of the buttons
 # are wired the same way, REC (0) and PLAY (1). A key's thread shows only while it's played. Each device is drawn at 0, 0 and
@@ -135,7 +135,7 @@ def phone(edge, island=False):
     for i, ink in enumerate(INKS):
         y = 10.5 + 10.3 * i
         out += [box(24, y, 5, 7, 1.5, ink), box(33, y + 1, 36, 5, 2.5, "#26262c"),
-                box(33, y + 1, 9 * METERS[i], 5, 2.5, ink, f' class="level" data-t="{i}"')]
+                box(33, y + 1, 9 * METERS[i], 5, 2.5, ink, f' class="level" data-t="{i}" data-w="9"')]
         x, y = 77 + 33 * (i % 4), 9.5 + 36.5 * (i // 4)
         out += [box(x, y, 30, 34, 5, PANEL), value("phone", i, x + 15, y + 3, 22, 12)]
     return "".join(out + [button(174, 83, 14, 7, "phone", 0), button(192, 83, 14, 7, "phone", 1)])
@@ -163,18 +163,19 @@ def large(x, y, w, h):
     meter = left - 29
     for i, ink in enumerate(INKS):
         at, v = y + row * (i + .5), (TURNS[i] + 135) / 270
-        out += [box(x, at - 4.5, 4, 9, 1.5, ink), box(x + 7, at - 2.5, meter, 5, 2.5, "#26262c"), box(x + 7, at - 2.5, meter * METERS[i] / 4, 5, 2.5, ink)]
+        out += [box(x, at - 4.5, 4, 9, 1.5, ink), box(x + 7, at - 2.5, meter, 5, 2.5, "#26262c"), box(x + 7, at - 2.5, meter * METERS[i] / 4, 5, 2.5, ink, f' class="level" data-t="{i}" data-w="{meter / 4:.4g}"')]
         out += [box(x + left - 19 + 10 * j, at - 4.5, 9, 9, 2, WEFT) for j in range(2)]
         a, b = x0 + (cell + gap) * (i % 4), y + (tall + gap) * (i // 4)
         out += [box(a, b, cell, tall, 4, PANEL), box(a + cell / 2 - 7, b + .1 * tall, 14, .08 * tall, .04 * tall, "#5a5a62"),
-                f'<text x="{a + cell / 2:.4g}" y="{b + .62 * tall:.4g}" text-anchor="middle" font-size="{.4 * tall:.3g}" font-weight="700" fill="{TEXT}">'
+                f'<text class="value" data-on="phone" data-k="{i}" x="{a + cell / 2:.4g}" y="{b + .62 * tall:.4g}" text-anchor="middle" font-size="{.4 * tall:.3g}" font-weight="700" fill="{TEXT}">'
                 f'{round(v * 127)}</text>', box(a + 5, b + .76 * tall, cell - 10, .14 * tall, .07 * tall, WEFT),
-                box(a + 5, b + .76 * tall, (cell - 10) * v, .14 * tall, .07 * tall, ink)]
-        out += [box(x0 + (pad + gap) * i, top + (high + gap) * (4 - r), pad, high, 2, ink, f' class="pad{" on" if r <= METERS[i] else ""}"') for r in range(5)]
+                box(a + 5, b + .76 * tall, (cell - 10) * v, .14 * tall, .07 * tall, ink, f' class="bar" data-on="phone" data-k="{i}" data-w="{cell - 10:.4g}"')]
+        out += [box(x0 + (pad + gap) * i, top + (high + gap) * (4 - r), pad, high, 2, ink,
+                    f' class="pad{" on" if r <= METERS[i] else ""}" data-t="{i}" data-r="{r}"') for r in range(5)]
     a, b = x0 + 8 * (pad + gap) + gap, x0 + 9 * (pad + gap) + 2 * gap
     out += [box(a, top + (high + gap) * r, pad, high, 2, WEFT) for r in range(5)] + [box(b, top + 4 * (high + gap), 2 * pad + gap, high, 2, WEFT)]
-    for c in (b, b + pad + gap):                         # (PLAY and REC, two pads high)
-        out += [box(c, top, pad, 2 * high + gap, 2, TEXT)] + [box(c, top + (high + gap) * r, pad, high, 2, WEFT) for r in (2, 3)]
+    for j, c in enumerate((b, b + pad + gap)):           # (REC and PLAY, two pads high)
+        out += [box(c, top, pad, 2 * high + gap, 2, WEFT, f' class="press on" data-on="phone" data-press="{j}"')] + [box(c, top + (high + gap) * r, pad, high, 2, WEFT) for r in (2, 3)]
     return "".join(out)
 
 
@@ -209,21 +210,35 @@ def way(points, r=7):
     return d + f"L{points[-1][0]:g} {points[-1][1]:g}"
 
 
+# what the app runs on, in the order in which the page's title names them, each in its color
+BRIDGES = (("iPhone", INKS[0]), ("Android", INKS[1]), ("iPad", INKS[2]), ("Browser", INKS[3]))
+
+
+def words():
+    """the title's last word: the four in one place, the first shown. The script at the page's end goes through them"""
+    return "".join(f'<b data-bridge="{i}" style="--c: {ink}"{" class=now" if i == 0 else ""}>{name}</b>' for i, (name, ink) in enumerate(BRIDGES))
+
+
 def mockup(wide):
-    """wide: 1044 x 636, its top left free for the page's title. Otherwise 664 x 572, the FM-1 over the APC"""
+    """wide: 1044 x 636, its top left free for the page's title. Otherwise 664 x 572, the FM-1 over the APC.
+    The iPad and the laptop take the phones' place, as wide as they are, and cover the threads' ends as they do"""
     f, p, a = ((2, 270, 1.38), (675, 8, 1.7), (562, 462, .76)) if wide else ((24, 100, .97), (408, 8, 1.15), (24, 348, 1))
     right, edge = 30 if wide else 0, 2 * f[2]            # (the three borders as wide as the FM-1's)
     at = lambda place, x, y: (place[0] + x * place[2], place[1] + y * place[2])
     left, bottom = p[0], p[1] + PHONE_H * p[2] - 10      # (the phone's edges; it covers the threads' ends)
+    pad, book = ((675, 8), (675, 8)) if wide else ((408, 17), (408, 42))
+    pad, book = (*pad, PHONE_W * p[2] / IPAD_W), (*book, PHONE_W * p[2] / LAPTOP_W)
+    side = left + 32                                     # (into the laptop's screen, narrower than its foot. At its right the threads down to the APC are hidden)
+    hide = box(LAPTOP_W - 19, 0, 20, LAPTOP_H - 12, 0, "#000")
     lines = []                                           # (attributes, color, points), from the FM-1 on
     for i, k in enumerate((0, 1, 2, 3)):                 # the encoders: out over the FM-1, into the phone's side
         x, y = at(f, *FM1_KNOBS[k])
         r, over = R * f[2], f[1] - 34 + GAP * i
         start = [[(x, y - r)], [(x, y - r)], [(x, y - r), at(f, 28, 64), at(f, 91, 64)], [(x + r, y), at(f, 106, 92)]][i]
-        end = [(left - 50 + GAP * i, over), (left - 50 + GAP * i, p[1] + 52 + 22 * i), (left, p[1] + 52 + 22 * i)] if wide else [(left, over)]
+        end = [(left - 50 + GAP * i, over), (left - 50 + GAP * i, p[1] + 52 + 22 * i), (side, p[1] + 52 + 22 * i)] if wide else [(side, over)]
         lines.append((f'data-leg="0" data-k="{k}"', INKS[k], start + [(start[-1][0], over)] + end))
     for i, k in enumerate((7, 6, 5, 4, "rec", "play")):  # KNOB 1-4 and the buttons: out of its side, up into the phone
-        into = left + (40 + 2 * GAP * i if wide else 18 + 6.5 * i)
+        into = left + (40 + 2 * GAP * i if wide else 26 + 6 * i)
         if k == "rec":
             start, out = [at(f, 359.5, 119.5)], at(f, 0, 119.5)[1]
         elif k == "play":
@@ -253,11 +268,13 @@ def mockup(wide):
         lines.append((f'data-key="{k}"', TEXT, points + [(ax, under), (ax, ay)]))
     paths = "".join(f'<path {more} stroke="{ink}" d="{way(points)}"/>' for more, ink, points in lines)
     put = lambda place, what: f'<g transform="translate({place[0]} {place[1]}) scale({place[2]})">{what}</g>'
-    return (f'<svg class="mockup {"wide" if wide else "tall"}" viewBox="0 0 {"1044 636" if wide else "664 572"}" role="img" aria-label="An FM-1, a phone '
-            f'with the app and an Akai APC Key 25 MK2. A thread of its own color joins each of the FM-1\'s eight knobs to its value on the '
-            f'phone, and that to a knob of the APC. White threads join two buttons the same way. As it plays, the threads in use light up, and a '
+    return (f'<svg class="mockup {"wide" if wide else "tall"}" viewBox="0 0 {"1044 636" if wide else "664 572"}" role="img" aria-label="An FM-1, a phone, '
+            f'an iPad or a laptop with the app, and an Akai APC Key 25 MK2. A thread of its own color joins each of the FM-1\'s eight knobs to its value in the '
+            f'app, and that to a knob of the APC. White threads join two buttons the same way. As it plays, the threads in use light up, and a '
             f'key played on one keyboard lights on the other.">'
-            f'{put(f, fm1(edge / f[2]))}{put(a, apc(edge / a[2], right))}<g class="threads" fill="none" stroke-width="{WIRE}">{paths}</g>{put(p, phone(edge / p[2]))}</svg>')
+            f'{put(f, fm1(edge / f[2]))}{put(a, apc(edge / a[2], right))}<g class="threads" fill="none" stroke-width="{WIRE}">{paths}</g>'
+            + "".join(f'<g class="bridge{" now" if i == 0 else ""}" data-bridge="{i}">{put(place, draw(edge / place[2]))}</g>' for i, (place, draw) in
+                      enumerate(((p, lambda e: phone(e, island=True)), (p, phone), (pad, ipad), (book, lambda e: hide + laptop(e))))) + "</svg>")
 
 
 def warp(step):
