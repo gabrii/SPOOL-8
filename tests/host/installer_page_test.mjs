@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // The site's installer (tools/installer_page/control.js) on a fake WebMIDI: which FM-1s it takes, a whole install, each
-// part of the package read back as an FM-1 reads it, and the resource region after it. What the update loader does with it
+// part of the package read back as an FM-1 reads it, the resource region after it, and what step 2 (backup.js) puts in the
+// file from the backup page's own code (tests/host/backup_web.mjs tests that). What the update loader does with it
 // is fm1-base's to test (base/tests/installer_fast_test.mjs, against the real one), and LOOM-8's sounds are
 // tests/host/install_web.mjs's.
 //   node tests/host/installer_page_test.mjs
@@ -98,6 +99,7 @@ check(same(await look(on("FM-1_12000100"), null), none), "another firmware: take
 check(same(await look(on("ota-FM-1_900"), null), { build: null, resume: true }), "update mode, not from here: taken, which build to ask");
 check(same(await look(on("ota-FM-1_900"), "sd"), { build: "sd", resume: true }), "update mode after an install from here: carried on");
 check(await code(look(on("ota-FM-1_016"), "std")) === "foreign", "M-VAVE's update mode: left alone, always");
+check(await code(look(on("FM-1_8000014"), null)) === "open", "M-VAVE's Open firmware: said, as it takes only M-VAVE's");
 check(await code(look({ inputs: new Map(), outputs: new Map() }, null)) === "notfound", "no FM-1");
 const odd = new FakeFM1("FM-1_016", image, { name: "Keystation 49" }).midi;
 const err = await look(odd, null).catch((e) => e);
@@ -141,6 +143,26 @@ async function region() {
   check(!(await ask(gone)) && same(gone.got, Array.from(payload)), "the resource region missing: sent, whole");
   check(await ask(gone, "none.bin") === "nofile", "the resource region's file missing: said");
 }
-await Promise.all([whole(), fromStock(), cutOff(), region()]);   // (side by side: the update's own pauses take most of the time)
+// ---- step 2's file: the backup, then each section that is backed up; its link closed, whatever happens
+async function backup() {
+  const src = readFileSync(path.join(ROOT, "tools/installer_page/backup.js"), "utf8");
+  const go = async ({ sd = false, flags = 0, left = 0, fails = false }) => {
+    const link = { open: true, close() { this.open = false; } }, said = [], bars = [];
+    const bank = { tag: "LSMP", what: "the samples", backup: async (l, on) => { on(0.5); if (fails) throw new Error("gone"); return [7]; }, check: () => "2 samples (9 KB)" };
+    const mark = { tag: "LSD1", what: "", backup: async () => [1], check: () => "" }, restored = { tag: "LSD1", what: "", check: () => "" };
+    const EXTRAS = { pick: (id) => Object.assign(id.startsWith("FM-1_16") ? [{ ...bank, backup: undefined }, mark] : [bank, restored], { left: { made: "No card." } }) };
+    const PB = { find: async (midi, make, picked) => ({ link, id: sd ? "FM-1_16004500" : "FM-1_10004500", picked }), backup: async () => ({ image: [5], flags }),
+      parse: () => ({ left }), join: (image, sections) => [...image, ...sections.map((s) => s.tag + s.data)] };
+    const save = new Function("PB", "EXTRAS", "Link", "FW", `${src}\nreturn save;`)(PB, EXTRAS, class {}, { ext: "loom8" });
+    try { return { ...(await save({}, [], { status: (t) => said.push(t), progress: (p) => bars.push(p) })), said, bars, link }; } catch (e) { return { err: e.message, link }; }
+  };
+  const std = await go({}), sd = await go({ sd: true, flags: 1, left: 3 }), bad = await go({ fails: true });
+  check(same(std.file, [5, "LSMP7"]) && /^loom-8-backup-\d{4}-\d\d-\d\d\.loom8$/.test(std.name) && std.holds === "your projects and presets and 2 samples (9 KB)" && !std.notes.length,
+    "a backup of LOOM-8: with its samples, named as the backup page's");
+  check(same(std.bars, [null, 50]) && std.said.length === 2 && !std.link.open, "its progress said, the FM-1 let go of after");
+  check(same(sd.file, [5, "LSD11"]) && sd.notes.length === 3, "of LOOM-8 SD: its mark, and what isn't in it said");
+  check(bad.err === "gone" && !bad.link.open, "one that fails: said, the FM-1 let go of");
+}
+await Promise.all([whole(), fromStock(), cutOff(), region(), backup()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");
 process.exit(fails ? 1 : 0);

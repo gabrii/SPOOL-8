@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // LOOM-8 Control's installer: over any firmware an FM-1 runs, all in one go. The update itself is fm1-base's
 // (web/fm1ota.js), and what LOOM-8's own installer does before and after it (LOOM-8's sounds into the sample bank or onto
-// the card, the user's samples kept) is app/web/install_app.js and install_card.js, as they are. The backups, m-bootloader
-// and M-VAVE's own firmware are LOOM-8's site's. tools/make_installer_pages.py inlines this file in the page.
+// the card, the user's samples kept) is app/web/install_app.js and install_card.js. m-bootloader and M-VAVE's own firmware
+// are LOOM-8's site's. tools/make_installer_pages.py inlines this file in the page.
 import { Updater, IS_MVAVE_LOADER } from "../../base/web/fm1ota.js";
 import { productOf, logicalImage, checkUfw, ufwEntries } from "../../base/web/fm1pkg.js";
 
@@ -27,8 +27,8 @@ const updater = (midi, log, picked = []) => {
 
 // who is on the USB cable. -> { build, version, resume: false } (build null: it has another firmware), or { build, resume:
 // true } for an FM-1 in update mode (build: what an install from here was writing, left; null when it was another's).
-// picked: ports to ask too, whatever they are called. Throws notfound (detail: the ports it didn't ask) or foreign (in
-// M-VAVE's own update mode)
+// picked: ports to ask too, whatever they are called. Throws notfound (detail: the ports it didn't ask), foreign (in
+// M-VAVE's own update mode) or open (M-VAVE's Open firmware, which takes only M-VAVE's)
 export async function look(midi, left, log, picked) {
   const up = updater(midi, log, picked), dev = await up.findAny();
   if (!dev) throw problem("notfound", up.ports().filter((name) => !up.askable(name)));
@@ -37,6 +37,7 @@ export async function look(midi, left, log, picked) {
     if (IS_MVAVE_LOADER(dev.id)) throw problem("foreign", dev.id.text);
     return { build: left || null, resume: true };
   }
+  if (dev.id.open) throw problem("open", dev.id.text);
   return { build: null, version: null, ...loomOf(dev.id.text), resume: false };
 }
 
