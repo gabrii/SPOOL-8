@@ -249,6 +249,56 @@ int main(void)
                             CHECK(q == pad_quality(pad_code(set, pad)) && root == pc);
                         }
                     }
+        {                                            /* borrowed: a root outside the set's key, major or minor as that table
+                                                      * has it, whatever the inversions */
+            static const unsigned char MINOR[24] = {0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1};
+            static const int OUT[2] = {1 << 1 | 1 << 3 | 1 << 6 | 1 << 8 | 1 << 10, 1 << 1 | 1 << 4 | 1 << 6 | 1 << 9 | 1 << 11};
+            uint16_t c[NPAD];
+            int all = 0;
+            for (set = 0; set < NPADSET; set++) {
+                uint32_t want = 0, got;
+                for (pad = 0; pad < NPAD; pad++) {
+                    c[pad] = (uint16_t)(pad_code(set, pad) + PAD_INV * (pad % 3));
+                    want |= (uint32_t)(OUT[MINOR[set]] >> SETS[set][pad][0] & 1) << pad;
+                }
+                got = pads_marks(c, 0) & 0xFFu;
+                CHECK(got == want);
+                all += __builtin_popcount(got);
+                for (pad = 0; pad < NPAD; pad++)     /* a chord off the key moved anywhere else: the others stay as they were */
+                    for (k = 1; SETS[set][pad][0] && k < 12; k++) {
+                        const uint16_t was = c[pad];
+                        c[pad] = (uint16_t)(was - was % 12 + k);
+                        CHECK(!((pads_marks(c, 0) ^ got) & 0xFFu & ~(1u << pad)));
+                        c[pad] = was;
+                    }
+            }
+            CHECK(all == 25);
+            /* lofi 2 with its chord on the key moved away, a step at a time: still minor, the others as they were */
+            for (pad = 0; pad < NPAD; pad++)
+                c[pad] = (uint16_t)pad_code(10, pad);
+            for (k = 0; k < 12; k++) {
+                c[0] = (uint16_t)(pad_code(10, 0) + k);
+                CHECK((pads_marks(c, 0) & 0xFEu) == 0x80u);
+            }
+        }
+        for (set = 0; set < NPADSET; set++)          /* what goes well after each: as that player ranks them (core/ui.c), three
+                                                      * of its first eight moves in every set */
+            for (int sel = 0; sel < NPAD; sel++) {
+                static const unsigned char RANK[11] = {5, 7, 9, 2, 10, 3, 8, 4, 1, 11, 6};
+                uint16_t c[NPAD];
+                uint32_t want = 0;
+                n = 0;
+                for (k = 0; k < 11 && n < 3; k++)
+                    for (pad = 0; pad < NPAD; pad++)
+                        if ((SETS[set][pad][0] - SETS[set][sel][0] + 12) % 12 == RANK[k]) {
+                            want |= 1u << pad;
+                            n++;
+                            break;
+                        }
+                for (pad = 0; pad < NPAD; pad++)
+                    c[pad] = (uint16_t)(pad_code(set, pad) + PAD_INV * ((pad + sel) % 3));
+                CHECK(n == 3 && pads_marks(c, sel) >> 8 == want);
+            }
     }
 
     {                                                /* every chord a track can keep of its own, in every inversion: the same

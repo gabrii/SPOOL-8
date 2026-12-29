@@ -9004,12 +9004,13 @@ static __attribute__((noinline)) int pads_lead(char *t)   /* COND's chords: "T2 
         bpe_cat(s_cat(t, nm_at(TRACK_NAME, src - 1)), S_LEADS_THE_CHORDS);
     return src;
 }
-static __attribute__((noinline)) void pad_cell(int i, int st)   /* key i's: st 0 none (off), 1, 2 selected, 3 sounding */
+static void pad_cell(int i, int st, uint32_t mark)   /* key i's: st 0 none (off), 1, 2 selected, 3 sounding; mark: pads_marks'
+                                                      * from bit i. The name is in its lowest 24 px (large type: all) */
 {
-    static const uint8_t AT[NPAD] = {0, 1, 2, 3, 4, 5, 6, 8};   /* (in half keys) */
-    const int big = LARGE, black = AT[i] & 1;
-    const int32_t x = 1 + AT[i] * 24, ch = big ? 21 : 33, y = !big + (black ? 0 : ch + 2);
-    const uint32_t bg = st > 2 ? CK_NOW : st > 1 ? CK_PANEL2 : CK_PANEL;
+    const int big = LARGE, next = (int)(mark >> 8 & 1u);
+    const int32_t x = 1 + (i + i / 7) * 24, ch = big ? 24 : 40, y = i & 1 && i < 7 ? 0 : ch + 2;
+    const uint32_t bg = st > 2 ? CK_NOW : st > 1 ? CK_PANEL2 : next ? CK_TEXT : CK_PANEL;
+    const uint32_t fg = st > 2 ? CK_BG : next ? CK_PANEL : CK_TEXT;
     char t[24];
     uint32_t f;
     int k = 0;
@@ -9018,7 +9019,7 @@ static __attribute__((noinline)) void pad_cell(int i, int st)   /* key i's: st 0
         ui_fr(x, y, 46, HFR(ch, 4, CK_SEL, bg));
     if (!big) {
         num_s((uint32_t)i + 1u, t);
-        ui_t(x + 4, y + 1, t, FSPEC(FT_XS, AL_L, st > 2 ? CK_BG : CK_DIM));
+        ui_t(x + 4, y + 1, t, FSPEC(FT_XS, AL_L, st > 2 || next ? fg : CK_DIM));
     }
     if (!st)
         return;
@@ -9028,21 +9029,24 @@ static __attribute__((noinline)) void pad_cell(int i, int st)   /* key i's: st 0
         loom_track = k % 5 == 2 || k % 5 == 4;
         pad_name(t, sel_trk(), i, (k % 5 > 0) | (k > 4) << 1);
     } while (ui_tw(f, t) > 42 && ++k < 10);
-    ui_t(x + 23, big ? y : y + 12, t, FCAP(f, AL_C, st > 2 ? CK_BG : CK_TEXT, big ? 17 : 20));
+    k = ui_t(x + 23, y + ch - 24, t, FCAP(f, AL_C, fg, 22)) - x - 23;   /* (half its width) */
+    if (mark & 1u)
+        ui_r(x + 23 - k, y + ch - 4, 2 * k, HRC(1, 0, fg));
     loom_track = 0;
 }
 /* Chords: the set's eight chords on the first 8 keys as they lie, F to C, the one pressed last framed (lit while it
- * sounds); under them its notes, then what the track that plays them holds (COND's: HEAR's track, or the way to choose
- * one); and on COND who leads its chords if a track does. The lines are made first: they are what the page is redrawn for */
+ * sounds), those that go well after it with their colors swapped, the borrowed ones underlined; under them its notes, then
+ * what the track that plays them holds (COND's: who leads its chords if a track does, HEAR's track, or the way to choose
+ * one). The lines are made first: they are what the page is redrawn for */
 static void draw_pads(void)
 {
     const int trk = sel_trk(), set = pad_set(trk), to = pads_heard(), big = LARGE, on = ui.pad_key != 0;
     const uint32_t ft = big ? FT_XS : FT_S;
-    const int32_t l1 = big ? 45 : 72;
-    char t[3][72], *e = t[1];                        /* (play_text's 64 after the track's name) */
+    const int32_t l1 = big ? 52 : 84;
+    char t[2][72], *e = t[1];                        /* (play_text's 64 after the track's name) */
     uint8_t nt[SNOTES];
+    uint16_t c[NPAD];
     uint32_t h = hash_tag2(0xA5u, (uint32_t)(set << 4 | seq.brain_key) << 5 | (uint32_t)(ui.pad_sel << 2 | big << 1 | on));
-    pads_lead(t[2]);
     if (set) {
         const int n = pad_get(trk, ui.pad_sel, nt);
         s_cat(pad_name(t[0], trk, ui.pad_sel, 0), "  ");
@@ -9051,8 +9055,8 @@ static void draw_pads(void)
         bpe_cat(t[0], S_CHORDS_ARE_OFF);
     if (!set)
         bpe_cat(e, S_TURN_KNOB_1_TO_CHOOSE_A_SET);
-    else if (big && t[2][0] && !on)                  /* (large type: one line for both) */
-        s_cat(e, t[2]);
+    else if (!on && pads_lead(e))
+        ;
     else if (to < 0)
         bpe_cat(e, S_CHOOSE_HEAR_TO_LISTEN);
     else {
@@ -9068,18 +9072,16 @@ static void draw_pads(void)
     memcpy(play_line, t[1], sizeof play_line);
     play_line[63] = 0;
 #endif
-    for (int i = 0; i < 3; i++)
-        h = hash_s(h, t[i]);
+    h = hash_s(hash_s(h, t[0]), t[1]);
     for (int i = 0; set && i < NPAD; i++)
-        h = hash_u(h, (uint32_t)pad_chord(trk, i));
+        h = hash_u(h, c[i] = (uint16_t)pad_chord(trk, i));
     if (!begin_main(h))
         return;
     ui_t(1, l1, t[0], FSPEC(ft, AL_L, CK_TEXT));
-    ui_tf(1, l1 + (big ? 18 : 16), t[1], FWCAP(ft, 238, CK_DIM, 0));
-    if (!big)
-        ui_t(1, l1 + 32, t[2], FSPEC(FT_S, AL_L, CK_NOW));
+    ui_tf(1, l1 + 18, t[1], FWCAP(ft, 238, CK_DIM, 0));
+    const uint32_t mark = set ? pads_marks(c, ui.pad_sel) : 0;
     for (int i = 0; i < NPAD; i++)
-        pad_cell(i, !set ? 0 : i != ui.pad_sel ? 1 : 2 + on);
+        pad_cell(i, !set ? 0 : i != ui.pad_sel ? 1 : 2 + on, mark >> i);
 }
 /* the pitch classes a random track may use at present (the pool picker's dots): its follow mode's notes */
 static int rand_in_scale(int t, int pc)
