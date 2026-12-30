@@ -43,6 +43,12 @@ then choose the iPhone at the top of Xcode and press Run. If Apple says that the
 
 **The file of a release:** `./make_ipa.sh 0.45` makes the unsigned `.ipa` in `build/`.
 
+**To TestFlight:** `./testflight.sh` builds the app, signs it for the App Store and uploads it. It takes the paid Apple Developer
+Program, with its account in Xcode and its team in `Local.xcconfig`, and the app's entry in App Store Connect. `--build` stops
+before the upload. What the app declares to Apple about privacy is in `App/PrivacyInfo.xcprivacy`: a new kind of data collected,
+or another of the [functions Apple wants a reason for](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
+goes there.
+
 ## In use
 
 - **On an iPad** the APC's pads and buttons are on the screen too, either way up, and in a window of its own next to other apps. A

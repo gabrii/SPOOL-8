@@ -80,6 +80,9 @@ your team or your folders are in it:
 clients/ios/make_ipa.sh "$VER"      # clients/ios/build/loom-control-$VER-ios-unsigned.ipa
 ```
 
+The same app goes to TestFlight with `clients/ios/testflight.sh`, once the user says so: it uploads to their App Store Connect
+account. A build there works for 90 days, and App Store Connect takes the next build number by itself if `Config.xcconfig`'s is used.
+
 ### 4. Assemble Release Assets, Tag, and Publish GitHub Release
 
 ```sh
