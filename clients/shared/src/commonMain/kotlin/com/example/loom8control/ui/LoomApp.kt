@@ -163,7 +163,8 @@ private fun LoomScreens(
             ),
         )
 
-        dashboard.menu?.let { menu ->
+        // (the FM-1's screen has its list too)
+        dashboard.menu?.takeIf { !app.showMirror }?.let { menu ->
             BackHandler(enabled = !app.showGuide && app.activeOverlayTab == null) { svc?.withEngine { menuBack() } }
             MenuPanel(palette, onDismiss = { svc?.withEngine { menuClose() } }) {
                 MenuScreen(

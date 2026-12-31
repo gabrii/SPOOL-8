@@ -12,7 +12,7 @@
  *   GL_ROUND  x y w h radius colour
  *   GL_FRAME  x y w h radius colour inside
  *   GL_LINE   x0 y0 x1 y1 width colour
- *   GL_POLY   points width colour (x y)...              a polyline
+ *   GL_POLY   points width colour (x y)...              a polyline; width 0: the shape it goes around, filled
  *   GL_DOT    x y radius colour
  *   GL_TEXT   face x y width colour letters (2 a word)... y: the baseline's; width: to where the pen ends; face: the
  *             size | GL_BOLD (drawn twice, a pixel apart)
@@ -213,6 +213,19 @@ static int32_t gl_text(int32_t x, int32_t y, const loom_font_t *f, const char *s
     gl_put(w, (n + 1) / 2);
     return x1;
 }
+#ifndef MIR_PLAY                                     /* (the tests compare pixels: the FM-1's own) */
+#define GL_SHARP
+/* a small sign that the FM-1 draws in steps, as the shape it means: its points from x, y in half pixels, w as GL_POLY's */
+static void gl_shape(int32_t x, int32_t y, uint16_t c, float w, const int8_t *p, int n)
+{
+    gl_new();
+    GL(GL_POLY, (int16_t)n, gl_f(w), (int16_t)c);
+    for (int i = 0; i < n; i++)
+        GL((int16_t)(gl_i(x) + p[2 * i] * 32), (int16_t)(gl_i(y) + p[2 * i + 1] * 32));
+}
+#define GL_SHAPE(x, y, c, w, ...) \
+    gl_shape(x, y, c, w, (const int8_t[]){__VA_ARGS__}, (int)sizeof((const int8_t[]){__VA_ARGS__}) / 2)
+#endif
 /* from here on the pages draw into the list ((cv_blend)(...), in brackets: the pixels' own) */
 #undef cv_begin
 #undef cv_line

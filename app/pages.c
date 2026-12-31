@@ -995,8 +995,12 @@ static int32_t segs(int32_t x, int32_t y, const felucca_font_t *f, const char *s
             if (!*s)
                 return x;
             if (*s == '>')
+#ifdef GL_SHARP
+                GL_SHAPE(x, y, ui_col(CK_FAINT), 1.7f, 10,13, 16,19, 10,25);
+#else
                 for (int j = 0; j < 7; j++)
                     ui_r(x + 4 + (j < 4 ? j : 6 - j), y + 6 + j, 2, HRC(1, 0, CK_FAINT));
+#endif
             else
                 cv_box(x + 5, y + 8, WHR(3, 3, 1), c);
             x += SEP_W;
@@ -5194,6 +5198,18 @@ static void list_tidy(void)
     if (lst.sel >= lst.n)
         lst.sel = (uint8_t)(lst.n ? lst.n - 1 : 0);
 }
+#ifdef GL_SHARP                                      /* (the app's build, at any size: the same arrows without their steps) */
+static void glyph_enter(int32_t x, int32_t y, uint16_t c)
+{
+    GL_SHAPE(x, y, c, 0, 16,0, 20,0, 20,14, 6,14, 6,18, 0,12, 6,6, 6,10, 16,10);
+}
+static void glyph_menu(int32_t x, int32_t y, uint16_t c) { GL_SHAPE(x, y, c, 0, 0,8, 16,8, 16,2, 24,10, 16,18, 16,12, 0,12); }
+static void glyph_pick(int32_t x, int32_t y, uint16_t c)
+{
+    GL_SHAPE(x, y, c, 0, 8,0, 0,7, 8,14);
+    GL_SHAPE(x, y, c, 0, 16,0, 24,7, 16,14);
+}
+#else
 static void glyph_enter(int32_t x, int32_t y, uint16_t c)
 {
     cv_box(x + 8, y, WHR(2, 7, 0), c);
@@ -5215,6 +5231,7 @@ static void glyph_pick(int32_t x, int32_t y, uint16_t c)   /* a setting: a trian
         cv_rect(x + 8 + j, y + j, 1, 7 - 2 * j, c);
     }
 }
+#endif
 /* a switch (on or off: SEL or ALGORITHM changes it), 14 by 9: outlined with its dot on the left for off, filled with
  * it on the right for on; c its colour, b the row's (CK_*) */
 static void glyph_switch(int32_t x, int32_t y, int on, int c, int b)

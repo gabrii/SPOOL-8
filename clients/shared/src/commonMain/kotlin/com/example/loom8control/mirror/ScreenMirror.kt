@@ -50,6 +50,7 @@ class ScreenMirror(
     private var core: MirrorCore? = null
     private var askedMs = Long.MIN_VALUE
     private var waitingSinceMs = 0L
+    private var clockMs = 0L
 
     /** Shown on a screen, or not any more: then the FM-1 stops sending. */
     fun show(shown: Boolean) {
@@ -94,6 +95,10 @@ class ScreenMirror(
 
     private fun onInfo(body: ByteArray, nowMs: Long) {
         if (body.size < INFO_BYTES || body[2].toInt() == 0) return // (the answer to turning it off)
+        core?.let {
+            if (it.feed(LcpConstants.MSG_MIRROR_INFO, body) != MirrorCore.Fed.RUNNING) restart()
+            return
+        }
         val edition = if (body[7].toInt() and INFO_SD_CARD != 0) MirrorEdition.SD_CARD else MirrorEdition.STANDARD
         if (edition !in cores) {
             if (loading == edition) return
@@ -111,10 +116,12 @@ class ScreenMirror(
             _status.value = MirrorStatus.NOT_IN_APP
             return
         }
+        found.reset()
         found.frame(nowMs) // (its clock goes by the last frame's)
         core = found.takeIf { it.feed(LcpConstants.MSG_MIRROR_INFO, body) == MirrorCore.Fed.RUNNING }
         if (core == null) _status.value = MirrorStatus.OTHER_FIRMWARE
         waitingSinceMs = nowMs
+        clockMs = nowMs
     }
 
     /** Every frame: draws what changed, and asks for what the page needs besides. */
@@ -138,6 +145,11 @@ class ScreenMirror(
             val args = running.ask() ?: break
             send(LcpConstants.CMD_WATCH, IntArray(args.size) { args[it].toInt() and 0x7F })
         }
+        // Two clocks never go exactly as fast: the FM-1's again, now and then
+        if (nowMs - clockMs >= CLOCK_AGAIN_MS) {
+            clockMs = nowMs
+            send(LcpConstants.CMD_WATCH, intArrayOf(2))
+        }
         // (nothing comes for so long: the FM-1 forgot, after a restart say)
         if (!running.isWaiting()) {
             waitingSinceMs = nowMs
@@ -151,5 +163,6 @@ class ScreenMirror(
         const val INFO_SD_CARD = 0x10
         const val ASK_AGAIN_MS = 1500L
         const val START_OVER_MS = 5000L
+        const val CLOCK_AGAIN_MS = 5 * 60_000L
     }
 }

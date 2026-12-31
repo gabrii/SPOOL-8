@@ -304,11 +304,15 @@ NOTRACE API void mir_reset(void)
 NOTRACE API int mir_feed(int msg, const uint8_t *b, int n)
 {
     if (msg == LCP_MSG_MIRROR_INFO && n >= 8) {
-        const uint32_t s = b[2];
+        const uint32_t s = b[2], off = (u7(b + 3, 4) | (uint32_t)b[7] << 28) - app_ms;
+        if (state == MIR_RUNNING && s && u7(b, 2) == MIR_ID) {
+            clock_off = off;                         /* (running: its clock again, which goes a little faster or slower) */
+            return state;
+        }
         mir_reset();
         nslots = s < SLOTS_MAX ? s : SLOTS_MAX;
         state = !s ? MIR_WAITING : u7(b, 2) == MIR_ID ? MIR_RUNNING : MIR_OTHER;
-        clock_off = (u7(b + 3, 4) | (uint32_t)b[7] << 28) - app_ms;
+        clock_off = off;
         return state;
     }
     if (state != MIR_RUNNING)

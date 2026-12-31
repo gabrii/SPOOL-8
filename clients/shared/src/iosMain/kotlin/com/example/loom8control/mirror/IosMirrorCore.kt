@@ -21,9 +21,7 @@ import platform.posix.memcpy
 private class LinkedMirrorCore(private val core: mir_core_t) : MirrorCore {
     override val list = ShortArray(MirrorCore.LIST_MAX)
 
-    init {
-        core.reset!!()
-    }
+    override fun reset() = core.reset!!()
 
     override fun feed(msg: Int, body: ByteArray): MirrorCore.Fed =
         if (body.isEmpty()) fedOf(core.feed!!(msg, null, 0))

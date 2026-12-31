@@ -174,7 +174,8 @@ private class MirrorPainter(private val scale: Float, private val font: FontFami
                     val y = at(w[i + 5 + 2 * k])
                     if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
-                drawPath(path, color(w[i + 3]), style = Stroke(at(w[i + 2]), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val isFilled = w[i + 2].toInt() == 0
+                drawPath(path, color(w[i + 3]), style = if (isFilled) Fill else Stroke(at(w[i + 2]), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 return i + 4 + 2 * n
             }
 

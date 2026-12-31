@@ -18,9 +18,7 @@ private class JniMirrorCore(private val core: Long) : MirrorCore {
     override val list = ShortArray(MirrorCore.LIST_MAX)
     private val asked = ByteArray(16)
 
-    init {
-        NativeMirror.reset(core)
-    }
+    override fun reset() = NativeMirror.reset(core)
 
     override fun feed(msg: Int, body: ByteArray): MirrorCore.Fed = fedOf(NativeMirror.feed(core, msg, body))
     override fun frame(nowMs: Long): Int = NativeMirror.frame(core, nowMs.toInt(), list)

@@ -1719,7 +1719,7 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
         mir_lv.sys.nsmp = (uint8_t)smp_user_slots(), mir_lv.sys.nwt = (uint8_t)smp_wt_count();
         mir_lv.sys.smp_gen = smp_gen;
         mir_lv.sys.has = (uint8_t)((loom_l != 0) | !wt_missing(0) << 1 | (CYMBALS_OK() != 0) << 2 | (plat_cpu_396() != 0) << 3 |
-                                     LOOM_DEBUGPG << 4);
+                                     (LOOM_DEBUGPG ? 1 << 4 | engine_core2_state() << 5 : 0));
         mir_lv.sys.away = 0;
         for (int k = 0; k < NPROJ; k++)
             mir_lv.sys.away |= (uint16_t)((project_away(k) != 0) << k);
@@ -1877,7 +1877,8 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         if (na < 4u) {
             uint8_t m[8] = {MIR_ID & 0x7Fu, MIR_ID >> 7, s ? MIR_SLOTS : 0u};
             uint32_t ms = plat_ms();
-            ctl_mirror_set(s != 0);
+            if (s < 2u)                              /* (2: only what its clock says) */
+                ctl_mirror_set(s != 0);
             for (int i = 3; i < 8; i++, ms >>= 7)
                 m[i] = (uint8_t)ms;
             m[7] |= (uint8_t)(LOOM_CARD << 4);       /* (the clock's last bits, and the edition) */

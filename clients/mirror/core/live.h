@@ -30,6 +30,7 @@ __attribute__((visibility("default"))) int mir_large;
 int plat_cpu_396(void) { return mir_lv.sys.has >> 3 & 1; }
 int mir_debugpg(void) { return mir_lv.sys.has >> 4 & 1; }
 #undef CYMBALS_OK
+#define engine_core2_state() (mir_lv.sys.has >> 5 & 3)
 #define CYMBALS_OK() (mir_lv.sys.has >> 2 & 1)
 static int mir_room(int bit) { return (int)(mir_lv.sys.room >> bit & 1u); }
 static int mir_slice(synth_slice_t *q)

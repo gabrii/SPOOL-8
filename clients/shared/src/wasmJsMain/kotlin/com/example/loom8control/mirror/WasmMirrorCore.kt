@@ -18,12 +18,9 @@ private external interface CoreExports : JsAny {
 
 private class WasmMirrorCore(private val core: CoreExports) : MirrorCore {
     override val list = ShortArray(MirrorCore.LIST_MAX)
-    private val io: Int
+    private val io = core.mir_io()
 
-    init {
-        core.mir_reset()
-        io = core.mir_io()
-    }
+    override fun reset() = core.mir_reset()
 
     override fun feed(msg: Int, body: ByteArray): MirrorCore.Fed {
         val n = body.size.coerceAtMost(IO_BYTES)

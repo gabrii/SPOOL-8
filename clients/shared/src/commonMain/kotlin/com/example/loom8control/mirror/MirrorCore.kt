@@ -6,6 +6,9 @@ package com.example.loom8control.mirror
  * FM-1's state: it's used from one thread, the engine's.
  */
 interface MirrorCore {
+    /** Forgets everything: the FM-1's next MSG_MIRROR_INFO starts it, and one while it runs only sets its clock. */
+    fun reset()
+
     /** A message of the mirror's: its number, and what follows it. */
     fun feed(msg: Int, body: ByteArray): Fed
 
