@@ -56,6 +56,8 @@ Personal tweaks, there with or without a controller, and not meant for upstream 
 - **A bar for `CHANCE` and the arpeggiator's `RATE` (`app/pages.c`)**: names, but more or less of something, so they fill up as amounts do.
 - **A kit's `FIRST NOTE` below C2 (`app/ui.c`, `app/project.c`)**: goes down to C-1 as its range says and stays in the project; upstream it jumps to a note past the last one (`G12 (163)`). *(A bug fix, not proposed upstream yet.)*
 - **Undo of a paste or a clear (`app/ui.c`)**: pasting a pattern, a bar or a scene, or clearing a scene, is always an undo step of its own; upstream it joins an edit made there less than a second before. Undoing a scene's paste or clear also brings back the MOD pattern it had, and all of the scene if it is the one playing.
+- **Undo of a sound whose track weaves (`app/ui.c`)**: upstream the track goes on weaving with nothing, and the firmware stops (seen in the simulator); here its weave goes with the sound. *(A bug fix, not proposed upstream yet.)*
+- **Pages that kept an old picture (`app/pages.c`)**: a mute in Arrange, the keys of Players, the playhead of a long MOD pattern, a step written on Weave, a page's name after another engine or player, and more like them; each is in [`.scratch/upstream-bugs`](.scratch/upstream-bugs/README.md). *(Bug fixes, not proposed upstream yet.)*
 
 ### Wording
 - **On the FM-1**: every name, message and hint is upstream's (`app/words.tsv` is the same file), but for two: the boot splash says `CONTROL <version>`, and a step's `LENGTH` can be `1 step`, which upstream has no way to set by tapping.
@@ -190,7 +192,7 @@ The app shows the FM-1's screen as sharp as the phone's own, and no picture is s
 
 It takes 2.5 KB of the firmware's flash (2.8 KB with the SD card) and 0.4 KB of its RAM. In the simulator, over a link as slow as Bluetooth (6 KB/s, 16 ms each way), a new page's values are there within 80 ms half of the time and within 192 ms nine times out of ten; while nothing on the screen changes, nothing is sent for it.
 
-**The app has to be built from the same source as the firmware.** Both have an `id` made of the chunks' layout and the texts, and when they differ the app says to update both instead of drawing something wrong. `tests/mirror/run.py` plays the test scenarios in the simulator and compares the mirror's picture with the FM-1's, then the page as the app shows it, runs them again over a slow link, and checks that the browser's build draws the same.
+**The app has to be built from the same source as the firmware.** Both have an `id` made of the chunks' layout and the texts, and when they differ the app says to update both instead of drawing something wrong. `tests/mirror/run.py` plays the test scenarios in the simulator and compares the mirror's picture with the FM-1's, then the page as the app shows it, runs them again over a slow link, and checks that the browser's build draws the same. Last come sessions of random keys, knobs and pages, in which the two pictures must be the same as well (`tests/mirror/walk.py --seeds 0:400` for more of them; `--shrink` cuts one that fails down to the few lines that matter).
 
 ### Logical Parameter IDs (`pid`, `0..7`, Aligned 1:1 with FM-1 Top Encoders & Screen Knobs)
 

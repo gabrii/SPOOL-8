@@ -150,9 +150,11 @@ static void ctl_clear_ext_notes(int release_brain)
 /* ---- The screen mirror (mirror.h): the chunks watched, each with the hash of what was sent of it ---- */
 #define MIR_SLOTS 96u                                /* (a page reads 85 at most, and the steps of a long pattern: they
                                                       * take turns, clients/mirror core/api.c HELD) */
-#define MIR_OFF 0xFFFFu
+#define MIR_OFF 0x1FFFu                              /* (no chunk) */
+#define MIR_NEW 0x7FFFFu                             /* (not sent yet; the prime that the hashes are of: ctl_mirror) */
 #include "mirror.h"
-static struct { uint16_t chunk, sent; } mir_slot[MIR_SLOTS];
+_Static_assert(MIR_N <= MIR_OFF, "a chunk's number in 13 bits");
+static struct { uint32_t chunk : 13, sent : 19; } mir_slot[MIR_SLOTS];
 static uint8_t mir_on, mir_next, mir_due;           /* (the slot looked at first; how many of this pass are left) */
 static uint16_t mir_t;                               /* when the pass began */
 #ifndef MIR_MS
@@ -1794,18 +1796,25 @@ static void ctl_mirror(uint32_t to)
     uint8_t b[MIR_MSG + MIR_PACKED];
     uint32_t n = 0, most = 0;                        /* the message being made; the most it may have */
     const uint32_t now = plat_ms();
+    for (int t = 0; t < NTRK; t++) {
+        if (t < NALLTRK - NTRK && ui_peak[NTRK + t] > mir_new.peak[t])
+            mir_new.peak[t] = ui_peak[NTRK + t];
+        if (ui_ghost[t] > mir_new.ghost[t])
+            mir_new.ghost[t] = ui_ghost[t];
+    }
     if (!mir_due && (uint16_t)(now - mir_t) >= (ui.frame / 2u - duck_at < 3u ? 1u : now - ui_input_ms() < 300u ? MIR_IN_MS : MIR_MS))
-        mir_due = MIR_SLOTS, mir_t = (uint16_t)now;
+        mir_due = MIR_SLOTS, mir_t = (uint16_t)now, mir_loud = mir_new, memset(&mir_new, 0, sizeof mir_new);
     for (uint32_t i = 0, s = mir_next; i < MIR_SLOTS; i++, s = s + 1u < MIR_SLOTS ? s + 1u : 0u) {
-        uint32_t w[MIR_CH / 4u], h = 2166136261u;
+        uint32_t w[MIR_CH / 4u], h = 0;
         const uint8_t *d = (const uint8_t *)w;
-        if (mir_slot[s].chunk == MIR_OFF || (i >= mir_due && mir_slot[s].sent != 0xFFFFu))
+        if (mir_slot[s].chunk == MIR_OFF || (i >= mir_due && mir_slot[s].sent != MIR_NEW))
             continue;
         mir_get(mir_slot[s].chunk, w);
-        for (uint32_t k = 0; k < MIR_CH / 4u; k++)
-            h = hash_u(h, w[k]), h ^= h >> 15;       /* (else two signs changing at once left it as it was) */
-        h = (h ^ h >> 16) & 0xFFFFu;
-        h -= h == 0xFFFFu;                           /* (0xFFFF: not sent yet) */
+        /* (its hash is what the bytes leave over by a prime, 2^19 - 1: so a value of 16 bits that changes always changes
+         * it, and 5535 is a factor with which any two bytes do as well. One that did not would stay old in the app) */
+        for (uint32_t k = 0; k < MIR_CH / 2u; k++)
+            h = h * 5535u + (w[k / 2u] >> k % 2u * 16u & 0xFFFFu), h = (h & MIR_NEW) + (h >> 19);
+        h -= h >= MIR_NEW ? MIR_NEW : 0u;
         if (h == mir_slot[s].sent)
             continue;
         uint8_t *g = ctl_p14(b + n, mir_slot[s].chunk), *o = g + 1;
@@ -1842,7 +1851,7 @@ static void ctl_mirror(uint32_t to)
         if (mir_slot[s].chunk == MC_SYS || mir_slot[s].chunk == MC_SLOT)
             ui.sig[1] = 0;                           /* (other samples in the bank, no card, a sample on its way: pictures that
                                                       * do not look for it draw again here too, as the app's do) */
-        mir_slot[s].sent = (uint16_t)h;
+        mir_slot[s].sent = h;
         n = used;
     }
     mir_due = 0;
@@ -1921,7 +1930,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         }
         for (; na >= 4u; na -= 3u, a += 3)
             for (uint32_t k = 0, c = ctl_u14(a + 2); k < a[1] && s < MIR_SLOTS; k++, s++, c++)
-                mir_slot[s].chunk = (uint16_t)(c < MIR_N ? c : MIR_OFF), mir_slot[s].sent = 0xFFFFu;
+                mir_slot[s].chunk = c < MIR_N ? c : MIR_OFF, mir_slot[s].sent = MIR_NEW;
         return;                                      /* (its answer: the chunks) */
     }
     case LCP_CMD_GET_STATE:

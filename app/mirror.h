@@ -17,14 +17,17 @@
 #define MIR_PACKED 39u                               /* a chunk in a message, at most (controller.h LCP_MSG_CHUNK) */
 #define MIR_MSG 89u                                  /* a message's payload, at most: 96 bytes in all, Bluetooth's queue */
 
+/* What lasts one frame, the loudest since the last pass (ctl_mirror): the effects' levels, a muted track's steps */
+static struct { uint16_t peak[NALLTRK - NTRK]; uint8_t ghost[NTRK]; } mir_loud, mir_new;
+
 #ifdef MIR_CORE                                      /* (the app's build: into what the pages take these from) */
-#define MIR_PEAK eng_peak
+#define MIR_PEAK (eng_peak + NTRK)
 #define MIR_GHOST eng_ghost
 #define MIR_LOAD status_load
 #else
 #define MIR_LOAD (LOOM_DEBUGPG ? (void *)status_load : (void *)&mir_lv)   /* (no Debug page, no such values: any place will do) */
-#define MIR_PEAK ui_peak
-#define MIR_GHOST ui_ghost
+#define MIR_PEAK mir_loud.peak
+#define MIR_GHOST mir_loud.ghost
 static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) */
 #endif
 
@@ -62,10 +65,11 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(MSG, ui.msg, sizeof ui.msg) \
     R(ASK, ui.ask_q, sizeof ui.ask_q) \
     R(KM, ui.kmode, sizeof ui.kmode + sizeof ui.knote) \
-    R(BPM, &seq.bpm, 4) \
+    R(BPM, &seq.bpm, 8)                               /* (and a clock's from outside) */ \
     R(VER, (void *)mir_ver, sizeof mir_ver) \
     R(TICK, &seq.step_tick, 4) \
     R(BAR, &seq.bar16, 3) \
+    R(CUEL, &seq.bar_six, 8)                          /* (how far into the bar: a scene cued says when) */ \
     R(MODP, &seq.mod_pat, 2) \
     R(MODN, &seq.mod_n, 2) \
     R(MODT, seq.mod_lane, 24) \
@@ -75,7 +79,7 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(TRIPS, (void *)&eng_guard_count, 4) \
     R(BRAIN, (void *)&seq.brain_chord, 4) \
     R(STEP, (void *)eng_step, NSEQT) \
-    R(PEAK, MIR_PEAK + NTRK, (NALLTRK - NTRK) * 2) \
+    R(PEAK, MIR_PEAK, (NALLTRK - NTRK) * 2) \
     R(GHOST, MIR_GHOST, NTRK) \
     R(MV, &mv, sizeof mv) \
     R(MVG, &mv_guard, 1) \

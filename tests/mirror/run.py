@@ -21,8 +21,9 @@ page and what the FM-1 says in the header are compared in the same way.
 The app draws the small type whatever the FM-1 is set to: each scenario runs with the FM-1 in either, for one picture.
 
 Then all of it over a link as slow as Bluetooth's, where values come late: the core has to come back from every frame, and
-the browser's build (32-bit) goes through the same messages and has to draw the same lists (replay.mjs; needs node). Last,
-random values (fuzz.c): it may draw what it likes, but not take the app down with it.
+the browser's build (32-bit) goes through the same messages and has to draw the same lists (replay.mjs; needs node). Then
+random values (fuzz.c): it may draw what it likes, but not take the app down with it. Last, a few random players (walk.py,
+which has thousands more, and cuts one that fails down to the lines it takes).
 A page that differs: LOOM_MIRROR_SHOT=a.ppm LOOM_MIRROR_PAGE=N LOOM_MIRROR_STUCK=1 with the scenario draws both."""
 import argparse
 import bisect
@@ -40,6 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = int(os.environ.get("MIRROR_JOBS", 9))           # simulators at once
+WALKS = 60                                           # random players (~15 s)
 WAIT_MS = 400                                        # the longest a page may lack a value (its link has no delay here)
 TYPE_MS = 300                                        # as long may the FM-1's two types be drawn apart (a change on its way)
 LIST_PX = 40                                         # the list's 1/64 pixels, played back
@@ -53,7 +55,7 @@ LEVEL_MS = 100                                       # the longest a track's lev
 # tables made at the start; the meters (a message of their own); a sample's count and size, only told apart by their changes
 OWN = set("""
     LFONT_L LFONT_M band_open bot_short cv_h cv_oy cv_w cv_y1 dk_at gl_at gl_n gl_pen gl_run gl_runc kn_of loom_track lparam lpname
-    duck_at lst lt_f lt_on mix_db mv_dot pad_lvl pic_f pic_lvl setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
+    duck_at lst lt_f lt_on mix_db mv_dot mv_sus pad_lvl pic_f pic_lvl status_peak setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
     mir_large mir_lg mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
     dk_ring eknob eknob_ready smp_wt_far synth_wt cd_chord cd_key cd_mask
     eng_peak status_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
@@ -275,7 +277,9 @@ def main():
                 if r.returncode:
                     ok = False
                     print(f"  FAILED ({r.returncode}):", *map(str, j), (r.stdout + r.stderr)[-300:])
-    print("mirror ok" if ok else "MIRROR FAILED")
+        sys.stdout.flush()
+        ok &= not subprocess.run([sys.executable, ROOT / "tests/mirror/walk.py", "--seeds", f"0:{WALKS}", *(["--card"] if a.card else [])]).returncode
+    print("mirror ok" if ok else "MIRROR FAILED", flush=True)
     return 0 if ok else 1
 
 

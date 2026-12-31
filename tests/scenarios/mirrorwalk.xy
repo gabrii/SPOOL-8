@@ -1,0 +1,88 @@
+# what random players (tests/mirror/walk.py) found both screens to differ in, a few lines each. The FM-1's own that stayed
+# as they were: a step written on the Weave page, a pattern set to none on Arrange, the weave's pattern, a page named by
+# its player, a pump's record. The mirror's: a tempo whose hash was the last one's, the bars to a scene, the many values
+# of a long pattern's Feel page. tests/mirror/run.py compares them
+wait 300
+# a step written with ARP's Weave page open (SEQ's page is the first one shown)
+trick 1 1 11 porta 1
+turn ALGO -2 20
+key w14 down
+tap ARP
+tapkey b4
+key w14 up
+wait 1500
+# a pump's page left for its list and opened again while it ducks
+tap LFO
+turn K1 3 40
+wait 700
+tap SEL
+wait 700
+tapkey w0
+tap LFO
+wait 2500
+# a tempo
+projnew
+wait 300
+bpm 90
+tap PLAY
+track 14
+wait 700
+bpm 40
+wait 700
+tap PLAY
+bpm 120
+# Arrange: the track's pattern to "-", its row
+track 1
+tap HOME
+wait 700
+turn K4 -4
+wait 700
+# the weave's pattern, another empty one
+track 13
+tap SEQ
+wait 700
+turn K1 3
+wait 700
+# the arp's third page is Hold, random's Players 3
+track 4
+tap ARP
+turn K1 2 20
+turn SELECT 1 20
+turn SELECT 2 8
+wait 700
+tap SEL
+wait 700
+turn ALGO -2 40
+wait 700
+tap HOME
+wait 700
+# a long pattern's Feel page, all its values at once
+pat 2 1 100
+patnoise 7
+track 2
+tap SEQ
+wait 700
+turn SELECT 1 20
+wait 1500
+# a scene cued for the end of T1's pattern, on Arrange
+pat 1 1 24
+tap HOME
+tap SEL
+row SWITCH SCENES AT
+turn ALGO 3
+wait 60
+tap HOME
+tap PLAY
+wait 700
+tapkey w3
+wait 3000
+tap PLAY
+wait 700
+# the list of FX on a track that has none
+track 9
+tap FX
+wait 700
+tap SEL
+wait 700
+tap HOME
+wait 700

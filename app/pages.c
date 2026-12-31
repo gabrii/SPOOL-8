@@ -1670,7 +1670,11 @@ static __attribute__((noinline)) void draw_header(void)
     h = hash_u(h, (uint32_t)cnt | (uint32_t)playing() << 8 | (uint32_t)is_drum(sel_trk()) << 9 |
                       (uint32_t)page_trk(ui.page) << 10 | (uint32_t)trk_ink(page_trk(ui.page)) << 16);
     h = hash_u(h, (uint32_t)cur_scene() | (uint32_t)seq.rec_wait << 8 | (uint32_t)ui.held << 16);   /* (held: page_title) */
-    h = hash_u(h, ui.bar);
+    {                                                /* (page_name_of: the engine's, the player's, a slice's own name) */
+        const int trk = sel_trk();
+        h = hash_u(h, ui.bar | (uint32_t)proj.trk[trk].par[TP_ENGINE] << 8 | (uint32_t)slices_on(trk) << 15 |
+                          (uint32_t)proj.trk[trk].par[TP_PLAYER] << 16);
+    }
     if (msg)
         h = hash_u(h, ui.msg_until ^ (uint32_t)ui.msg_no << 31);
     if (ask)
@@ -5679,7 +5683,7 @@ static void draw_arrange(int trk)
     }
     char t[16];
     for (int tr = 0; tr < NSEQT; tr++)
-        h = hash_u(h, (uint32_t)seq.ppat[tr] + ((uint32_t)eng_step[tr] << 8) + ((uint32_t)(seq.mute >> tr & 1u) << 16) +
+        h = hash_u(h, (uint32_t)seq.ppat[tr] + ((uint32_t)pat_none(tr) << 7) + ((uint32_t)eng_step[tr] << 8) + ((uint32_t)(seq.mute >> tr & 1u) << 16) +
                           ((uint32_t)tp_len(tpat(tr)) << 20) + ((uint32_t)tpat(tr)->lstart << 24) + ((uint32_t)tpat(tr)->lend << 16));   /* (added:
                                                   * a mute's bit under a loop's end was lost) */
     for (int i = 0; i < NSCENE; i++)
@@ -6032,7 +6036,7 @@ static void draw_weave_steps(void)
     const wvpat_t *wp = &pats.weave[pats.scene[cur_scene()].weave % NPATT];
     int len = wp->len < 1 ? 16 : wp->len, pos = playing() ? (int)((seq.step_tick + (uint32_t)len - 1u) % (uint32_t)len) : -1;
     uint32_t h = hash_tag2(0x5Bu, (uint32_t)ui.bar | (uint32_t)(pos + 1) << 4 | (uint32_t)ui.wv_step << 12 |
-                                          (uint32_t)len << 20);
+                                          (uint32_t)len << 20 | (uint32_t)pats.scene[cur_scene()].weave << 27);
     char t[24];
     for (int i = 0; i < WV_NSTEP; i++)
         h = hash_u(h, wv_mask(&wp->st[i]) | (uint32_t)wp->st[i].len << 16);
@@ -7870,7 +7874,7 @@ static void draw_punch(void)
 static void draw_play(int trk)
 {
     const uint8_t *p = par_now(trk);
-    uint32_t h = hash_tag2(0x9Au, (uint32_t)trk | (uint32_t)p[TP_VMODE] << 4 | (uint32_t)eng_voices << 24);
+    uint32_t h = hash_tag2(0x9Au, (uint32_t)trk | (uint32_t)p[TP_VMODE] << 4 | (uint32_t)p[TP_ENGINE] << 16 | (uint32_t)eng_voices << 24);
     char t[40];
     if (!begin_main(h))
         return;
@@ -8730,14 +8734,13 @@ static void duck_trace(int key, float v, int32_t x0, int32_t top, int32_t w, int
     uint32_t n = now - duck_at;
     uint8_t q = (uint8_t)(v <= 0.0f ? 0 : v >= 1.0f ? 255 : (int)(v * 255.0f));
     pen_t pn = {0};
-    if (key != who) {
+    if (key != who || n > 8u) {                      /* (another's, or the page was not there: nothing is known of that
+                                                      * time, and the duck of the moment is not what it was) */
         who = (int16_t)key;
         memset(rec, 0, sizeof rec);
         n = 1;
     }
     duck_at = now;
-    if (n > (uint32_t)w)
-        n = (uint32_t)w;
     if (n) {
         for (int32_t x = 0; x < w; x++)
             rec[x] = x + (int32_t)n < w ? rec[x + n] : q;
@@ -9072,7 +9075,7 @@ static void draw_step_chord(int trk)
             break;
         }
     s = ui.chord_bar * 16 + first;
-    st = chord_step(trk, first);
+    st = pst(&pats.pat[is_seqt(trk) ? trk : 0][ui.chord_pat % NPATT], s % NSTEP);   /* (only read: chord_step would take a page of steps for it) */
     h = step_chord_hash(hash_bytes(hash_tag2(0xC2u, (uint32_t)trk | (uint32_t)s << 5 | (uint32_t)ui.oct << 13),
                                    st->note, SN));
     char t[48], *e;
@@ -9502,8 +9505,12 @@ static void draw_weave(int trk)
                                           (uint32_t)((seq.wv_live | seq.wv_rec) >> trk & 1u) << 24 |
                                           (uint32_t)wv_cued(trk) << 25 | (uint32_t)ui.bar << 26);
     char t[56], an[12], bn[12], *e;
-    if (f)
-        h = hash_pat(hash_pat(h, tpat(trk)), &pats.pat[f - 1][wv_pat(trk)]);
+    if (f) {
+        const tpat_t *q[2] = {tpat(trk), &pats.pat[f - 1][wv_pat(trk)]};
+        h = hash_pat(hash_pat(h, q[0]), q[1]);
+        for (int j = 0; j < 32; j++)                 /* (and the steps of the bar shown: a step written here) */
+            h = hash_bytes(h, pst(q[j & 1], (ui.bar * 16 + j / 2) % tp_len(q[j & 1]))->note, sizeof(step_t));
+    }
     if (!begin_main(h))
         return;
     if (!f) {

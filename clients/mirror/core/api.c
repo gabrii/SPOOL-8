@@ -7,6 +7,8 @@
 #define NOTRACE __attribute__((no_sanitize("coverage")))
 #define SLOTS_MAX 127u
 #define ASK_AGAIN_MS 700u                            /* asked, not come: asked again */
+#define ASKS_MAX 28u                                 /* a frame's requests, 20 bytes each at most: the FM-1 takes 648 at once
+                                                      * and drops the rest (base/bsp/chip/usb.c FELUCCA_SX_IN) */
 #define READS_MAX 3000000u                           /* a frame's: a loop that finds no end */
 #define LET_GO_MS 1500u                              /* not read for so long, still changing: watched no more */
 
@@ -30,7 +32,7 @@ static uint8_t slot_of[MIR_N];                       /* its slot + 1, 0 not watc
 static uint32_t read_ms[MIR_N];                      /* when a draw last read it (0 never) */
 static struct { uint16_t chunk; uint32_t asked; } slot[SLOTS_MAX];
 static uint16_t todo[SLOTS_MAX];                     /* chunks to ask for, in order */
-static uint32_t ntodo, nslots, clock_off, app_ms, drew_ms;
+static uint32_t ntodo, nslots, clock_off, app_ms, drew_ms, nasks;
 static int state;                                    /* MIR_* */
 static uint8_t tracing, miss;
 static uint8_t band_open;                            /* a bit a band that waits for something */
@@ -486,8 +488,10 @@ static void draw_all(void)
     }
     miss = 0;
     ink_follow();
-    if (miss) {
+    if (miss) {                                      /* (the next one clears the screen again, and draws all of it: its
+                                                      * checks turned round twice would say that all was there) */
         gl_n = 0, k_th = 0;
+        memset(ui.sig, 0, sizeof ui.sig);
         band_open = 31;
         return;
     }
@@ -516,7 +520,7 @@ NOTRACE static int frame_end(int left)               /* left: halfway (guard.h) 
     tracing = 0;
     ui.frame++;
     if (left) {
-        gl_n = 0;
+        gl_n = 0, k_th = 0;
         band_open = 31;                              /* (all of it is still to come) */
         memset(ui.sig, 0, sizeof ui.sig);
     }
@@ -560,7 +564,7 @@ NOTRACE API int mir_frame(uint32_t ms)
     static const uint16_t FIRST[] = {MC_UI, MC_LST, MC_SEQ, MC_SEL, MC_SYS};
     app_ms = ms;
     mir_ms = ms + clock_off;
-    gl_n = 0;
+    gl_n = 0, nasks = 0;
     if (state != MIR_RUNNING)
         return 0;
     for (uint32_t i = 0; i < sizeof FIRST / sizeof FIRST[0]; i++) {
@@ -601,7 +605,7 @@ API uint8_t *mir_io(void)
 /* the next command's arguments after its req (LCP_CMD_WATCH: a slot, then up to 3 runs of chunks), 0 none */
 NOTRACE API int mir_ask(uint8_t *out)
 {
-    if (state != MIR_RUNNING)
+    if (state != MIR_RUNNING || nasks >= ASKS_MAX)
         return 0;
     int late = 0;
     for (uint32_t s = 0; s < nslots; s++) {
@@ -609,7 +613,7 @@ NOTRACE API int mir_ask(uint8_t *out)
             continue;
         late = 1;                                    /* (on its way) */
         if (app_ms - slot[s].asked > ASK_AGAIN_MS) {  /* (lost there) */
-            slot[s].asked = app_ms;
+            slot[s].asked = app_ms, nasks++;
             out[0] = (uint8_t)s, out[1] = 1, out[2] = slot[s].chunk & 0x7Fu, out[3] = (uint8_t)(slot[s].chunk >> 7);
             return 4;
         }
@@ -624,8 +628,9 @@ NOTRACE API int mir_ask(uint8_t *out)
     }
     if (!ntodo)
         return 0;
-    /* the first slot to take: a free one; else, of those not on the screen, the one read longest ago; else a step's that
-     * can take turns, the one asked for longest ago (else one that must); else the one read longest ago */
+    /* the first slot to take: a free one; else, of those not on the screen, the one read longest ago (and those after it
+     * that were read as long ago: a page's all at once, not a message each); else a step's that can take turns, the one
+     * asked for longest ago (else one that must); else the one read longest ago */
     uint32_t at = nslots, n = 0, best = 0;
     int soon = 0;                                    /* (steps on their way: they can take turns once they are here) */
     for (uint32_t s = 0; s < nslots && best < 5u << 28; s++) {
@@ -640,14 +645,17 @@ NOTRACE API int mir_ask(uint8_t *out)
     if (soon && best < 3u << 28)
         return 0;
     const int turns = best >> 28 == 3u ? 2 : best >> 28 == 2u;   /* (what may be held: can_hold's) */
+    const int left = best >> 28 == 4u;
     if (at == nslots)
         return 0;                                    /* (all of them in use now) */
-    out[n++] = (uint8_t)at;
+    const uint32_t last = left ? read_ms[slot[at].chunk] : 0;
+    out[n++] = (uint8_t)at, nasks++;
     for (int run = 0; run < 3 && ntodo; run++) {
         const uint32_t c = todo[0], n0 = n;
         uint32_t k = 0;
         while (ntodo && todo[0] == c + k && at < nslots && k < 127u &&
-               ((!k && !run) || is_free(at) || (turns && can_hold(at) >= turns))) {
+               ((!k && !run) || is_free(at) || (turns && can_hold(at) >= turns) ||
+                (left && read_ms[slot[at].chunk] <= last && !shown(slot[at].chunk)))) {
             const uint32_t was = slot[at].chunk;
             const int hold = turns && can_hold(at) >= turns;
             slot_free(at);
@@ -671,6 +679,29 @@ API void mir_play(void) { gl_play(gl, gl_n); }
 API const uint16_t *mir_peaks(const uint16_t *p) { exact = p; return level; }   /* (the meters as they are; -> as they were sent) */
 API const uint8_t *mir_pads(const uint8_t *p) { flash = p; return (const uint8_t *)eng_drum_hit; }   /* (the pads' flashes, the same) */
 API void mir_tick(uint32_t n) { ui.frame = n; }      /* (its frames counted as the FM-1's: what moves every second one, on the same) */
+API int mir_value(int c, uint8_t *b)                 /* chunk c as it is here: its bytes, 0 it is not (the tests: which one is wrong) */
+{
+    uint8_t *p = sh + c * MIR_CH;
+    if (!got[c])
+        return 0;
+    const uint32_t n = c >= (int)MIR_PROJ ? mir_at((uint32_t)c, &p) : MIR_CH;
+    memset(b, 0, MIR_CH);
+    if (MIR_GATHERED((uint32_t)c))
+        mir_gather((uint32_t)c, b, 0);
+    else
+        memcpy(b, p, n);
+    return (int)MIR_CH;
+}
+API const char *mir_name(int i)                      /* and its name */
+{
+#define ROW(id, p, n) if (i >= MC_##id && i <= MC_##id##_LAST) return #id;
+#define GROW(id, p, step, h, k, n) if (i >= MG_##id && i <= MG_##id##_LAST) return #id;
+    MIR_RUNS(ROW)
+    MIR_GATHERS(GROW)
+#undef ROW
+#undef GROW
+    return i >= MIR_WAVES ? "WAVES" : i >= MIR_CUTS ? "CUTS" : i >= MIR_SMPS ? "SMPS" : i >= MIR_LOCKS ? "LOCKS" : i >= MIR_PATS ? "PATS" : "PROJ";
+}
 #endif
 API int mir_waits(void) { return state != MIR_RUNNING ? 31 : band_open; }
 #if defined(MIR_JNI) || defined(MIR_TABLE)            /* (this edition's table) */
@@ -683,14 +714,4 @@ __attribute__((used, visibility("default"))) const mir_core_t mir_std =
 #endif
 #ifdef MIR_DBG                                       /* (to look at which values a page reads) */
 API uint32_t mir_dbg(int w, int i) { return w == 0 ? got[i] | slot_of[i] << 8 : w == 1 ? reads[i] : w == 2 ? reads_n : 0; }
-API const char *mir_name(int i)
-{
-#define ROW(id, p, n) if (i >= MC_##id && i <= MC_##id##_LAST) return #id;
-#define GROW(id, p, step, h, k, n) if (i >= MG_##id && i <= MG_##id##_LAST) return #id;
-    MIR_RUNS(ROW)
-    MIR_GATHERS(GROW)
-#undef ROW
-#undef GROW
-    return i >= MIR_WAVES ? "WAVES" : i >= MIR_CUTS ? "CUTS" : i >= MIR_SMPS ? "SMPS" : i >= MIR_LOCKS ? "LOCKS" : i >= MIR_PATS ? "PATS" : "PROJ";
-}
 #endif

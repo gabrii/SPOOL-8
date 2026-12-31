@@ -15,7 +15,7 @@ expect page Engine
 param 3 1 16
 wait 1000
 shot tartan_inkey.png
-# (the chord first: the FM-1 doesn't draw the picture again for the chord alone, the mirror does)
+# (the chord first, then the knob that shows it)
 brainkey 62 on
 brainkey 65 on
 brainkey 70 on

@@ -17,10 +17,20 @@ fork's code. Line numbers are of that commit. None has been reported yet. One fi
 | 10 | Slices: from one missing sample to another, the old one's name stays | tried in this fork, works | fixed |
 | 11 | Kit, Sound page: "tambourine" is cut to "tambouri" | needs a shorter word | open |
 | 12 | Multisample: a number with no instrument says "reading" for ever (SD card edition) | not tried | open |
+| **13** | **Undo of a sound whose track weaves: the firmware hangs** (in the simulator; not tried on a real FM-1) | tried on upstream, works | fixed |
+| 14 | Header: the page keeps the name of the engine or player before | tried on upstream, works | fixed |
+| 15 | WEAVE track: the pattern's number stays when another empty one is chosen | tried on upstream, works | fixed |
+| 16 | Notes: the line about the voices stays when the engine changes | tried on upstream, works | fixed |
+| 17 | ARP's Weave page: a step written on it isn't shown | tried on upstream, works | fixed |
+| 18 | Slices: a knob's bar stays after an undo | tried on upstream, works | open |
+| 19 | Steps: only looking at a step's chord takes 64 steps of pattern memory | tried on upstream, works | fixed |
+| 20 | LFO on "pump": opened again just after a hit, the curve has a dip that wasn't so long | tried on upstream, works | fixed |
 
-01 to 04 and 07 to 10 are one kind: a page is drawn again only when a number made of what it shows changes, and there two
+13 matters most: it takes nothing but the buttons, and what isn't saved is lost. It should go upstream first, alone.
+
+01 to 04, 07 to 10 and 14 to 18 are one kind: a page is drawn again only when a number made of what it shows changes, and there two
 values share the same bits of it, or one is missing. The picture stays wrong until something else has the page drawn (seen:
-8 seconds and more). They could go upstream as one `Bugfix:` pull request, 05, 06 and 11 as another, 12 alone.
+8 seconds and more). They could go upstream as one `Bugfix:` pull request, 05, 06 and 11 as another, 12, 13 and 19 each alone.
 
 ## Looked at, not for upstream
 
@@ -36,4 +46,5 @@ values share the same bits of it, or one is missing. The picture stays wrong unt
 
 A simulator command, `stale`, in a copy of upstream's code: on a screen that stands still it has everything drawn again and
 counts the pixels that change. Run after every pause of 258 scripts (upstream's and this fork's); what is left with the
-fixes in are highlights that fade, messages that go and things that move.
+fixes in are highlights that fade, messages that go and things that move. 13 to 20 came from `tests/mirror/walk.py`: sessions of
+random keys, knobs and pages, in which the app's picture and the FM-1's must be the same.
