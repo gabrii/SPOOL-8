@@ -294,18 +294,19 @@ def chord_sets():
 
 
 def chords(sets):
-    """the FM-1's keys, to play the sets on (chords.js): buttons for the eight with chords, from its first, an F"""
+    """the FM-1's keys, to play the sets on (chords.js), from its first, an F: the eight chord pads are buttons"""
     names = [name.rsplit(" ", 1)[0] for name, _ in json.loads(sets)[::3]]
     tabs = [f'<div role="group" aria-label="{label}">' + "".join(f'<button type="button" data-{to}>{name}</button>' for name in some) + "</div>"
             for label, to, some in (("Which kind of set", "family", names), ("Which of the three", "third", (1, 2, 3)))]
-    keys, white = [], 0
+    pads, notes, white = [], [], 0
     for k in range(27):
         black = (k + 5) % 12 in (1, 3, 6, 8, 10)
         at = f'data-k="{k}" style="--x: {2 * white - black}"' + (' class="black"' if black else "")
-        keys.append(f'<button type="button" {at}><small>{k + 1}</small><b></b></button>' if k < 8 else f'<span {at}></span>')
+        (pads if k < 8 else notes).append(f'<button type="button" {at}><b></b><small></small></button>' if k < 8 else f'<span {at}></span>')
         white += not black
-    return (f'<div class="chords"><div class="tabs">{"".join(tabs)}</div><div class="keys">{"".join(keys)}</div><div class="told"><p class="said" aria-live="polite"></p>'
-            '<p><span><i></i>Plays a chord</span><span><i class="more"></i>Goes well next</span><span><u>Name</u> From another key</span></p></div></div>')
+    return (f'<div class="chords"><div class="tabs">{"".join(tabs)}</div><div class="board"><div class="keys"><div class="pads"><div class="label">Chord pads</div>{"".join(pads)}</div>'
+            f'<div class="notes"><div class="label">The notes they play</div>{"".join(notes)}</div></div></div><div class="told"><p class="said" aria-live="polite"></p>'
+            '<p><span><i></i>Goes well next</span><span><u>Name</u> From another key</span></p></div></div>')
 
 
 def features(index, fill):

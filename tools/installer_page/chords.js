@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-/* The Chords page's keys, to play: the FM-1's 27, lit as the FM-1 lights them (app/ui.c leds). The first 8 play the set's
-   chords. While none sounds they glow, those that go well after the last one more. While one does, its key is lit and all
-   the others show the notes. The sets are the firmware's (chords.c) */
+/* The chord pads, to play: the FM-1's 27 keys, the first 8 the pads. They glow, those that go well after the last one more, and
+   the one held most of all. The notes of its chord are shown on the other keys, by name: one that the FM-1 has under a pad (its
+   lights are of one color, and there it lights the pad) is shown an octave up. What sounds is as on the FM-1. The sets are the
+   firmware's (chords.c) */
 for (const box of document.querySelectorAll(".chords")) {
   const SETS = /*SETS*/[], FIRST = 53, NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
   const keys = [...box.querySelectorAll("[data-k]")], pads = keys.filter((k) => k.dataset.k < 8).sort((a, b) => a.dataset.k - b.dataset.k);
@@ -9,6 +10,7 @@ for (const box of document.querySelectorAll(".chords")) {
   const down = new Map();                            /* what holds each key (a pointer, or the keyboard) -> { k, notes, end } */
   let family = 0, third = 0, last = 0;               /* last: the chord pressed last */
   const chords = () => SETS[family * 3 + third][1];
+  const beside = (n) => { const k = n - FIRST; return k < 8 ? k + 12 : k > 26 ? k - 12 : k; };   /* the key a note is shown on */
 
   /* ---- a plain sound: a triangle and a little of a saw for each note, darker as it goes on */
   let audio = null;
@@ -44,19 +46,26 @@ for (const box of document.querySelectorAll(".chords")) {
 
   /* ---- the keys */
   function show() {
-    const now = [...down.values()], pad = now.find((d) => d.k < 8)?.k ?? -1, on = new Set(now.flatMap((d) => d.notes)), next = chords()[last][2];
+    const now = [...down.values()], pad = now.find((d) => d.k < 8)?.k ?? -1, on = new Set(now.flatMap((d) => d.notes.map(beside)));
+    const [title, notes, next] = chords()[last], was = new Set(pad < 0 ? notes.map(beside) : []);
     for (const key of keys) {
       const k = +key.dataset.k;
-      key.dataset.lit = k === pad || on.has(FIRST + k) ? "full" : k > 7 || pad >= 0 ? "no" : next >> k & 1 ? "more" : "glow";
+      if (k < 8) key.dataset.lit = k === pad ? "full" : pad < 0 && next >> k & 1 ? "more" : "glow";
+      else {
+        key.dataset.lit = on.has(k) ? "full" : was.has(k) ? "was" : "no";
+        key.textContent = key.dataset.lit === "no" ? "" : NOTES[(FIRST + k) % 12];
+      }
     }
     pads.forEach((key, k) => {
       const [name, , , borrowed] = chords()[k];
-      key.lastElementChild.textContent = name;
+      const [, root, type] = name.match(/^(.[b#]?(?:m(?!aj))?)(.*)$/);              /* ("Dm" over "7", "C" over "maj7") */
+      key.firstElementChild.textContent = root;
+      key.lastElementChild.textContent = type;
       key.classList.toggle("borrowed", !!borrowed);
-      key.classList.toggle("long", name.length > 5);
-      key.setAttribute("aria-label", `Key ${k + 1}: ${name}${next >> k & 1 ? ", goes well next" : ""}`);
+      key.classList.toggle("chosen", k === last);
+      key.setAttribute("aria-label", `Pad ${k + 1}: ${name}${next >> k & 1 ? ", goes well next" : ""}`);
     });
-    const line = `${chords()[last][0]}: ${chords()[last][1].map((n) => NOTES[n % 12] + (Math.floor(n / 12) - 1)).join(" ")}`;
+    const line = `${title}: ${notes.map((n) => NOTES[n % 12]).join(" ")}`;
     if (said.textContent !== line) said.textContent = line;
   }
   function press(by, k) {
