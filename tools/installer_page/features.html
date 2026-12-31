@@ -91,7 +91,7 @@
     .notes [data-k] { grid-column-start: calc(var(--x) - 8); }
     .keys [data-k] { grid-row: 2; }
     .keys .black { grid-row: 1; }
-    .label { position: absolute; top: -1.8rem; left: calc(7.5 * var(--u)); margin: 0; }
+    .label, .notes .label { position: absolute; grid-area: auto; top: -1.8rem; left: calc(7.5 * var(--u)); margin: 0; }
   }
   @media (max-width: 44rem) {
     .intro { padding-block: 2.6rem 2rem; }
