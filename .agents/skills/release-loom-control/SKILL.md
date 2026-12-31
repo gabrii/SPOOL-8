@@ -82,6 +82,9 @@ clients/ios/make_ipa.sh "$VER"      # clients/ios/build/loom-control-$VER-ios-un
 
 The same app goes to TestFlight with `clients/ios/testflight.sh`, once the user says so: it uploads to their App Store Connect
 account. A build there works for 90 days, and App Store Connect takes the next build number by itself if `Config.xcconfig`'s is used.
+The site's iPhone button, `README.md` and `clients/ios/README.md` have the public invite, which gives the latest build of its group:
+the user adds each new one to that external group in App Store Connect, at the latest when the one before is 90 days old. A new
+invite goes in `TESTFLIGHT` in `tools/make_installer_pages.py`, with its QR code in `tools/installer_page/testflight.svg`.
 
 ### 4. Assemble Release Assets, Tag, and Publish GitHub Release
 

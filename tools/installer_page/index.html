@@ -165,6 +165,19 @@
   fieldset input { flex: none; width: 1.1rem; height: 1.1rem; margin: .25rem 0 0; accent-color: var(--track); }
   fieldset b { display: block; }
   fieldset:disabled label { cursor: default; }
+  /* joining the beta: on a computer the invite's code to scan, on the iPhone itself buttons. (The padding is the form's, for a
+     press on the dialog itself to be one outside it) */
+  #testflight { padding: 0; --track: #28ccc0; }
+  #testflight form { padding: 1.6rem; }
+  .join { list-style: none; display: grid; gap: 1.2rem; margin: 1.4rem 0 0; padding: 0; }
+  .join li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; }
+  .join p { margin: 0; text-wrap: balance; }
+  .join a { overflow-wrap: anywhere; }
+  .join svg { display: block; width: 10rem; height: auto; margin-top: .8rem; border: 1px solid var(--rule); border-radius: 10px; }
+  .join .button, .join .there { display: none; }
+  .join .button { margin-top: .7rem; }
+  @media (hover: none) and (pointer: coarse) { .join .button { display: inline-block; } .join .there { display: block; } .join .here { display: none; }
+    html:has(dialog[open]) { overflow: hidden; } }
 
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } progress:indeterminate { animation: none; } }
   @media (max-width: 66rem) {
@@ -212,7 +225,7 @@
     h3 { font-size: 1.45rem; }
   }
   @media (max-width: 26rem) { .pair .button, .pair button { width: 100%; text-align: center; } }
-  @media (max-width: 22rem) { .stores { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 30rem) { .stores { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -398,6 +411,30 @@
   </form>
 </dialog>
 
+<dialog id="testflight" aria-labelledby="tfh">
+  <form method="dialog">
+    <h2 id="tfh">Get it on your iPhone or iPad</h2>
+    <p>The app is a free beta on Apple's TestFlight, for iOS and iPadOS 16 or later.</p>
+    <ol class="join">
+      <li><span class="tag" aria-hidden="true">1</span><div>
+        <p class="there">Install TestFlight, if you don't have it.</p>
+        <p class="here">On your iPhone or iPad, install TestFlight from the App Store.</p>
+        <a class="button" href="{{TESTFLIGHT_APP}}">Get TestFlight</a>
+      </div></li>
+      <li><span class="tag" aria-hidden="true">2</span><div>
+        <p class="there">Come back here and open the invite.</p>
+        <a class="button" href="{{TESTFLIGHT}}">Open the invite</a>
+        <div class="here">
+          <p>Open the invite on it: scan this with its camera, or go to <a href="{{TESTFLIGHT}}" target="_blank" rel="noopener">{{TESTFLIGHT_SHORT}}<span class="sr"> (opens in a new tab)</span></a>.</p>
+          {{TESTFLIGHT_QR}}
+        </div>
+      </div></li>
+      <li><span class="tag" aria-hidden="true">3</span><div><p>Tap Accept, then Install.</p></div></li>
+    </ol>
+    <div class="row"><button class="plain">Close</button></div>
+  </form>
+</dialog>
+
 <script type="module">
 /*LIB*/
 const META = /*META*/;
@@ -479,6 +516,14 @@ const ui = {
     return d.returnValue || choices.at(-1)[0];
   },
 };
+
+/* the iPhone's button says first how to join the beta (in a new tab, or without this script, it is the invite itself) */
+document.querySelector('.store[href^="https://testflight.apple.com/"]')?.addEventListener("click", (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  $("testflight").showModal();
+});
+$("testflight").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
 /* the FM-1 connected (look()), whether this page backed it up, and the state from before an install that was cut off, for
    the press that carries it on (nobody: no FM-1 there to ask) */

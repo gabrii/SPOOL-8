@@ -6,9 +6,18 @@ and the little Swift that shows it. What is Apple's own in Kotlin (CoreMIDI for 
 
 ## Install it without building
 
-Until it is in the App Store, each release has the app as a file, `loom-control-<version>-ios-unsigned.ipa`, that you sign with an
-Apple ID of your own. A free one will do. It takes a Mac or a Windows PC, and an iPhone or iPad with iOS 16 or later (what is
-said here of the iPhone goes for the iPad too).
+The app is in beta on TestFlight, Apple's free app for trying apps that aren't in the App Store yet. It takes an iPhone or iPad with
+iOS 16 or later (what is said here of the iPhone goes for the iPad too).
+
+1. On the iPhone, get [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
+2. Open the invite on it, <https://testflight.apple.com/join/mPmZH6jE>, and tap Accept, then Install.
+
+TestFlight tells you about new versions. Each one works for 90 days from the day it was uploaded.
+
+### Without TestFlight
+
+Each release also has the app as a file, `loom-control-<version>-ios-unsigned.ipa`, that you sign with an Apple ID of your own. A free
+one will do. It takes a Mac or a Windows PC.
 
 1. Get [Sideloadly](https://sideloadly.io/) on the computer. On Windows it needs iTunes and iCloud from Apple's site, not the
    Microsoft Store's.

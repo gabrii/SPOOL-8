@@ -9,7 +9,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 [▶ Watch it in action on YouTube](https://youtu.be/bbFwvlO99q8)
 
 - **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>. Connect, back up, install: LOOM-8 Control, or LOOM-8 Control SD for an m-card or a USB drive, goes over any firmware, with LOOM-8's sounds, its drum breaks and its wavetables. Samples of your own go on later, from [the samples page](https://gabrii.com/loom/samples/) (or [LOOM-8 Control SD's](https://gabrii.com/loom/samples/card/)).
-- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases> ([how to install it on an iPhone or iPad](clients/ios/README.md#install-it-without-building))
+- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it-without-building))
 - **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
