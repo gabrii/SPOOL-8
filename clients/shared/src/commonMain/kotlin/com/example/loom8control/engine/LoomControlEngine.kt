@@ -1,5 +1,6 @@
 package com.example.loom8control.engine
 
+import com.example.loom8control.mirror.ScreenMirror
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.protocol.LcpConstants.Rgb8
 import kotlin.math.max
@@ -31,6 +32,9 @@ class LoomControlEngine(
     initialReqId: Int = 0,
 ) {
     private var cfg: LoomConfig = initialConfig
+
+    /** The FM-1's screen, shown in the app. */
+    val mirror: ScreenMirror = ScreenMirror(send = { cmd, args -> if (sink.isFm1TransportReady()) sendLcp(cmd, *args) })
 
     // --- Link & firmware metadata ---
     private var link: LinkStatus = LinkStatus.OFFLINE
@@ -697,6 +701,7 @@ class LoomControlEngine(
      */
     fun tick(nowMs: Long) {
         lastTickNowMs = nowMs
+        mirror.tick(nowMs)
 
         // 0. Flush any coalesced continuous knob deltas (<= 1 frame / 18 ms per param)
         flushPendingParamDeltas(nowMs)
@@ -1434,6 +1439,7 @@ class LoomControlEngine(
                 val newRev = b(msg, 17)
                 lastSyncRxMs = nowMs
                 if (link != LinkStatus.LINKED) {
+                    if (link != LinkStatus.SYNCING) mirror.onLinked(caps)
                     projGen = gen
                     projSlot = slot
                     rev = newRev
@@ -1516,8 +1522,14 @@ class LoomControlEngine(
                 return
             }
 
+            LcpConstants.MSG_MIRROR_INFO, LcpConstants.MSG_CHUNK -> {
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
+                return
+            }
+
             LcpConstants.MSG_TRACK_METERS -> {
                 if (len < 16) return
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
                 var ledUpdated = false
                 for (t in 1..8) {
                     val pk = b(msg, 6 + t).toDouble()
@@ -1538,6 +1550,7 @@ class LoomControlEngine(
 
             LcpConstants.MSG_DRUM_HITS -> {
                 if (len < 10) return
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
                 val trk1 = b(msg, 6) + 1
                 if (trk1 == cfg.kitTrack) {
                     val mask = u14(b(msg, 7), b(msg, 8))
@@ -3063,6 +3076,7 @@ class LoomControlEngine(
     private fun markDisconnected(reason: String) {
         val wasLinked = link == LinkStatus.LINKED || link == LinkStatus.SYNCING
         link = LinkStatus.OFFLINE
+        mirror.onUnlinked()
         inSnap = false
         pendingHelloReqId = 0
         prevHelloReqId = 0

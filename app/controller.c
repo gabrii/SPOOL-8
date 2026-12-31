@@ -51,7 +51,8 @@ static void ctl_ble_push(const uint8_t *f, uint32_t n)
 
 /* ---- Main-loop session, RX buffer, snapshot cursor and wire-byte delta cache ---- */
 #define CTL_RX_MAX 16u
-#define CTL_CAPS_SUP (LCP_CAP_STATE | LCP_CAP_METERS | LCP_CAP_DRUM_HITS | LCP_CAP_AUTO_SNAP | LCP_CAP_PATSONG | LCP_CAP_MENU)
+#define CTL_CAPS_SUP (LCP_CAP_STATE | LCP_CAP_METERS | LCP_CAP_DRUM_HITS | LCP_CAP_AUTO_SNAP | LCP_CAP_PATSONG | LCP_CAP_MENU | \
+                      LCP_CAP_MIRROR)
 
 enum {
     SNAP_IDLE = 0,
@@ -1879,6 +1880,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
             ctl_mirror_set(s != 0);
             for (int i = 3; i < 8; i++, ms >>= 7)
                 m[i] = (uint8_t)ms;
+            m[7] |= (uint8_t)(LOOM_CARD << 4);       /* (the clock's last bits, and the edition) */
             ctl_emit(src, LCP_MSG_MIRROR_INFO, m, 8u, 0);
             return;
         }

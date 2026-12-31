@@ -9375,10 +9375,13 @@ static void draw_status(void)
 /* the page's ink: that of the track its header names; the project's own color (theme->aux, as COND, THROW and MOD) on a
  * page of the whole project (Song, Throws, GLO's but Mix, whose knobs are the track's): the same on every track (#114) */
 static uint16_t page_ink(void) { return page_proj() ? theme->aux : trk_ink(page_trk(ui.page)); }
+#ifndef MIR_CORE
+#define TYPE_DRAWN large_type                        /* (the app's mirror has the room: the small type's layout, always) */
+#endif
 static void ink_follow(void)                         /* another track: its ink, every band drawn again */
 {
     int trk = sel_trk();
-    const bands_t *b = &BANDS[!loom_type(large_type()) ? 0     /* (gfx_loom.c) */
+    const bands_t *b = &BANDS[!loom_type(TYPE_DRAWN()) ? 0     /* (gfx_loom.c) */
                               : steps_page(ui.page) && is_seqt(trk) && trk != AUX_WEAVE ? 2 : 1];
     theme = THEME_OF_PROJ();
     if (k_th == theme && k_now == page_ink() && band == b)

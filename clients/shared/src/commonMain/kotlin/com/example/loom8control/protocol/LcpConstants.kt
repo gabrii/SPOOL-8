@@ -29,6 +29,7 @@ object LcpConstants {
     const val CAP_SHIFT_PRM = 1 shl 5
     const val CAP_PRESETCAT = 1 shl 6
     const val CAP_MENU = 1 shl 7 // SEL lists mirrored; the same firmware has CLIP_PASTE, PATTERN_LEN and undo
+    const val CAP_MIRROR = 1 shl 8 // its screen's values can be watched: CMD_WATCH
 
     // Controller -> Firmware commands (0x01..0x3F)
     const val CMD_HELLO = 0x01
@@ -61,6 +62,7 @@ object LcpConstants {
     const val CMD_CLIP_PASTE = 0x1D // kind, src trk, pat, idx, dst trk, pat, idx, flags
     const val CMD_PATTERN_LEN = 0x1E // trk, len lo, len hi
     const val CMD_MENU_ROW = 0x1F // gen, row, delta (0 = SEL on it)[, opt: MENU_OPTS_ASK, or the value to turn it to[, amount lo, hi]]
+    const val CMD_WATCH = 0x20 // 1 or 0: the screen mirror on or off; or slot, then up to 3 runs of chunks: n, lo, hi (ScreenMirror)
     const val MENU_OPTS_ASK = 0x7F
     const val ROW_KNOB = 0x40 // a knob (its pid added) asked about as a row is, list or no list
     const val ROW_ENGINE = ROW_KNOB + 8 // the track's engine, asked about and picked as a knob is, though it is none
@@ -138,6 +140,8 @@ object LcpConstants {
     const val MSG_MENU = 0x54
     const val MSG_MENU_ROW = 0x55
     const val MSG_MENU_OPTS = 0x56 // gen, row, n, cur, from, count, names; n 0: least and most as text, then hi14, val14
+    const val MSG_CHUNK = 0x57 // the screen mirror's: chunk lo, hi, n, n bytes in 7 bits; twice if they fit
+    const val MSG_MIRROR_INFO = 0x58 // id lo, hi, slots (0: off), the FM-1's clock and its edition
 
     // MENU flags; MENU_ROW type (low 3 bits) & flags
     const val MF_OPEN = 1 shl 0

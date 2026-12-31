@@ -1,0 +1,291 @@
+package com.example.loom8control.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.loom8control.mirror.MirrorPicture
+import com.example.loom8control.mirror.MirrorRegion
+import com.example.loom8control.mirror.MirrorStatus
+import com.example.loom8control.ui.theme.LocalLoomFontFamily
+import kotlin.math.roundToInt
+
+/** The FM-1's screen, as large as there is room for a square, drawn at this screen's own sharpness ([ScreenMirror]). */
+@Composable
+internal fun MirrorView(picture: MirrorPicture, status: MirrorStatus, palette: LoomUiPalette, modifier: Modifier = Modifier) {
+    val why = when (status) {
+        MirrorStatus.RUNNING -> null
+        MirrorStatus.OFF, MirrorStatus.WAITING -> if (picture.regions.isEmpty()) "Waiting for the FM-1's screen" else null
+        MirrorStatus.NOT_IN_FIRMWARE -> "This FM-1's firmware can't show its screen here. Install the newest one."
+        MirrorStatus.OTHER_FIRMWARE -> "The FM-1's firmware and this app are of different versions. Update both to see its screen here."
+        MirrorStatus.NOT_IN_APP -> "This version of the app can't show the FM-1's screen."
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (why != null) {
+            Text(why, Modifier.padding(24.dp), color = palette.dim, fontSize = 17.sp, textAlign = TextAlign.Center)
+        } else {
+            MirrorScreen(picture, Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun MirrorScreen(picture: MirrorPicture, modifier: Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val side = minOf(constraints.maxWidth, constraints.maxHeight)
+        val scale = side / MirrorPicture.SIDE.toFloat()
+        val font = LocalLoomFontFamily.current
+        val measurer = rememberTextMeasurer(cacheSize = 128)
+        val painter = remember(scale, font, measurer) { MirrorPainter(scale, font, measurer) }
+        Box(
+            Modifier
+                .layout { measurable, _ ->
+                    val all = measurable.measure(Constraints.fixed(side, side))
+                    layout(side, side) { all.place(0, 0) }
+                }
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color.Black)
+                .semantics { contentDescription = "The FM-1's screen" },
+        ) {
+            for (region in picture.regions) {
+                key(region.x, region.y, region.w, region.h) { Region(region, painter) }
+            }
+        }
+    }
+}
+
+/** A part of the screen on a layer of its own, so that only the parts that changed are drawn again. */
+@Composable
+private fun Region(region: MirrorRegion, painter: MirrorPainter) {
+    Spacer(
+        Modifier
+            .layout { measurable, _ ->
+                // (its edges on whole pixels, the same ones as its neighbours')
+                val left = painter.edge(region.x)
+                val top = painter.edge(region.y)
+                val it = measurable.measure(
+                    Constraints.fixed(painter.edge(region.x + region.w) - left, painter.edge(region.y + region.h) - top),
+                )
+                layout(it.width, it.height) { it.place(left, top) }
+            }
+            .graphicsLayer { clip = true }
+            .drawBehind { painter.run { paint(region) } },
+    )
+}
+
+/** Paints the lists of core/gfx_list.h, a pixel of the FM-1's as [scale] of this screen's. */
+private class MirrorPainter(private val scale: Float, private val font: FontFamily, private val measurer: TextMeasurer) {
+    fun edge(pixel: Int): Int = (pixel * scale).roundToInt()
+
+    /** The firmware's faces: XS, S, B, M, L (tools/gen_font.py), and L at the two sizes large type has it. */
+    private val faces = listOf(
+        FontWeight.SemiBold to 12f, FontWeight.Medium to 15f, FontWeight.Bold to 15f, FontWeight.SemiBold to 23f,
+        FontWeight.Bold to 31f, FontWeight.Bold to 17.4f, FontWeight.Bold to 19.4f,
+    ).map { (weight, size) ->
+        // (a density of 1: a size in sp is one in pixels, whatever the text size the device is set to)
+        TextStyle(fontFamily = font, fontWeight = weight, fontSize = (size * scale).sp, fontFeatureSettings = "tnum")
+    }
+    private val pixels = Density(1f)
+    private val path = Path()
+
+    fun DrawScope.paint(region: MirrorRegion) {
+        drawRect(rgb565(region.background))
+        val w = region.words
+        // (the region began on a whole pixel: what of its place that left out)
+        withTransform({ translate(region.x * scale - edge(region.x), region.y * scale - edge(region.y)) }) {
+            var i = 0
+            while (i < w.size) i = one(w, i)
+        }
+    }
+
+    private fun at(v: Short): Float = v * scale / 64f
+
+    /** Draws what is at [i]: where the next is. */
+    private fun DrawScope.one(w: ShortArray, i: Int): Int {
+        when (w[i].toInt()) {
+            RECT -> {
+                drawRect(color(w[i + 5]), Offset(at(w[i + 1]), at(w[i + 2])), Size(at(w[i + 3]), at(w[i + 4])))
+                return i + 6
+            }
+
+            ROUND, FRAME -> {
+                val topLeft = Offset(at(w[i + 1]), at(w[i + 2]))
+                val size = Size(at(w[i + 3]), at(w[i + 4]))
+                val r = at(w[i + 5])
+                drawRoundRect(color(w[i + 6]), topLeft, size, CornerRadius(r))
+                if (w[i].toInt() == ROUND) return i + 7
+                val inner = Size(size.width - 2 * scale, size.height - 2 * scale)
+                if (inner.minDimension > 0f) {
+                    drawRoundRect(color(w[i + 7]), topLeft + Offset(scale, scale), inner, CornerRadius((r - scale).coerceAtLeast(0f)))
+                }
+                return i + 8
+            }
+
+            LINE -> {
+                drawLine(
+                    color(w[i + 6]), Offset(at(w[i + 1]), at(w[i + 2])), Offset(at(w[i + 3]), at(w[i + 4])), at(w[i + 5]), StrokeCap.Round,
+                )
+                return i + 7
+            }
+
+            POLY -> {
+                val n = w[i + 1].toInt()
+                path.rewind()
+                for (k in 0 until n) {
+                    val x = at(w[i + 4 + 2 * k])
+                    val y = at(w[i + 5 + 2 * k])
+                    if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(path, color(w[i + 3]), style = Stroke(at(w[i + 2]), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                return i + 4 + 2 * n
+            }
+
+            DOT -> {
+                drawCircle(color(w[i + 4]), at(w[i + 3]), Offset(at(w[i + 1]), at(w[i + 2])))
+                return i + 5
+            }
+
+            TEXT -> return text(w, i)
+            AREA -> return area(w, i)
+
+            WASH -> {
+                val alpha = w[i + 6] / 256f
+                drawRect(color(w[i + 5]), Offset(at(w[i + 1]), at(w[i + 2])), Size(at(w[i + 3]), at(w[i + 4])), alpha)
+                return i + 7
+            }
+
+            CURTAIN -> return curtain(w, i)
+        }
+        return w.size // (another version's: the rest can't be told apart)
+    }
+
+    /** The letters where the FM-1 has them, exactly as wide as there, so that everything around them fits. */
+    private fun DrawScope.text(w: ShortArray, i: Int): Int {
+        val n = w[i + 6].toInt()
+        val end = i + 7 + (n + 1) / 2
+        val letters = CharArray(n) { (w[i + 7 + it / 2].toInt() shr (it % 2 * 8) and 0xFF).toChar() }.concatToString()
+        val width = at(w[i + 4])
+        if (letters.isBlank() || width <= 0f) return end
+        val face = w[i + 1].toInt()
+        val style = faces.getOrElse(face and 0xFF) { faces[0] }
+        val laid = measurer.measure(letters, style, softWrap = false, maxLines = 1, density = pixels)
+        if (laid.size.width == 0) return end
+        val color = color(w[i + 5])
+        val left = at(w[i + 2])
+        val stretch = width / laid.getLineRight(0)
+        withTransform({
+            translate(left, at(w[i + 3]) - laid.firstBaseline)
+            scale(stretch, 1f, Offset.Zero)
+        }) {
+            drawText(laid, color)
+            // (the FM-1 draws it twice, a pixel apart)
+            if (face and BOLD != 0) drawText(laid, color, drawStyle = Stroke(scale * 0.6f, join = StrokeJoin.Round))
+        }
+        return end
+    }
+
+    /** Columns a pixel wide: one shape, from the middle of each to the next. Steps upright stay so. */
+    private fun DrawScope.area(w: ShortArray, i: Int): Int {
+        val n = w[i + 1].toInt()
+        val x0 = at(w[i + 3])
+        val step = at(w[i + 4])
+        val first = i + 5
+        fun top(k: Int) = at(w[first + 2 * k])
+        fun bottom(k: Int) = at(w[first + 2 * k + 1])
+        // (a column is drawn from its left edge: in the other direction too)
+        val half = scale / 2
+        path.rewind()
+        path.moveTo(x0 + half - step / 2, top(0))
+        for (k in 0 until n) path.lineTo(x0 + half + k * step, top(k))
+        path.lineTo(x0 + half + (n - 0.5f) * step, top(n - 1))
+        path.lineTo(x0 + half + (n - 0.5f) * step, bottom(n - 1))
+        for (k in n - 1 downTo 0) path.lineTo(x0 + half + k * step, bottom(k))
+        path.lineTo(x0 + half - step / 2, bottom(0))
+        path.close()
+        drawPath(path, color(w[i + 2]), style = Fill)
+        return first + 2 * n
+    }
+
+    /** Columns that fade upward from their foot. */
+    private fun DrawScope.curtain(w: ShortArray, i: Int): Int {
+        val n = w[i + 1].toInt()
+        val color = color(w[i + 2])
+        val hem = color(w[i + 5])
+        for (k in 0 until n) {
+            val at = i + 6 + 4 * k
+            val x = at(w[i + 3]) + k * at(w[i + 4])
+            val foot = at(w[at])
+            val height = at(w[at + 1])
+            val share = w[at + 2] / 256f
+            if (height > 0f && share > 0f) {
+                val stops = Array(FADE) { s ->
+                    val up = 1f - s / (FADE - 1f)
+                    s / (FADE - 1f) to color.copy(alpha = (share * (1f - up) * (1f - up)).coerceIn(0f, 1f))
+                }
+                drawRect(
+                    Brush.verticalGradient(*stops, startY = foot - height, endY = foot),
+                    Offset(x, foot - height), Size(at(w[i + 4]), height),
+                )
+            }
+            if (w[at + 3] > 0) drawRect(hem, Offset(x, foot - scale), Size(at(w[i + 4]), scale), (w[at + 3] / 256f).coerceAtMost(1f))
+        }
+        return i + 6 + 4 * n
+    }
+
+    private companion object {
+        const val RECT = 2
+        const val ROUND = 3
+        const val FRAME = 4
+        const val LINE = 5
+        const val POLY = 6
+        const val DOT = 7
+        const val TEXT = 8
+        const val AREA = 9
+        const val WASH = 10
+        const val CURTAIN = 11
+        const val BOLD = 0x100
+        const val FADE = 6
+    }
+}
+
+private fun color(v: Short): Color = rgb565(v.toInt() and 0xFFFF)
+
+private fun rgb565(v: Int): Color = Color((v shr 11 and 31) * 255 / 31, (v shr 5 and 63) * 255 / 63, (v and 31) * 255 / 31)

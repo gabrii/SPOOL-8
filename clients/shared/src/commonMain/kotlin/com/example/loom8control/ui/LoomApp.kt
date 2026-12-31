@@ -17,6 +17,8 @@ import com.example.loom8control.engine.ApcUi
 import com.example.loom8control.engine.ConnectionState
 import com.example.loom8control.engine.LoomConfig
 import com.example.loom8control.engine.LoomDashboardState
+import com.example.loom8control.mirror.MirrorPicture
+import com.example.loom8control.mirror.MirrorStatus
 import com.example.loom8control.session.LoomSession
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,9 @@ class LoomAppState {
     var activeOverlayTab by mutableStateOf<ControlCenterTab?>(null)
     var showGuide by mutableStateOf(false)
     var showSplash by mutableStateOf(true)
+
+    /** The FM-1's screen in the knobs' place. */
+    var showMirror by mutableStateOf(false)
     internal var lastGuideTabIndex by mutableIntStateOf(0)
     internal var lastGuideActionIndex by mutableIntStateOf(0)
 }
@@ -34,6 +39,8 @@ private val noDashboard = MutableStateFlow(LoomDashboardState())
 private val noConnection = MutableStateFlow(ConnectionState())
 private val noConfig = MutableStateFlow(LoomConfig())
 private val noApc = MutableStateFlow(ApcUi())
+private val noMirror = MutableStateFlow(MirrorPicture())
+private val noMirrorStatus = MutableStateFlow(MirrorStatus.WAITING)
 
 /** The whole app, on any platform. [svc] is null until the platform has it running. */
 @Composable
@@ -82,6 +89,11 @@ private fun LoomScreens(
         } else if (app.activeOverlayTab != null) {
             app.activeOverlayTab = null
         }
+    }
+
+    DisposableEffect(svc, app.showMirror) {
+        if (app.showMirror) svc?.setMirrorShown(true)
+        onDispose { if (app.showMirror) svc?.setMirrorShown(false) }
     }
 
     LaunchedEffect(config.keepScreenOn) { onKeepScreenOn(config.keepScreenOn) }
@@ -140,6 +152,14 @@ private fun LoomScreens(
                 onShowApc = { shown -> svc?.updateConfig { it.copy(showPads = shown) } },
                 onToggleTrackSolo = { trackNumber1 -> svc?.toggleTrackSolo(trackNumber1) },
                 onTurnKnob = { knob, clicks -> svc?.turnKnob(knob, clicks) },
+            ),
+            mirror = MirrorPlace(
+                onShow = { app.showMirror = it },
+                screen = if (!app.showMirror) null else { place ->
+                    val picture by (svc?.mirrorPicture ?: noMirror).collectAsState()
+                    val status by (svc?.mirrorStatus ?: noMirrorStatus).collectAsState()
+                    MirrorView(picture, status, palette, place)
+                },
             ),
         )
 

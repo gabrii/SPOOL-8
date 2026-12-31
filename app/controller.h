@@ -28,7 +28,8 @@
 #define LCP_CAP_SHIFT_PRM (1u << 5)  /* legacy bit (retired: Row 1 is always Top 4 encoders) */
 #define LCP_CAP_PRESETCAT (1u << 6)  /* firmware supports GET_PRESETS / PRESET_LOAD */
 #define LCP_CAP_MENU      (1u << 7)  /* the SEL lists and questions mirrored (LCP_MSG_MENU / MENU_ROW) */
-#define LCP_CAP_ALL       0xFFu
+#define LCP_CAP_MIRROR    (1u << 8)  /* the screen's values can be watched (LCP_CMD_WATCH: mirror.h) */
+#define LCP_CAP_ALL       0x1FFu
 
 /* Controller -> Firmware commands (0x01..0x3F) */
 enum {

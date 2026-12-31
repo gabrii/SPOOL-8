@@ -63,6 +63,7 @@ private class LoomWebApp {
         midi.begin()
         // A first visit starts where the devices are allowed
         if (!wasHere()) app.activeOverlayTab = ControlCenterTab.DEVICES
+        session.setUiVisible(isPageVisible())
         document.addEventListener("visibilitychange") {
             session.setUiVisible(isPageVisible())
             if (isPageVisible() && keepsScreenOn) keepScreenOn(true) // (the browser lets go of it with the page)

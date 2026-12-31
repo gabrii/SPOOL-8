@@ -18,6 +18,7 @@ Needs: clang and LLD (Apple's clang does; LLD comes with the firmware's own tool
 Python with Pillow that builds the firmware (found by itself, or $PYTHON), base/ (git submodule update --init), and for
 Android and jvm a JDK ($JAVA_HOME; Gradle's own does). No Android NDK, no Emscripten: the core calls no C library."""
 import ast
+import fcntl
 import glob
 import hashlib
 import os
@@ -138,6 +139,13 @@ def generate():
     """the headers the firmware's build generates (app/fm1.toml gen: fonts, texts, names), an edition each"""
     if not (ROOT / "base/tools/gen_font.py").is_file():
         fail("no fm1-base in base/ (git submodule update --init --recursive)")
+    OUT.mkdir(exist_ok=True)
+    with open(OUT / "lock", "w") as lock:            # (Gradle builds for several places at once)
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        generate_missing()
+
+
+def generate_missing():
     want = digest(sources("app", "tools", "base/tools"), 1)
     todo = [ed for ed in EDITIONS if not (OUT / ed / "gen/stamp").is_file() or (OUT / ed / "gen/stamp").read_text() != want]
     if not todo:

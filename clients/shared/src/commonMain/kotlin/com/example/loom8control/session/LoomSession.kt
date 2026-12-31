@@ -17,6 +17,8 @@ import com.example.loom8control.engine.UsbMidiDeviceSummary
 import com.example.loom8control.midi.BleMidiLink
 import com.example.loom8control.midi.MidiSystem
 import com.example.loom8control.midi.UsbMidiBridge
+import com.example.loom8control.mirror.MirrorPicture
+import com.example.loom8control.mirror.MirrorStatus
 import com.example.loom8control.protocol.LcpConstants
 import kotlin.concurrent.Volatile
 import kotlin.random.Random
@@ -116,6 +118,11 @@ class LoomSession(
         initialConfig = _config.value,
         initialReqId = initialReqId,
     )
+
+    /** The FM-1's screen, told only while the app shows it: see [setMirrorShown]. */
+    val mirrorPicture: StateFlow<MirrorPicture> get() = engine.mirror.picture
+    val mirrorStatus: StateFlow<MirrorStatus> get() = engine.mirror.status
+    private var isMirrorShown = false
 
     private val tick: LoopTask = LoopTask { onTick() }
 
@@ -308,9 +315,18 @@ class LoomSession(
 
     fun hasAnyUsbMidiConnected(): Boolean = usbBridge.hasAnyUsbMidiConnected()
 
+    /** The FM-1's screen on this one, or not any more. */
+    fun setMirrorShown(shown: Boolean) {
+        loop.post {
+            isMirrorShown = shown
+            engine.mirror.show(shown && uiVisible)
+        }
+    }
+
     fun setUiVisible(visible: Boolean) {
         loop.post {
             uiVisible = visible
+            engine.mirror.show(isMirrorShown && visible)
             updateSearch()
             if (visible) {
                 _dashboardState.value = engine.buildUiState()

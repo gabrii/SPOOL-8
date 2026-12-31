@@ -23,6 +23,7 @@ android {
     buildTypes {
         release {
             proguardFile("keep-rules.pro")
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // (x86_64 is the emulator's)
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**", "org.jetbrains.**")
@@ -36,6 +37,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // (the screen mirror's core: ../../mirror)
+    sourceSets["main"].jniLibs.directories.add("../../mirror/build/android")
 }
 
 dependencies {
@@ -49,6 +52,10 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
+    dependsOn(":shared:mirrorAndroid")
 }
 
 // The shared code's tests (its engine, protocol and session) count as this app's.

@@ -21,6 +21,12 @@ static int mir_bt_name(int i, int n, char *t)       /* (into its own place: it i
 int plat_bta_known(int i, char *t) { return mir_bt_name(i, mir_lv.sys.bta_known, t); }
 int plat_bta_found(int i, char *t) { return mir_bt_name(mir_lv.sys.bta_known + i, mir_lv.sys.bta_known + mir_lv.sys.bta_found, t); }
 char mir_ver[12];
+#ifdef MIR_PLAY                                      /* (the tests: as the FM-1 shows it) */
+__attribute__((visibility("default"))) int mir_large;
+#define TYPE_DRAWN() (mir_large && large_type())
+#else
+#define TYPE_DRAWN() 0
+#endif
 int plat_cpu_396(void) { return mir_lv.sys.has >> 3 & 1; }
 int mir_debugpg(void) { return mir_lv.sys.has >> 4 & 1; }
 #undef CYMBALS_OK

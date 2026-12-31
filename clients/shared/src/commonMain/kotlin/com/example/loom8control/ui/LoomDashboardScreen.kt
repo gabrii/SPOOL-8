@@ -105,6 +105,7 @@ internal fun LoomDashboardScreen(
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
     large: LargeScreen = LargeScreen(),
+    mirror: MirrorPlace = MirrorPlace(),
 ) {
     val palette = remember(state.themeIx) { loomPaletteFor(state.themeIx) }
     var tapped by remember { mutableStateOf<Tapped?>(null) }
@@ -121,7 +122,7 @@ internal fun LoomDashboardScreen(
     Box(modifier.fillMaxSize()) {
         Dashboard(
             state, activeTransport, bridgeStopped, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, onTapKnob,
-            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide, large,
+            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide, large, mirror,
         )
         val at = tapped
         val options = state.options
@@ -137,6 +138,9 @@ internal fun LoomDashboardScreen(
         }
     }
 }
+
+/** The FM-1's screen in the place of the knobs: [screen] while it is shown, null while it is not. */
+internal class MirrorPlace(val onShow: (Boolean) -> Unit = {}, val screen: (@Composable (Modifier) -> Unit)? = null)
 
 /** What a large screen has besides ([WindowForm.isLarge]): the APC to play on, unless [apc] is null, a SOLO on each track, knobs to turn. */
 internal class LargeScreen(
@@ -162,6 +166,7 @@ private fun Dashboard(
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
     large: LargeScreen,
+    mirror: MirrorPlace,
 ) {
     val edges = LocalScreenEdges.current
     val form = LocalWindowForm.current
@@ -169,10 +174,10 @@ private fun Dashboard(
         val header: @Composable () -> Unit = {
             HeaderBar(
                 state, activeTransport, bridgeStopped, palette, onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide,
-                isApcShown = large.apc != null, onShowApc = large.onShowApc,
+                mirror, isApcShown = large.apc != null, onShowApc = large.onShowApc,
             )
         }
-        val knobs: @Composable (Modifier) -> Unit = {
+        val knobs: @Composable (Modifier) -> Unit = mirror.screen ?: {
             KnobArea(
                 state, palette, onTapKnob,
                 onFooterClick = { if (state.linkStatus != LinkStatus.LINKED || bridgeStopped) onOpenDevices() },
@@ -231,11 +236,12 @@ private fun Dashboard(
                         onOpenDevices = onOpenDevices,
                         onOpenSettings = onOpenSettings,
                         onOpenGuide = onOpenGuide,
+                        mirror = mirror,
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    KnobArea(
+                    mirror.screen?.invoke(Modifier.fillMaxWidth().weight(1f)) ?: KnobArea(
                         state = state,
                         palette = palette,
                         onTapKnob = onTapKnob,
@@ -262,9 +268,10 @@ private fun Dashboard(
                     onOpenDevices = onOpenDevices,
                     onOpenSettings = onOpenSettings,
                     onOpenGuide = onOpenGuide,
+                    mirror = mirror,
                 )
 
-                KnobArea(
+                mirror.screen?.invoke(Modifier.fillMaxWidth().weight(0.56f)) ?: KnobArea(
                     state = state,
                     palette = palette,
                     onTapKnob = onTapKnob,
@@ -341,6 +348,7 @@ private fun HeaderBar(
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
+    mirror: MirrorPlace,
     isApcShown: Boolean = false,
     onShowApc: ((Boolean) -> Unit)? = null,
 ) {
@@ -492,6 +500,32 @@ private fun HeaderBar(
             }
         }
 
+        Spacer(modifier = Modifier.width(5.dp))
+
+        // The FM-1's screen, there or not: a screen with what stands on it
+        val isMirrored = mirror.screen != null
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(if (isMirrored) palette.text else palette.panel)
+                .border(1.dp, palette.line, RoundedCornerShape(5.dp))
+                .clickable { mirror.onShow(!isMirrored) }
+                .semantics { contentDescription = if (isMirrored) "Hide the FM-1's screen" else "Show the FM-1's screen" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(13.dp)) {
+                val ink = if (isMirrored) palette.bg else palette.dim
+                val line = 1.4.dp.toPx()
+                drawRoundRect(
+                    ink, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(2.dp.toPx()), style = Stroke(line),
+                )
+                for ((k, wide) in listOf(0.5f, 0.3f).withIndex()) {
+                    val y = size.height * (0.36f + 0.28f * k)
+                    drawLine(ink, Offset(size.width * 0.25f, y), Offset(size.width * (0.25f + wide), y), line)
+                }
+            }
+        }
         Spacer(modifier = Modifier.width(5.dp))
 
         // The APC on the screen, there or not (its pads and the row under them)
