@@ -56,6 +56,8 @@ class ScreenMirror(
         if (shown == isShown) return
         isShown = shown
         if (!shown && isLinked && isInFirmware) send(LcpConstants.CMD_WATCH, intArrayOf(0))
+        // (a core that did not load is tried again: a browser may have been offline)
+        if (shown) cores.entries.removeAll { it.value == null }
         restart()
     }
 

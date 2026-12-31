@@ -162,6 +162,25 @@ class ScreenMirrorTest {
     }
 
     @Test
+    fun aCoreThatDidNotLoadIsTriedAgainWhenTheMirrorIsOpenedAgain() {
+        mirror.show(true)
+        mirror.onLinked(LcpConstants.CAP_MIRROR)
+        tick()
+        info()
+        info()
+        assertEquals(MirrorStatus.NOT_IN_APP, mirror.status.value)
+        cores = { FakeCore().apply { words = 8 } }
+        mirror.show(false)
+        mirror.show(true)
+        tick()
+        info()
+        info()
+        tick()
+        assertEquals(2, loads.size)
+        assertEquals(MirrorStatus.RUNNING, mirror.status.value)
+    }
+
+    @Test
     fun aCoreThatTakesLongIsFetchedOnce() {
         isLoadedLater = true
         cores = { FakeCore() }
