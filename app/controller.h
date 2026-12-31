@@ -214,6 +214,7 @@ static union {
         uint32_t on[4];                /* the notes the track sounds (engine_trk_notes) */
         uint8_t got;                   /* its multisample's regions there */
         uint8_t sd;                    /* plat_sd_state */
+        uint8_t load;                  /* synth_card_load, to the nearest whole */
     } card;
 #endif
     uint32_t raw[7];                   /* (a chunk made there: controller.c mir_smp_at) */

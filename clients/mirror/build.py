@@ -282,7 +282,7 @@ def ios_library():
 
 TARGETS = {"android": android, "ios": ios, "web": web,
            "jvm": lambda ed: native(ed, "jvm", [*jdk(), "-DMIR_JNI"], ["clients/mirror/jni.c"]),
-           "test": lambda ed: native(ed, "test", ["-g", "-DMIR_PLAY"]),
+           "test": lambda ed: native(ed, "test", ["-g", "-DMIR_PLAY", *(["-mno-global-merge"] if platform.system() == "Darwin" else [])]),
            "steps": lambda ed: web(ed, "steps", ["-DMIR_STEPS"])}
 
 

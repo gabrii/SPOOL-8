@@ -148,7 +148,8 @@ static void ctl_clear_ext_notes(int release_brain)
 }
 
 /* ---- The screen mirror (mirror.h): the chunks watched, each with the hash of what was sent of it ---- */
-#define MIR_SLOTS 96u                                /* (the most a page reads is 87) */
+#define MIR_SLOTS 96u                                /* (a page reads 85 at most, and the steps of a long pattern: they
+                                                      * take turns, clients/mirror core/api.c HELD) */
 #define MIR_OFF 0xFFFFu
 #include "mirror.h"
 static struct { uint16_t chunk, sent; } mir_slot[MIR_SLOTS];
@@ -1758,6 +1759,7 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
         for (int r = 0; r < MS_NREG; r++)
             mir_lv.card.got += (uint8_t)(synth_ms[r].e && synth_ms[r].inst == in);
         mir_lv.card.sd = (uint8_t)plat_sd_state();
+        mir_lv.card.load = (uint8_t)(synth_card_load() + 0.5f);
 #endif
     } else if (i >= MC_BTNM && i <= MC_BTNM_LAST) {  /* the names a Bluetooth page shows: as pages.c list_bt_audio */
         int n = 0;                                   /* fills them, or the MIDI device's, the one connected last */

@@ -42,6 +42,9 @@ static int mir_slice(synth_slice_t *q)
     *q = mir_lv.slice;
     return q->smp >= 0;
 }
+/* (tartan's picture: the conductor's key, scale and chord, which the engine gives its synth: engine.c) */
+#define tartan_voices(p, semis, lvl, pan) \
+    (synth_conductor(seq.brain_key, BRAIN_SCALE[seq.brain_scale % NBS], seq.brain_chord), (tartan_voices)(p, semis, lvl, pan))
 #define engine_glfo_now() (mir_lv.mod.glfo)
 #define engine_duck_now(t) ((void)(t), mir_lv.mod.duck)
 #define engine_slice_at(t, q) ((void)(t), mir_slice(q))
@@ -54,5 +57,6 @@ static int mir_grains(int32_t *pos, uint8_t *lvl, uint32_t n);
 #define engine_tulle_grains(t, p, l, n) mir_grains(p, l, n)
 #if LOOM_CARD
 int plat_sd_state(void) { return mir_lv.card.sd; }
+#define synth_card_load() ((float)mir_lv.card.load)
 #define engine_trk_notes(t, m) ((void)(t), (void)memcpy(m, mir_lv.card.on, sizeof mir_lv.card.on))
 #endif

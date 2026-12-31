@@ -240,9 +240,9 @@ static struct {
     uint8_t playing, scene_seen, scene_from, scene_made;
     uint8_t mod_pat, alg_from, mod_from, mod_tap_l, mod_learn;
     uint8_t mpick_t, mpick_p, mpick_k, thr_edit;
-    uint8_t mdr;                                     /* main_drawn (after the mirror's: mirror.h UI2) */
     uint8_t sl_k, sl_zoom, sl_start, sl_new, sl_last, sl_on, sl_fixed;
     uint8_t cat_k, cat_n;
+    uint8_t mdr;                                     /* main_drawn (after the mirror's: mirror.h UI2) */
     uint16_t wv_last, srec_span, solo_lat;
     uint16_t preset_i, pick_preset;                  /* (more than 255 presets and user slots) */
     uint16_t mod_tap;

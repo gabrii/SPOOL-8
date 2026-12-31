@@ -100,7 +100,7 @@ class ScreenMirrorTest {
     fun withoutAnAnswerItIsAskedAgain() {
         mirror.show(true)
         mirror.onLinked(LcpConstants.CAP_MIRROR)
-        repeat(30) { tick(100) }
+        repeat(8) { tick(100) }
         assertEquals(listOf(listOf(1), listOf(1)), sent())
     }
 

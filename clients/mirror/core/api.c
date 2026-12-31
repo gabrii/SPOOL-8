@@ -10,10 +10,19 @@
 #define READS_MAX 3000000u                           /* a frame's: a loop that finds no end */
 #define LET_GO_MS 1500u                              /* not read for so long, still changing: watched no more */
 
+#define TURN_MS 150u                                 /* the next chunks whose turn it is (HELD) */
+#define TURN 8u
+
 #define KEPT(c) ((c) >= MIR_SMPS)                    /* (a sample's: the same until smp_gen moves, watched or not) */
 static uint8_t sh[(MIR_PROJ + 1u) * MIR_CH];         /* the live values as sent: put back before each frame (the draws
                                                       * write over some, as the FM-1's own do) */
-static uint8_t got[MIR_N];                           /* watched, and here */
+static uint8_t got[MIR_N];                           /* 1: here (and watched, or KEPT) */
+/* A pattern of more than 100 steps or so is more than there are slots, and Steps looks through all of it (for the notes
+ * that last into the bar shown). Then the steps of its other bars take turns: HELD ones are here, but not watched, and
+ * asked for again some at a time. The bar shown and all that is no step keep their slots */
+#define HELD 2
+#define IN_PATS(c) ((c) >= MIR_PATS && (c) < MIR_LOCKS)
+static uint32_t nheld, turn_at, turn_ms;
 static uint8_t slot_of[MIR_N];                       /* its slot + 1, 0 not watched */
 static uint32_t read_ms[MIR_N];                      /* when a draw last read it (0 never) */
 static struct { uint16_t chunk; uint32_t asked; } slot[SLOTS_MAX];
@@ -37,6 +46,7 @@ static uint32_t cur[MIR_SMPS];                       /* the bytes the band being
 static uint16_t curs[1024];                          /* its chunks */
 static uint32_t curs_n;
 static uint8_t stale;                                /* a bit a band */
+static uint32_t band_ms[BANDS];                      /* when each last drew */
 static uint32_t nreads;
 
 /* ---- the reads (every load of the pages' code, clang's trace-loads) */
@@ -127,12 +137,20 @@ extern const char data_seg[] __asm("segment$start$__DATA");
 #else
 extern const char data_seg[] __asm("__dso_handle") __attribute__((visibility("hidden")));   /* (crtbeginS.o's, first in .data) */
 #endif
-API uintptr_t mir_seen[4096];                        /* (reads of memory no run has: the test names them) */
+API uintptr_t mir_seen[4096];                        /* (reads of what no chunk has: tests/mirror/run.py names them) */
+/* the parts of the FM-1's structures that each side has for itself: the ink, the theme, the drawing's checks, pointers */
+static const struct { const void *p; uint32_t n; } OWN[] = {
+    {&ui.k_n, 6}, {&ui.th, sizeof ui.th}, {&ui.bd, sizeof ui.bd}, {&ui.mr0, sizeof ui.mr0}, {&ui.frame, sizeof ui.frame},
+    {&ui.k_tp, sizeof ui.k_tp}, {&ui.mdr, 1}, {ui.sig, sizeof ui.sig}, {&seq.P, sizeof seq.P}, {&seq.par, sizeof seq.par},
+};
 API uint32_t mir_stats[2];                           /* frames left halfway, the most reads of one */
 NOTRACE static void read_unknown(uintptr_t a)
 {
     if (a - (uintptr_t)cv_px < sizeof cv_px || a - (uintptr_t)gl < sizeof gl || a < (uintptr_t)data_seg || a - (uintptr_t)data_seg > 1u << 21)
         return;                                      /* (the canvas, the list; constants, the stack) */
+    for (uint32_t i = 0; i < sizeof OWN / sizeof OWN[0]; i++)
+        if (a - (uintptr_t)OWN[i].p < OWN[i].n)
+            return;
     uint32_t h = (uint32_t)(a * 2654435761u) >> 20;
     for (int k = 0; k < 64 && mir_seen[h] != a; k++, h = (h + 1u) & 4095u)
         if (!mir_seen[h]) {
@@ -287,6 +305,30 @@ NOTRACE static void res_there(uint32_t has)           /* what the FM-1's resourc
     had = has;
     memset(ui.sig, 0, sizeof ui.sig);
 }
+/* c's value is on the screen: read just now, or by a band's last drawing */
+NOTRACE static int shown(uint32_t c)
+{
+    if (read_ms[c] == app_ms)
+        return 1;
+    for (int k = 0; k < BANDS && c < MIR_SMPS; k++)
+        if (drawn[k][c] && read_ms[c] >= band_ms[k])
+            return 1;
+    return 0;
+}
+NOTRACE static int is_shown_bar(uint32_t c)          /* a step of the bar that Steps shows, the one that is edited */
+{
+    const int t = sel_trk();
+    if (!is_seqt(t))
+        return 0;
+    const uint32_t o = (uint32_t)((uintptr_t)pst(tpat(t), ui.bar * 16) - (uintptr_t)&pats);
+    return o < sizeof pats && c >= MIR_PATS + o / MIR_CH && c <= MIR_PATS + (o + 16u * sizeof(step_t) - 1u) / MIR_CH;
+}
+NOTRACE static int can_hold(uint32_t s)              /* slot s's chunk may wait for its turn */
+{
+    const uint32_t c = slot[s].chunk;
+    return c < MIR_N && IN_PATS(c) && got[c] == 1 && !is_shown_bar(c);
+}
+NOTRACE static int is_free(uint32_t s) { return slot[s].chunk >= MIR_N || (KEPT(slot[s].chunk) && got[slot[s].chunk]); }
 NOTRACE static void slot_free(uint32_t s)
 {
     if (slot[s].chunk < MIR_N) {
@@ -317,7 +359,7 @@ NOTRACE static void live_back(void)
 NOTRACE static void want(uint32_t c)                 /* (in the order of their numbers: few runs to ask for) */
 {
     uint32_t k = ntodo;
-    if (slot_of[c] || (KEPT(c) && got[c]) || ntodo >= SLOTS_MAX)
+    if (slot_of[c] || (KEPT(c) && got[c]) || got[c] == HELD || ntodo >= SLOTS_MAX)
         return;
     while (k && todo[k - 1u] > c)
         k--;
@@ -403,7 +445,7 @@ NOTRACE API int mir_feed(int msg, const uint8_t *b, int n)
             }
             if (c < MIR_N && slot_of[c]) {
                 chunk_put(c, w);
-                if (app_ms - read_ms[c] > LET_GO_MS)  /* (a page left: what still changes there) */
+                if (app_ms - read_ms[c] > LET_GO_MS && !shown(c))   /* (a page left: what still changes there) */
                     slot_free(slot_of[c] - 1u);
             }
         }
@@ -441,6 +483,8 @@ static void draw_all(void)
         const int full = !ui.sig[SIG[i]];
         band_read(-1, 0, 0);
         DRAW[i]();
+        if (gl_n > n)
+            band_ms[i] = app_ms;
         band_read(i, full, gl_n > n);
         band_open = (uint8_t)((band_open & ~(1u << i)) | (uint32_t)miss << i);
         if (miss)
@@ -465,6 +509,12 @@ NOTRACE static int frame_end(int left)               /* left: halfway (guard.h) 
         reading[reads[i]] = 0;
         want(reads[i]);
     }
+    nheld = 0;
+    for (uint32_t c = MIR_PATS; c < MIR_LOCKS; c++)
+        if (got[c] == HELD && !slot_of[c]) {
+            got[c] = shown(c) ? HELD : 0;            /* (another pattern, another page: as if never here) */
+            nheld += got[c] != 0;
+        }
     return gl_n;
 }
 /* (at a distance, of zeros: a text without an end that is read or written on and on finds one there, and reaches nothing
@@ -526,24 +576,37 @@ NOTRACE API int mir_ask(uint8_t *out)
 {
     if (state != MIR_RUNNING)
         return 0;
-    for (uint32_t s = 0; s < nslots; s++)            /* (lost on the way) */
-        if (slot[s].chunk < MIR_N && !got[slot[s].chunk] && app_ms - slot[s].asked > ASK_AGAIN_MS) {
+    int late = 0;
+    for (uint32_t s = 0; s < nslots; s++) {
+        if (slot[s].chunk >= MIR_N || got[slot[s].chunk] == 1)
+            continue;
+        late = 1;                                    /* (on its way) */
+        if (app_ms - slot[s].asked > ASK_AGAIN_MS) {  /* (lost there) */
             slot[s].asked = app_ms;
             out[0] = (uint8_t)s, out[1] = 1, out[2] = slot[s].chunk & 0x7Fu, out[3] = (uint8_t)(slot[s].chunk >> 7);
             return 4;
         }
+    }
+    if (!ntodo && nheld && !late && app_ms - turn_ms >= TURN_MS) {
+        turn_ms = app_ms;
+        for (int lap = 0; lap < 2 && !ntodo; lap++)  /* (from where the last ended; todo stays in order) */
+            for (turn_at = lap || turn_at < MIR_PATS ? MIR_PATS : turn_at; turn_at < MIR_LOCKS && ntodo < TURN; turn_at++)
+                if (got[turn_at] == HELD && !slot_of[turn_at])
+                    todo[ntodo++] = (uint16_t)turn_at;
+    }
     if (!ntodo)
         return 0;
-    /* the first slot to take: a free one, else the one read longest ago (not by this page) */
-    uint32_t at = nslots, n = 0, old = 0;
-    for (uint32_t s = 0; s < nslots; s++) {
-        if (slot[s].chunk >= MIR_N || (KEPT(slot[s].chunk) && got[slot[s].chunk])) {
-            at = s;
-            break;
-        }
-        if (app_ms - read_ms[slot[s].chunk] > old)
-            old = app_ms - read_ms[slot[s].chunk], at = s;
+    /* the first slot to take: a free one; else, of those not on the screen, the one read longest ago; else a step's that
+     * can take turns, the one asked for longest ago; else the one read longest ago */
+    uint32_t at = nslots, n = 0, best = 0;
+    for (uint32_t s = 0; s < nslots && best < 4u << 28; s++) {
+        const uint32_t c = slot[s].chunk, free = (uint32_t)is_free(s), age = free ? 0 : app_ms - read_ms[c], since = app_ms - slot[s].asked;
+        const uint32_t v = free ? 4u << 28 : !shown(c) ? 3u << 28 | (age < 1u << 28 ? age : (1u << 28) - 1u)
+                         : can_hold(s) ? 2u << 28 | (since < 1u << 28 ? since : (1u << 28) - 1u) : age < 2u << 28 ? age : (2u << 28) - 1u;
+        if (v > best)
+            best = v, at = s;
     }
+    const int turns = best >> 28 == 2u;
     if (at == nslots)
         return 0;                                    /* (all of them in use now) */
     out[n++] = (uint8_t)at;
@@ -551,8 +614,12 @@ NOTRACE API int mir_ask(uint8_t *out)
         const uint32_t c = todo[0], n0 = n;
         uint32_t k = 0;
         while (ntodo && todo[0] == c + k && at < nslots && k < 127u &&
-               (!k && !run ? 1 : slot[at].chunk >= MIR_N || (KEPT(slot[at].chunk) && got[slot[at].chunk]))) {
+               ((!k && !run) || is_free(at) || (turns && can_hold(at)))) {
+            const uint32_t was = slot[at].chunk;
+            const int hold = turns && can_hold(at);
             slot_free(at);
+            if (hold)
+                got[was] = HELD;
             slot[at].chunk = todo[0], slot[at].asked = app_ms;
             slot_of[todo[0]] = (uint8_t)(at + 1u);
             at++, k++;

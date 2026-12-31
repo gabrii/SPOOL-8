@@ -33,7 +33,9 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(CPICK, &cpick, sizeof cpick) \
     R(MSN, ms_name, sizeof ms_name) \
     R(MSR, ms_nrec, sizeof ms_nrec) \
-    R(CARD, &mir_lv.card, sizeof mir_lv.card)
+    R(CARD, &mir_lv.card, sizeof mir_lv.card) \
+    R(NCUT, (void *)synth_notes_cut, sizeof synth_notes_cut) \
+    R(BUDG, (void *)&synth_card_budget, 4)
 #define MIR_CARD MC_CARD
 #define MIR_CARD_GATHERS(G) \
     G(REGS, &synth_ms[0].inst, sizeof(ms_reg_t), 6, 4, MS_NREG)   /* a region's instrument, keys, root */
@@ -51,7 +53,7 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(SYS, &mir_lv.sys, sizeof mir_lv.sys) \
     R(PAT, (void *)seq.ppat, 28) \
     R(BTN, &ui.btn, 8) \
-    R(UI2, &ui.wv_step, 55) \
+    R(UI2, &ui.wv_step, 64) \
     R(UI3, &ui.solo_lat, 8) \
     R(UI4, &ui.msg_until, 12) \
     R(REM, ui.rem, sizeof ui.rem + sizeof ui.chord) \
@@ -66,6 +68,9 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(MODN, &seq.mod_n, 2) \
     R(MODT, seq.mod_lane, 24) \
     R(CL, (void *)&seq.cl_on, 2) \
+    R(VOICE, (void *)&eng_voices, 1) \
+    R(VMAX, (void *)&eng_voices_max, 1) \
+    R(TRIPS, (void *)&eng_guard_count, 4) \
     R(BRAIN, (void *)&seq.brain_chord, 4) \
     R(STEP, (void *)eng_step, NSEQT) \
     R(PEAK, MIR_PEAK + NTRK, (NALLTRK - NTRK) * 2) \

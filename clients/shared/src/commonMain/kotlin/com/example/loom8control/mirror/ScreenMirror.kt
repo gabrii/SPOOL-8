@@ -161,7 +161,7 @@ class ScreenMirror(
     private companion object {
         const val INFO_BYTES = 8
         const val INFO_SD_CARD = 0x10
-        const val ASK_AGAIN_MS = 1500L
+        const val ASK_AGAIN_MS = 500L // (its answer is lost when much else is on its way: just after the hello)
         const val START_OVER_MS = 5000L
         const val CLOCK_AGAIN_MS = 5 * 60_000L
     }

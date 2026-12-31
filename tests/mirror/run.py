@@ -6,15 +6,19 @@ pixel. They may differ while something moves: a wave that runs on its own, a fla
 draws a moment after the mirror does. Two that stay different while neither moves are a fault: the page reads a value that
 the app doesn't get (app/mirror.h), or the core did not draw again.
 
-  python3 tests/mirror/run.py                    after ./build.sh --host (the core is built here)
+  python3 tests/mirror/run.py                    after ./build.sh --host (the core is built here), and with the samples
+                                                 that tests/run_tests.sh makes in build/gen
   python3 tests/mirror/run.py lfoview beat       these scenarios only
   python3 tests/mirror/run.py --card             the SD card edition (./build.sh --card --host), tests/card's too
+
+What a page reads that the FM-1 never sends is named too, even where both screens happen to look the same.
 
 Then all of it over a link as slow as Bluetooth's, where values come late: the core has to come back from every frame, and
 the browser's build (32-bit) goes through the same messages and has to draw the same lists (replay.mjs; needs node). Last,
 random values (fuzz.c): it may draw what it likes, but not take the app down with it.
 A page that differs: LOOM_MIRROR_SHOT=a.ppm LOOM_MIRROR_PAGE=N LOOM_MIRROR_STUCK=1 with the scenario draws both."""
 import argparse
+import bisect
 import collections
 import os
 import platform
@@ -30,6 +34,32 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = 9                                             # simulators at once
 WAIT_MS = 400                                        # the longest a page may lack a value (its link has no delay here)
 LIST_PX = 40                                         # the list's 1/64 pixels, played back
+# what the pages read that no chunk has and need not have: the core sets it itself. The drawing's state, what it keeps
+# from frame to frame (a function's own statics too: any), the list's rows, names built as they are shown; the core's own;
+# tables made at the start; the meters (a message of their own); a sample's count and size, only told apart by their changes
+OWN = set("""
+    LFONT_L LFONT_M band_open bot_short cv_h cv_oy cv_w cv_y1 dk_at gl_at gl_n gl_pen gl_run gl_runc kn_of loom_track lparam lpname
+    lst lt_f lt_on mix_db mv_dot mv_sus pad_lvl pic_f pic_lvl setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
+    mir_large mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
+    dk_ring eknob eknob_ready smp_wt_far synth_wt cd_chord cd_key cd_mask
+    eng_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
+
+
+def unknown_reads(core, files):
+    """the names of what was read, by scenario, that no chunk has and OWN does not list"""
+    nm = subprocess.run(["nm", "-n", core], capture_output=True, text=True, check=True).stdout
+    sy = [(int(q[0], 16), q[2][1:]) for q in map(str.split, nm.splitlines()) if len(q) == 3]
+    at, base = [a for a, _ in sy], next(a for a, n in sy if n == "mir_frame")
+    out = collections.defaultdict(lambda: (set(), set()))
+    for name, f in files:
+        for v in f.read_text().split():
+            v = (int(v, 16) + base) & (1 << 64) - 1
+            i = bisect.bisect_right(at, v) - 1
+            n = sy[i][1]
+            if n not in OWN and "." not in n:
+                out[n][0].add(v - at[i])
+                out[n][1].add(name)
+    return out
 
 
 def page_names():
@@ -78,6 +108,8 @@ def main():
                 env |= {"LOOM_MIRROR_RATE": str(a.rate or 96), "LOOM_MIRROR_LAG": str(a.lag)}
             if rec:
                 env["LOOM_MIRROR_REC"] = str(Path(tmp) / (name + ".rec"))
+            else:
+                env["LOOM_MIRROR_SEEN"] = str(out / "seen")
             subprocess.run([sim, f, out], cwd=cwd, env=env, capture_output=True, timeout=100)
             shutil.rmtree(cwd / "build", ignore_errors=True) if cwd != ROOT else None
             return f, rec, (out / "counts").read_text().split("\n") if (out / "counts").exists() else None
@@ -110,6 +142,9 @@ def main():
             print(f"  {a.rate * 62.5 / 1000:.1f} KB/s, {a.lag * 16} ms each way: {len(waits)} waits for a value, half of them up to {at[0]} ms, "
                   f"nine of ten {at[1]}, 99 of 100 {at[2]}, the longest:")
             print("   ", ", ".join(f"{ms} ms {'list over ' if p >= 64 else ''}{page_names()[p % 64]} ({s})" for ms, p, s in waits[:-13:-1]))
+        for ms, p, by in sorted(waits, reverse=True):
+            if not a.rate and ms > WAIT_MS:
+                print(f"  A WAIT OF {ms} ms: {'list over ' if p >= 64 else ''}{names[p % 64]} ({by})")
         ok = lworst <= LIST_PX and wait <= WAIT_MS and not (set(failed) - NO_FILES)
         for p, (b, stuck, w, where) in sorted(pages.items(), key=lambda x: -x[1][0]):
             name = names[p % 64] if p % 64 < len(names) else str(p % 64)
@@ -118,6 +153,16 @@ def main():
             ok &= not stuck
         if failed:
             print("  not run:", *failed)
+        gone = [b for b in BANKS if not (ROOT / "build/gen" / b).exists()] if not a.scenario else []
+        if gone:                                     # (without them the pages of the player's samples show nothing)
+            print("  NO SAMPLES TO TEST WITH (tests/run_tests.sh makes them): build/gen/", *gone)
+            ok &= a.card
+        if platform.system() == "Darwin":            # (its symbols as this names them)
+            seen = [(f.parent.name.split(".", 1)[1], f) for f in Path(tmp).glob("*/seen")]
+            ok &= bool(seen)
+            for n, (where, by) in sorted(unknown_reads(core, seen).items()):
+                ok = False
+                print(f"  READ BUT NEVER SENT: {n} at {sorted(where)[:8]} ({' '.join(sorted(by)[:4])}): a run in app/mirror.h, or OWN")
         if node:
             recs = sorted(map(str, Path(tmp).glob("*.rec")))
             wasm = ROOT / f"clients/mirror/build/steps/mirror_{ed}.wasm"
@@ -152,6 +197,7 @@ def main():
     return 0 if ok else 1
 
 
+BANKS = "user_bank.bin user_bank.syx cuts_bank.bin cuts_full.bin cuts_sizes.bin breaks.bin".split()
 NO_FILES = {"migrate37", "upload"}                   # (these need a file that run_tests.sh makes first)
 
 if __name__ == "__main__":

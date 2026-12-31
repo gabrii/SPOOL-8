@@ -3,7 +3,8 @@
  * app's core, clients/mirror/build.py test) a script runs with that app linked to it. Its messages go to the core and
  * the core's requests come back; after each frame the core's picture is compared with the screen. LOOM_MIRROR_OUT=FILE
  * gets the counts as the script ends; LOOM_MIRROR_SHOT=FILE.ppm the first two that differ (the screen left, the
- * core's right; of page LOOM_MIRROR_PAGE only, with LOOM_MIRROR_STUCK two that stay so). LOOM_MIRROR_REC=FILE: every message, frame and request, for
+ * core's right; of page LOOM_MIRROR_PAGE only, with LOOM_MIRROR_STUCK two that stay so). LOOM_MIRROR_SEEN=FILE: where
+ * the pages read what no chunk has (run.py names it). LOOM_MIRROR_REC=FILE: every message, frame and request, for
  * replay.mjs to run through the browser's build. LOOM_MIRROR_RATE=BYTES a frame and LOOM_MIRROR_LAG=FRAMES each way: a
  * link as slow as Bluetooth's (else what is sent is there at once) */
 #include <dlfcn.h>
@@ -12,6 +13,7 @@ static struct {
     const int16_t *(*list)(void);
     void (*reset)(void), (*play)(void), (*peaks)(const uint16_t *);
     const uint32_t *stats;                          /* (frames left halfway) */
+    const uintptr_t *seen;                          /* (reads of what no chunk has) */
     uint16_t (*px)[240 * 240];                      /* what its pages draw, and its list played back (core/gfx_play.h) */
     FILE *rec;
     uint32_t at, quiet;                             /* hsx_out read so far; frames since it lacked a value */
@@ -24,6 +26,7 @@ static struct {
     int nwaits;
     long frames, settled, bad, list_bad, waited, tx, rx, msgs;
     int worst, list_worst, wait_ms;
+    uint32_t told, asked;                           /* the FM-1 answered; when it was asked to */
     struct { long n, bad, stuck; int worst; } page[128];   /* (stuck: not the same, and neither has moved for STUCK_MS) */
 } hm;
 #define HM_BLE 96                                    /* (controller.c CTL_BQ: what waits for Bluetooth at most) */
@@ -38,7 +41,7 @@ static void hm_send(const uint8_t *a, uint32_t n, uint8_t cmd)
 }
 static void hm_link(void)                           /* as the app when it links: hello, and the mirror on */
 {
-    hm.quiet = 0;
+    hm.quiet = 0, hm.told = 0, hm.asked = plat_ms();
     hm.at = hsx_n, hm.asks_r = hm.asks_w;
     for (int i = 0; i < 8; i++)
         hm.had[i] = hsx_n;
@@ -56,7 +59,7 @@ static void hm_out(void)
     if (!f)
         return;
     fprintf(f, "%ld %ld %ld %d %ld %d %ld %ld %ld %ld %d %u\n", hm.frames, hm.settled, hm.bad, hm.worst, hm.list_bad, hm.list_worst,
-            hm.waited, hm.tx, hm.msgs, hm.rx, hm.wait_ms, *hm.stats);
+            hm.waited, hm.tx, hm.msgs, hm.rx, hm.told || !plat_usb_session() ? hm.wait_ms : 9999, *hm.stats);   /* (never answered: a fault) */
     for (int i = 0; i < hm.nwaits; i++)
         fprintf(f, "%d:%d%c", hm.waits_ms[i], hm.waits_at[i], i == hm.nwaits - 1 ? '\n' : ' ');
     if (!hm.nwaits)
@@ -65,6 +68,13 @@ static void hm_out(void)
         if (hm.page[i].bad)
             fprintf(f, "%d %ld %ld %d %ld\n", i, hm.page[i].bad, hm.page[i].n, hm.page[i].worst, hm.page[i].stuck);
     fclose(f);
+    const char *seen = getenv("LOOM_MIRROR_SEEN");  /* (what the pages read there and no chunk has, as places in the core) */
+    FILE *g = seen && hm.seen ? fopen(seen, "w") : 0;
+    for (int i = 0; g && i < 4096; i++)
+        if (hm.seen[i])
+            fprintf(g, "%lx\n", (unsigned long)(hm.seen[i] - (uintptr_t)hm.frame));
+    if (g)
+        fclose(g);
 }
 static void hm_shot(int page)
 {
@@ -98,7 +108,7 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         }
         if ((on = d != 0) != 0) {
 #define HM(f) *(void **)&hm.f = dlsym(d, "mir_" #f)
-            HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(px), HM(stats);
+            HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(px), HM(stats), HM(seen);
 #undef HM
             hm.rec = rec ? fopen(rec, "wb") : 0;
             hm.rate = getenv("LOOM_MIRROR_RATE") ? atoi(getenv("LOOM_MIRROR_RATE")) : 0;
@@ -133,8 +143,10 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         hm.at += n;
         hm.tx += n, hm.msgs++;
         if (n > 7 && f[1] == 0x7D && f[2] == 0x4C && f[3] == 0x50)
-            hm.feed(f[5], f + 6, (int)n - 7);
+            hm.told |= f[5] == LCP_MSG_MIRROR_INFO, hm.feed(f[5], f + 6, (int)n - 7);
     }
+    if (!hm.told && plat_ms() - hm.asked >= 500u)   /* (its answer lost, the ring full: again, as ScreenMirror.kt) */
+        hm.asked = plat_ms(), hm_send((const uint8_t[]){1}, 1, LCP_CMD_WATCH);
     if (hm.rec)
         hm_w32(2), hm_w32(plat_ms()), hm_w32(hm.at - from), fwrite(hsx_out + from, 1, hm.at - from, hm.rec);
     if (hsx_n > HSX_KEEP / 2u && hm.at == hsx_n)
@@ -164,6 +176,8 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         hm_w32(0);
     hm.frames++;
     hm.waited += hm.waits() != 0;
+    if (!hm.told)
+        hm.lacks = plat_ms();                       /* (a value's wait: from the answer on) */
     hm.quiet = hm.waits() || hm.tx - tx > (long)HSX_RING ? 0 : hm.quiet + 1;   /* (much changed at once: more is to come) */
     hsx_q = !hm.rate ? 0 : hsx_n - hm.at < HM_BLE ? HSX_RING - (HM_BLE - (hsx_n - hm.at)) / 3u : HSX_RING;   /* (packets of 3) */
     if (hm.waits()) {
