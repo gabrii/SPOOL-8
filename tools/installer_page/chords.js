@@ -53,6 +53,7 @@ for (const box of document.querySelectorAll(".chords")) {
       const [name, , , borrowed] = chords()[k];
       key.lastElementChild.textContent = name;
       key.classList.toggle("borrowed", !!borrowed);
+      key.classList.toggle("long", name.length > 5);
       key.setAttribute("aria-label", `Key ${k + 1}: ${name}${next >> k & 1 ? ", goes well next" : ""}`);
     });
     const line = `${chords()[last][0]}: ${chords()[last][1].map((n) => NOTES[n % 12] + (Math.floor(n / 12) - 1)).join(" ")}`;

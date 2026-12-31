@@ -43,19 +43,21 @@
   .both img { display: block; width: 100%; height: auto; margin: .3rem 0 .8rem; border-radius: 8px; }
   .both b { display: block; color: var(--ink); }
   .wire { max-width: 40rem; }
-  /* the FM-1's keys, to play its chords (chords.js): 16 white ones and the black ones between them, or only the 8 with chords */
-  .chords { --glow: #56565f; --name: 1.5cqw; margin-top: 2.4rem; container-type: inline-size; }   /* (the longest name, Bb7sus4, fits its key) */
+  /* the FM-1's keys, to play its chords (chords.js), as the site's drawings have them (drawings.py fm1): 16 white ones and the
+     black ones between them, or only the 8 with chords. A long name is in smaller letters, to fit its key */
+  .chords { --glow: #74747e; --name: 1.6cqw; --long: 1.28cqw; margin-top: 2.4rem; container-type: inline-size; }
   .chords .tabs { gap: 8px 1.6rem; margin: 0; }
   .chords .tabs > div { display: flex; flex-wrap: wrap; gap: 8px; }
   .chords .tabs button { --track: #f4c83c; }
-  .keys { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 7px 0; margin: 1.1rem 0 1rem; padding: 14px 11px; border: 1px solid var(--rule); border-radius: 22px; background: #26262c;
+  .keys { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 12px 0; margin: 1.2rem 0 1rem; padding: 18px 12px; border-radius: 34px; background: var(--weft);
           touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .keys > * { grid-column: calc(var(--x) + 1) / span 2; grid-row: 2; height: 7.4rem; margin: 0 3px; padding: .5rem 0 .7rem; border-radius: 12px; background: #101014; color: #a2a2aa; cursor: pointer;
-              display: flex; flex-direction: column; justify-content: space-between; align-items: center; box-shadow: none; }
-  .keys > .black { grid-row: 1; height: 5rem; }
+  .keys > * { grid-column: calc(var(--x) + 1) / span 2; grid-row: 2; height: 9rem; margin: 0 9%; padding: 0; border-radius: 10rem; background: #141418; color: #a2a2aa; cursor: pointer;
+              display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .3rem; }
+  .keys > .black { grid-row: 1; height: 6rem; }
   .keys > :hover { filter: none; }
-  .keys small { font: 500 .85rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; opacity: .75; }
+  .keys small { font: 500 .85rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; opacity: .8; }
   .keys b { font: 700 min(1.05rem, var(--name))/1.3 "Barlow Semi Condensed", "Barlow", sans-serif; color: inherit; }
+  .keys .long b { font-size: min(.95rem, var(--long)); }
   .keys .borrowed b { box-shadow: 0 2px; }
   .keys [data-lit=glow] { background: var(--glow); color: #fff; }
   .keys [data-lit=more] { background: #ebebee; color: #101014; box-shadow: 0 0 16px rgb(235 235 238 / .35); }
@@ -63,7 +65,7 @@
   .told { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2.4rem; font-size: .95rem; color: var(--muted); }
   .told p { margin: 0; }
   .told .said { font-size: 1.125rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .told i { display: inline-block; width: .85em; height: .85em; margin-right: .4em; border-radius: 3px; vertical-align: -.08em; background: var(--glow); }
+  .told i { display: inline-block; width: .85em; height: .85em; margin-right: .4em; border-radius: 50%; vertical-align: -.08em; background: var(--glow); }
   .told i.more { background: #ebebee; }
   .told p + p { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
   .told span { white-space: nowrap; }
@@ -71,12 +73,12 @@
   .fixes li { margin-bottom: .5rem; }
   .last { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2.4rem; }
   .jump a:focus-visible { border-radius: 2rem; }
-  @media (max-width: 60rem) {
-    .points.three { grid-template-columns: 1fr; }
-    .chords { --name: 4.4cqw; }
-    .keys { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: 34rem; }
+  @media (max-width: 66rem) {
+    .chords { --name: 4.6cqw; --long: 3.8cqw; }
+    .keys { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: 26rem; box-sizing: border-box; }
     .keys > :not(button) { display: none; }
   }
+  @media (max-width: 60rem) { .points.three { grid-template-columns: 1fr; } }
   @media (max-width: 44rem) {
     .intro { padding-block: 2.6rem 2rem; }
     .part { padding-block: 3.5rem; }
@@ -99,7 +101,7 @@
       <li><a href="#app">The app</a></li>
       <li><a href="#controller">The controller</a></li>
       <li><a href="#fm-1">On the FM-1</a></li>
-      <li><a href="#chords">Chords</a></li>
+      <li><a href="#chords">Chord pads</a></li>
       <li><a href="#fixes">Fixes</a></li>
       <li><a href="#installer">Installing</a></li>
       <li><a href="#same">What stays the same</a></li>
@@ -173,8 +175,8 @@
 
   <section class="part screen" id="chords">
     <div class="in">
-      <h2>A whole chord under one finger</h2>
-      <p>The FM-1's first 8 keys can each play a chord, from a set of eight that go together. Try them here: press a key, then one that glows brighter.</p>
+      <h2>Chord pads</h2>
+      <p>The FM-1's first 8 keys can be chord pads: each plays a chord, from a set of eight that go together. Try them here: press one, then one that glows brighter.</p>
       {{CHORDS}}
       <div class="points">
         <div class="broad" style="--c: #f4c83c"><img src="../manual/img/screen-chords.png" width="480" height="480" loading="lazy" alt="The FM-1's Chords page: eight chords laid out as its keys, each with its name, and four knobs: set, root, type and inversion.">
