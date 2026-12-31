@@ -145,7 +145,8 @@ def main():
             if a.drop:
                 env["LOOM_MIRROR_DROP"] = a.drop
             if rec in ("0", "1"):
-                env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_PIC": str(out / "pic")}
+                # (one load for both: by the host's own timing the overload guard cuts voices in one and not in the other)
+                env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_PIC": str(out / "pic"), "LOOM_LOAD": "0"}
                 lines = [x for x in f.read_text().splitlines(True) if not x.startswith("large ")]
                 f = out / f.name
                 f.write_text("".join([f"large {rec}\n", *lines]))
