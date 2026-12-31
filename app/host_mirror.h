@@ -15,7 +15,7 @@ static struct {
     const uint32_t *stats;                          /* (frames left halfway) */
     const uintptr_t *seen;                          /* (reads of what no chunk has) */
     uint16_t (*px)[240 * 240];                      /* what its pages draw, and its list played back (core/gfx_play.h) */
-    FILE *rec;
+    FILE *rec, *pic;
     uint32_t at, quiet;                             /* hsx_out read so far; frames since it lacked a value */
     uint32_t moved, lacks;                          /* when either picture last changed; since when it lacks one */
     int rate, lag, budget;
@@ -113,7 +113,8 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
             hm.rec = rec ? fopen(rec, "wb") : 0;
             hm.rate = getenv("LOOM_MIRROR_RATE") ? atoi(getenv("LOOM_MIRROR_RATE")) : 0;
             hm.lag = getenv("LOOM_MIRROR_LAG") ? atoi(getenv("LOOM_MIRROR_LAG")) & 7 : 0;
-            *(int *)dlsym(d, "mir_large") = !hm.rec;   /* (large type where a script sets it: the app itself has none) */
+            hm.pic = getenv("LOOM_MIRROR_PIC") ? fopen(getenv("LOOM_MIRROR_PIC"), "wb") : 0;
+            *(int *)dlsym(d, "mir_large") = !hm.rec && !hm.pic;   /* (large type where a script sets it: the app itself has none) */
             atexit(hm_out);
             hm_link();
         }
@@ -191,9 +192,19 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     static uint16_t was[2][240 * 240];
     if (memcmp(was[0], fb, sizeof was[0]) || memcmp(was[1], hm.px[0], sizeof was[1]))
         memcpy(was[0], fb, sizeof was[0]), memcpy(was[1], hm.px[0], sizeof was[1]), hm.moved = plat_ms();
+    const int page = (lst.open ? 64 : 0) + ui.page;
+    if (hm.pic) {                                   /* (the app's picture alone, whatever type the FM-1 has: run.py's types) */
+        uint32_t h = 2166136261u;
+        for (int i = 0; i < 240 * 240; i++)
+            h = (h ^ hm.px[0][i]) * 16777619u;
+        const uint32_t w[3] = {plat_ms(), hm.quiet < 2 ? 0xFFFFFFFFu : (uint32_t)page, h};
+        fwrite(w, 4, 3, hm.pic);
+        if (getenv("LOOM_MIRROR_PIC_MS") && (uint32_t)atoi(getenv("LOOM_MIRROR_PIC_MS")) == plat_ms())
+            hm_shot(page);
+        return;
+    }
     if (hm.quiet < 2)
         return;
-    const int page = (lst.open ? 64 : 0) + ui.page;
     int bad = 0, list = 0;
     for (int i = 0; i < 240 * 240; i++)
         bad += fb[i] != hm.px[0][i], list += hm.px[0][i] != hm.px[1][i] && hm_far(hm.px[0][i], hm.px[1][i]);

@@ -13,6 +13,8 @@ the app doesn't get (app/mirror.h), or the core did not draw again.
 
 What a page reads that the FM-1 never sends is named too, even where both screens happen to look the same.
 
+The app draws the small type whatever the FM-1 is set to: each scenario runs with the FM-1 in either, for one picture.
+
 Then all of it over a link as slow as Bluetooth's, where values come late: the core has to come back from every frame, and
 the browser's build (32-bit) goes through the same messages and has to draw the same lists (replay.mjs; needs node). Last,
 random values (fuzz.c): it may draw what it likes, but not take the app down with it.
@@ -24,6 +26,7 @@ import os
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -33,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORK = 9                                             # simulators at once
 WAIT_MS = 400                                        # the longest a page may lack a value (its link has no delay here)
+TYPE_MS = 300                                        # as long may the FM-1's two types be drawn apart (a change on its way)
 LIST_PX = 40                                         # the list's 1/64 pixels, played back
 # what the pages read that no chunk has and need not have: the core sets it itself. The drawing's state, what it keeps
 # from frame to frame (a function's own statics too: any), the list's rows, names built as they are shown; the core's own;
@@ -40,7 +44,7 @@ LIST_PX = 40                                         # the list's 1/64 pixels, p
 OWN = set("""
     LFONT_L LFONT_M band_open bot_short cv_h cv_oy cv_w cv_y1 dk_at gl_at gl_n gl_pen gl_run gl_runc kn_of loom_track lparam lpname
     lst lt_f lt_on mix_db mv_dot mv_sus pad_lvl pic_f pic_lvl setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
-    mir_large mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
+    mir_large mir_lg mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
     dk_ring eknob eknob_ready smp_wt_far synth_wt cd_chord cd_key cd_mask
     eng_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
 
@@ -93,10 +97,10 @@ def main():
             image = Path(tmp) / "card.img"
             subprocess.run([sys.executable, ROOT / "tests/card/make_image.py", image], check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
 
-        def one(job):
+        def one(job):                                # (rec: 0 compared, 1 recorded, "0" / "1" the FM-1 in small, large type)
             f, rec = job
             name = f"{f.parent.name}.{f.stem}"
-            out, cwd = Path(tmp) / f"{name}{'.r' if rec else ''}", ROOT
+            out, cwd = Path(tmp) / f"{name}{f'.{rec}' if rec else ''}", ROOT
             out.mkdir()
             if f.parent.name == "card":
                 cwd = out / "w"
@@ -106,12 +110,20 @@ def main():
             env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_OUT": str(out / "counts")}
             if a.rate or rec:                        # (recorded: with values that come late, as over Bluetooth)
                 env |= {"LOOM_MIRROR_RATE": str(a.rate or 96), "LOOM_MIRROR_LAG": str(a.lag)}
-            if rec:
+            if rec in ("0", "1"):
+                env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_PIC": str(out / "pic")}
+                lines = [x for x in f.read_text().splitlines(True) if not x.startswith("large ")]
+                f = out / f.name
+                f.write_text("".join([f"large {rec}\n", *lines]))
+            elif rec:
                 env["LOOM_MIRROR_REC"] = str(Path(tmp) / (name + ".rec"))
             else:
                 env["LOOM_MIRROR_SEEN"] = str(out / "seen")
             subprocess.run([sim, f, out], cwd=cwd, env=env, capture_output=True, timeout=100)
             shutil.rmtree(cwd / "build", ignore_errors=True) if cwd != ROOT else None
+            if rec in ("0", "1"):
+                b = (out / "pic").read_bytes() if (out / "pic").exists() else b""
+                return {t: (p, h) for t, p, h in struct.iter_unpack("<III", b[:len(b) // 12 * 12]) if p < 64}
             return f, rec, (out / "counts").read_text().split("\n") if (out / "counts").exists() else None
 
         jobs = [(f, rec) for f in files for rec in ((False, True) if node else (False,))]
@@ -131,6 +143,17 @@ def main():
                     q = pages[p]
                     q[0], q[1], q[2] = q[0] + bad, q[1] + stuck, max(q[2], worst)
                     q[3] += [f.stem] * (stuck > 0)
+        kept, typed = collections.defaultdict(dict), 0
+        if not a.rate:                               # the app has the small type whatever the FM-1 has: the same picture
+            with ThreadPoolExecutor(WORK) as ex:     # (not the menus': they start at the FM-1's row)
+                pics = list(ex.map(one, [(f, k) for f in files for k in "01"]))
+            for f, small, large in zip(files, pics[::2], pics[1::2]):
+                since = 0
+                for t in sorted(small.keys() & large.keys()):
+                    typed += 1
+                    since = 0 if small[t] == large[t] else since or t
+                    if since and t - since > TYPE_MS:
+                        kept[small[t][0]].setdefault(f.stem, since)
         frames, settled, bad, worst, lbad, lworst, waited, tx, msgs, rx, wait, _ = tot
         print(f"{len(files)} scenarios, {frames} frames ({waited} waiting for a value, {wait} ms at most), {settled} compared: {bad} not as the FM-1's; "
               f"the list played back at most {lworst} pixels off")
@@ -151,6 +174,11 @@ def main():
             print(f"  {'list over ' if p >= 64 else ''}{name} ({p}): {b} frames, at most {w} pixels" +
                   (f"; {stuck} STUCK ({' '.join(where[:6])})" if stuck else ""))
             ok &= not stuck
+        if not a.rate:
+            print(f"  {typed} pictures with the FM-1 in small and in large type: the same" + (" but" if kept else ""))
+            for p, where in sorted(kept.items()):
+                print(f"  THE FM-1'S TYPE SHOWS: {names[p]} ({', '.join(f'{n} at {t} ms' for n, t in list(where.items())[:4])})")
+            ok &= not kept and typed > 0
         if failed:
             print("  not run:", *failed)
         gone = [b for b in BANKS if not (ROOT / "build/gen" / b).exists()] if not a.scenario else []

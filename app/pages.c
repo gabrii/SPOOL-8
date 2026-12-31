@@ -879,6 +879,12 @@ static uint16_t ui_col(uint32_t c)
         return (&theme->bg)[c];
     return c == CK_NOW ? k_now : c == CK_TINT ? k_tint : c == CK_AUX ? theme->aux : k_mid;
 }
+#ifdef MIR_CORE                                      /* (the app's own: ui.lg comes from the FM-1 with ui's other bytes) */
+static uint8_t mir_lg;
+#define large_on mir_lg
+#else
+#define large_on (ui.lg)
+#endif
 enum { FT_XS, FT_S, FT_B, FT_M, FT_L, FT_LXS, FT_LS, FT_LB, FT_LM, FT_S_CAP, FT_B_LS, FT_XS_LS };
 static const felucca_font_t *ui_font(uint32_t f)
 {
@@ -891,7 +897,7 @@ static const felucca_font_t *ui_font(uint32_t f)
     if (f == FT_B_LS)
         return lt_on ? &LFONT_S : lt_f[2];
     if (f == FT_XS_LS)                               /* (the setting, not lt_on: Steps draws with that off) */
-        return ui.lg ? &LFONT_S : &LFONT_XS;
+        return large_on ? &LFONT_S : &LFONT_XS;
     return FX[f < 9u ? f - 4u : 1u];
 }
 #define S16(x) (__builtin_constant_p(x) ? (int32_t)(int16_t)(x) : (int32_t)(x))
@@ -1018,7 +1024,6 @@ static const bands_t BANDS[3] = {{20, 20, 124, 144, 14, 158, 50, 208, 224},
                                  {27, 27, 89, 116, 24, 140, 68, 208, 224},
                                  {27, 27, 105, 132, 24, 156, 68, 224, 224}};   /* (large, Steps: one hint row) */
 #define band (ui.bd)
-#define large_on (ui.lg)
 #define HDR_H (band->hdr_h)
 #define MAIN_Y (band->main_y)
 #define MAIN_H (band->main_h)
