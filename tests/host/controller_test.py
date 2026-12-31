@@ -1876,15 +1876,18 @@ def test_engine_pick():
 
 def chunks_of(m):
     """a CHUNK message's chunks: {number: its bytes, the zeros left out}"""
-    d, i, out = m["raw"], 0, {}
-    while i < len(d):
-        c, n, i = d[i] | d[i + 1] << 7, d[i + 2], i + 3
-        b = bytearray()
-        for k in range(n):
-            b.append(d[i + k // 7 * 8 + 1 + k % 7] | (d[i + k // 7 * 8] >> k % 7 & 1) << 7)
-        assert n <= 28 and (not b or b[-1]), f"chunk {c}: {n} bytes, a zero at its end"
-        out[c], i = bytes(b), i + n + (n + 6) // 7
-    assert i == len(d), "a CHUNK message cut short"
+    d, out = iter(m["raw"]), {}
+    for lo in d:
+        c, g, b = lo | next(d) << 7, next(d), bytearray(28)
+        for k in range(g & 7):
+            at = [k * 7 + x for x in range(7) if (mask >> x & 1 if x else (mask := next(d)) & 1)]
+            for x in at:
+                b[x] = next(d)
+            assert at or k + 1 < g & 7, f"chunk {c}: nothing in its last group"
+            for x in range(7) if g >> 3 + k & 1 and (top := next(d)) else ():
+                b[k * 7 + x] |= (top >> x & 1) << 7
+            assert all(b[x] for x in at), f"chunk {c}: a zero sent"
+        out[c] = bytes(b)
     return out
 
 

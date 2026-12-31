@@ -14,13 +14,18 @@ static void (*reset)(void);
 static uint16_t slot[128];
 static void chunk(uint32_t c, int kind)
 {
-    uint8_t b[40] = {c & 127, (uint8_t)(c >> 7), 28}, *p = b + 3;
-    for (int i = 0; i < 28; i++) {
-        if (i % 7 == 0)
-            *p++ = (uint8_t)(kind == 0 ? 0 : rnd(3) ? 0 : rnd(128));
-        *p++ = (uint8_t)(kind == 0 ? 0 : kind == 1 ? rnd(128) : rnd(4) ? rnd(3) : rnd(128));
+    uint8_t b[40] = {c & 127, (uint8_t)(c >> 7), 0}, *p = b + 3;
+    if (kind) {                                      /* (every byte of its four groups, and their top bits) */
+        b[2] = 0x7C;
+        for (int i = 0; i < 28; i++) {
+            if (i % 7 == 0)
+                *p++ = 127;
+            *p++ = (uint8_t)(kind == 1 ? rnd(128) : rnd(4) ? rnd(3) : rnd(128));
+            if (i % 7 == 6)
+                *p++ = (uint8_t)(rnd(3) ? 0 : rnd(128));
+        }
     }
-    feed(0x57, b, 3 + 32);
+    feed(0x57, b, (int)(p - b));
 }
 int main(int n, char **v)
 {

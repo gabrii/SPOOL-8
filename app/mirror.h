@@ -13,9 +13,9 @@
  * (or the app) that goes with it */
 #pragma once
 
-#define MIR_CH 28u                                   /* a chunk's bytes, at most (32 as 7-bit bytes) */
-#define MIR_MSG 72u                                  /* a message's payload, at most: two whole chunks (Bluetooth's queue:
-                                                      * 96 bytes) */
+#define MIR_CH 28u                                   /* a chunk's bytes, at most */
+#define MIR_PACKED 39u                               /* a chunk in a message, at most (controller.h LCP_MSG_CHUNK) */
+#define MIR_MSG 89u                                  /* a message's payload, at most: 96 bytes in all, Bluetooth's queue */
 
 #ifdef MIR_CORE                                      /* (the app's build: into what the pages take these from) */
 #define MIR_PEAK eng_peak
@@ -51,7 +51,7 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(SYS, &mir_lv.sys, sizeof mir_lv.sys) \
     R(PAT, (void *)seq.ppat, 28) \
     R(BTN, &ui.btn, 8) \
-    R(UI2, &ui.wv_step, 56) \
+    R(UI2, &ui.wv_step, 55) \
     R(UI3, &ui.solo_lat, 8) \
     R(UI4, &ui.msg_until, 12) \
     R(REM, ui.rem, sizeof ui.rem + sizeof ui.chord) \

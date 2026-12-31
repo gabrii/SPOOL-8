@@ -14,12 +14,13 @@ const feed = (msg, b) => {
   return core.mir_feed(msg, io, b.length);
 };
 const chunk = (c, kind) => {
-  const b = [c & 127, c >> 7, 28];
-  for (let i = 0; i < 28; i++) {
-    if (i % 7 === 0) b.push(kind && !rnd(3) ? rnd(128) : 0);
-    b.push(!kind ? 0 : kind === 1 || !rnd(4) ? rnd(128) : rnd(3));
+  const b = [c & 127, c >> 7, kind ? 0x7C : 0];
+  for (let i = 0; kind && i < 28; i++) {             // (every byte of its four groups, and their top bits)
+    if (i % 7 === 0) b.push(127);
+    b.push(kind === 1 || !rnd(4) ? rnd(128) : rnd(3));
+    if (i % 7 === 6) b.push(rnd(3) ? 0 : rnd(128));
   }
-  feed(0x58 - 1, b);
+  feed(0x57, b);
 };
 const info = (id) => (core.mir_reset(), feed(0x58, [id & 127, id >> 7, 96, 0, 0, 0, 0, 0]));
 let id = 0;

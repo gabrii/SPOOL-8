@@ -223,7 +223,6 @@ static struct {
     uint8_t pick_kit, pick_kslot;                    /* a kit track's KIT and SAVE KIT */
     uint8_t scene_pg;                                /* Arrange, Song: the white keys are scenes 1-16 (0) or 17-32 (1) */
     uint8_t len_key;                                 /* a later step held with the first alone, + 1 */
-    uint8_t mdr;
     uint8_t any_btn;
     uint8_t msg_kind, msg_no;
     uint8_t bar_want, bar_cut;                       /* the bar chosen, which a shorter track shows its last bar for */
@@ -241,6 +240,7 @@ static struct {
     uint8_t playing, scene_seen, scene_from, scene_made;
     uint8_t mod_pat, alg_from, mod_from, mod_tap_l, mod_learn;
     uint8_t mpick_t, mpick_p, mpick_k, thr_edit;
+    uint8_t mdr;                                     /* main_drawn (after the mirror's: mirror.h UI2) */
     uint8_t sl_k, sl_zoom, sl_start, sl_new, sl_last, sl_on, sl_fixed;
     uint8_t cat_k, cat_n;
     uint16_t wv_last, srec_span, solo_lat;

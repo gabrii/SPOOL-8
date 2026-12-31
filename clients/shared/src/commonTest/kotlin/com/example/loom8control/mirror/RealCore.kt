@@ -65,7 +65,7 @@ internal fun checkRealCore(edition: MirrorEdition) {
         now += 16
         mirror.tick(now)
     }
-    mirror.onMessage(LcpConstants.MSG_CHUNK, byteArrayOf(0, 0, 1, 0, 1), now)
+    mirror.onMessage(LcpConstants.MSG_CHUNK, byteArrayOf(0, 0, 1, 1, 1), now)
     repeat(20) {
         now += 16
         mirror.tick(now)

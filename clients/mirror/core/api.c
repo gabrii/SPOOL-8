@@ -381,19 +381,27 @@ NOTRACE API int mir_feed(int msg, const uint8_t *b, int n)
                 if (u7(b + 1, 2) >> k & 1u)
                     eng_drum_hit[k] = 200;      /* (its velocity is not sent: a step's own 100) */
     } else if (msg == LCP_MSG_CHUNK) {
-        while (n >= 3) {
-            const uint32_t c = u7(b, 2), k = b[2], packed = k + (k + 6u) / 7u;
-            uint8_t w[MIR_CH] = {0};
-            if (c >= MIR_N || k > MIR_CH || n < 3 + (int)packed)
-                break;
-            for (uint32_t i = 0; i < k; i++)
-                w[i] = (uint8_t)(b[3u + i / 7u * 8u + 1u + i % 7u] | (b[3u + i / 7u * 8u] >> i % 7u & 1u) << 7);
-            if (slot_of[c]) {
+        const uint8_t *const end = b + n;
+        while (end - b >= 3) {
+            const uint32_t c = u7(b, 2), g = b[2];
+            uint8_t w[MIR_CH + 7u] = {0}, *o = w;
+            b += 3;
+            for (uint32_t k = 0; k < (g & 7u) && k < 4u; k++, o += 7) {
+                const uint32_t mask = b < end ? *b++ : 0;
+                for (int x = 0; x < 7; x++)
+                    if (mask >> x & 1u && b < end)
+                        o[x] = *b++;
+                if (g >> (3u + k) & 1u && b < end) {
+                    for (int x = 0; x < 7; x++)
+                        o[x] |= (uint8_t)((*b >> x & 1u) << 7);
+                    b++;
+                }
+            }
+            if (c < MIR_N && slot_of[c]) {
                 chunk_put(c, w);
                 if (app_ms - read_ms[c] > LET_GO_MS)  /* (a page left: what still changes there) */
                     slot_free(slot_of[c] - 1u);
             }
-            b += 3u + packed, n -= 3 + (int)packed;
         }
     }
     return state;
@@ -419,8 +427,10 @@ static void draw_all(void)
     }
     for (int i = 0; i < 5; i++) {
         const int32_t n = gl_n;
-        if ((i == 2 || i == 3) && ((lst.open && !ui.card) || (ui.card && LARGE)))
+        if ((i == 2 || i == 3) && ((lst.open && !ui.card) || (ui.card && LARGE))) {
+            band_open &= (uint8_t)~(1u << i);        /* (not on the screen: it waits for nothing) */
             continue;
+        }
         miss = 0;
         if (stale >> i & 1u)
             ui.sig[SIG[i]] = 0, stale &= (uint8_t)~(1u << i);

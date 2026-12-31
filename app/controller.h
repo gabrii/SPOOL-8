@@ -103,9 +103,10 @@ enum {
     LCP_MSG_MENU_ROW         = 0x55,  /* gen, row, type (LCP_MR_*), nlen, name..., vlen, val... */
     LCP_MSG_MENU_OPTS        = 0x56,  /* gen, row, n, cur (0x7F: none), from, count, count x (len, name...); n 0:
                                        * an amount, its first's and last's texts ("": none), hi2, val2 */
-    LCP_MSG_CHUNK            = 0x57,  /* one or more x (chunk_lo, chunk_hi, n, then n bytes as 7-bit ones: each 7
-                                       * of them, or fewer at the end, after a byte with their top bits, the first's in
-                                       * bit 0); the chunk's bytes past n are 0 */
+    LCP_MSG_CHUNK            = 0x57,  /* one or more x (chunk_lo, chunk_hi, g, groups...): a chunk's 28 bytes, seven to a
+                                       * group. g: how many groups (0..4; the rest are 0), and bit 3 + k: group k ends
+                                       * with a byte of top bits. A group: a mask of its bytes that are not 0 (the first in
+                                       * bit 0), those bytes' low 7 bits, [their top bits, placed as the mask's] */
     LCP_MSG_MIRROR_INFO      = 0x58   /* id_lo, id_hi (mirror.h MIR_ID), slots (0: ended), ms (the FM-1's clock, 32 bits
                                        * in 5 x 7, low first; the last one's bit 4: the SD card edition) */
 };

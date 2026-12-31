@@ -322,14 +322,13 @@ static uint8_t ctl_pk_q(uint32_t pk)
     return (uint8_t)(q > 127u ? 127u : q);
 }
 
-static int ctl_tx_room(uint32_t to, uint32_t bytes)
+static uint32_t ctl_tx_free(uint32_t to)             /* the bytes a message may have now */
 {
-    if ((to & TO_USB) && plat_sysex_room() < bytes)
-        return 0;
-    if ((to & TO_BLE_HOST) && CTL_BQ - (ctl_ble_w - ctl_ble_r) < (bytes + 2u) / 3u)
-        return 0;
-    return 1;
+    uint32_t n = (to & TO_USB) ? plat_sysex_room() : 0xFFFFu;
+    const uint32_t ble = (CTL_BQ - (ctl_ble_w - ctl_ble_r)) * 3u;
+    return (to & TO_BLE_HOST) && ble < n ? ble : n;
 }
+static int ctl_tx_room(uint32_t to, uint32_t bytes) { return ctl_tx_free(to) >= bytes; }
 
 static void ctl_emit(uint32_t to, uint8_t msg, const uint8_t *body, uint32_t n, int with_rev)
 {
@@ -1779,10 +1778,10 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
  * room (over Bluetooth a message a frame, about 60 bytes of it: the rest at the next ones, the first slots first) */
 static void ctl_mirror(uint32_t to)
 {
-    uint8_t b[96];
-    uint32_t n = 0;
+    uint8_t b[MIR_MSG + MIR_PACKED];
+    uint32_t n = 0, most = 0;                        /* the message being made; the most it may have */
     for (uint32_t i = 0, s = mir_next; i < MIR_SLOTS; i++, s = s + 1u < MIR_SLOTS ? s + 1u : 0u) {
-        uint32_t w[MIR_CH / 4u], h = 2166136261u, len = MIR_CH;
+        uint32_t w[MIR_CH / 4u], h = 2166136261u;
         const uint8_t *d = (const uint8_t *)w;
         if (mir_slot[s].chunk == MIR_OFF)
             continue;
@@ -1793,24 +1792,38 @@ static void ctl_mirror(uint32_t to)
         h -= h == 0xFFFFu;                           /* (0xFFFF: not sent yet) */
         if (h == mir_slot[s].sent)
             continue;
-        while (len && !d[len - 1u])
-            len--;
-        if (n + 3u + len + (len + 6u) / 7u > MIR_MSG) {
+        uint8_t *g = ctl_p14(b + n, mir_slot[s].chunk), *o = g + 1;
+        uint32_t used = 0;
+        *g = 0;
+        for (uint32_t k = 0; k < 4u; k++) {          /* (seven bytes at a time: LCP_MSG_CHUNK) */
+            uint8_t *m = o++;
+            uint32_t top = 0;
+            *m = 0;
+            for (uint32_t x = 0; x < 7u; x++, d++)
+                if (*d)
+                    *m |= (uint8_t)(1u << x), top |= (uint32_t)(*d >> 7) << x, *o++ = *d;   /* (ctl_emit: 7 bits of it) */
+            if (top)
+                *o++ = (uint8_t)top, *g |= (uint8_t)(8u << k);
+            if (*m)
+                used = (uint32_t)(o - b), *g = (uint8_t)((*g & 0x78u) | (k + 1u));
+        }
+        used = used ? used : (uint32_t)(g + 1 - b);
+        if (n && used > most) {                      /* (no more in this one) */
             ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);
+            used -= n;
+            for (uint32_t k = 0; k < used; k++)
+                b[k] = b[n + k];
             n = 0;
         }
         mir_next = (uint8_t)s;
-        if (!n && !ctl_tx_room(to, MIR_MSG + 7u))
-            return;
-        mir_slot[s].sent = (uint16_t)h;
-        b[n + 2u] = (uint8_t)len;
-        n = (uint32_t)(ctl_p14(b + n, mir_slot[s].chunk) + 1 - b);
-        for (uint32_t k = 0, top = 0; k < len; k++) {
-            if (k % 7u == 0u)
-                b[top = n++] = 0;
-            b[top] |= (uint8_t)(d[k] >> 7 << k % 7u);
-            b[n++] = d[k];                           /* (ctl_emit: 7 bits of it) */
+        if (!n) {
+            most = ctl_tx_free(to);
+            if (most < used + 7u)
+                return;
+            most = most - 7u < MIR_MSG ? most - 7u : MIR_MSG;
         }
+        mir_slot[s].sent = (uint16_t)h;
+        n = used;
     }
     if (n)
         ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);

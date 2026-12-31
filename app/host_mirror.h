@@ -165,7 +165,7 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     hm.frames++;
     hm.waited += hm.waits() != 0;
     hm.quiet = hm.waits() || hm.tx - tx > (long)HSX_RING ? 0 : hm.quiet + 1;   /* (much changed at once: more is to come) */
-    hsx_q = !hm.rate ? 0 : hsx_n - hm.at < HM_BLE ? HSX_RING - HM_BLE + (hsx_n - hm.at) : HSX_RING;
+    hsx_q = !hm.rate ? 0 : hsx_n - hm.at < HM_BLE ? HSX_RING - (HM_BLE - (hsx_n - hm.at)) / 3u : HSX_RING;   /* (packets of 3) */
     if (hm.waits()) {
         if ((int)(plat_ms() - hm.lacks) > hm.wait_ms)
             hm.wait_ms = (int)(plat_ms() - hm.lacks);
