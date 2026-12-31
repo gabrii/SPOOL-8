@@ -89,8 +89,9 @@ private enum class OverviewZone(
     val title: String,
     val subtitle: String,
     val jumpTo: GuideTab?,
-    /** Of a large screen, not of the APC: nothing is lit up for it. */
+    /** Of the app's own screen, not of the APC: nothing is lit up for it. */
     val isOfScreen: Boolean = false,
+    val isLargeOnly: Boolean = false,
 ) {
     ON_SCREEN(
         "Or Play It Right Here",
@@ -98,6 +99,7 @@ private enum class OverviewZone(
             "Patterns Select, Steps Stop All. Hold one and tap another; a mouse's right button keeps one held. Drag a knob to turn it.",
         null,
         isOfScreen = true,
+        isLargeOnly = true,
     ),
     KEYBOARD(
         "With a Computer's Keyboard",
@@ -105,11 +107,18 @@ private enum class OverviewZone(
             "Esc closes a list.",
         null,
         isOfScreen = true,
+        isLargeOnly = true,
     ),
     PADS("8×5 RGB Pads", "Scenes, Patterns, Track & Drum Sequencers, live meters & Track Select (lime Pad 8 = Aux)", GuideTab.SEQUENCER),
     SOFT_KEYS("Soft Keys Strip", "Clip Stop, Solo, Mute, Rec Arm (hold settings), Select & Stop All (Seq)", GuideTab.SOLO_MUTE),
     BOTTOM("Arrows & Shortcuts", "▲▼ presets · $BACK$PLAY page · Vol Mix · Pan Arp/LFO · Send Sends · Dev Edit/Env", GuideTab.KNOBS),
     KNOBS("8 Encoders (K1–K8)", "K1–K4: Master, Select, Presets, Algorithm · K5–K8: Always mirror FM-1", GuideTab.KNOBS),
+    FM1_SCREEN(
+        "The FM-1's Screen",
+        "The small screen at the top right is a button: it puts the FM-1's screen in the knobs' place, and the knobs back.",
+        null,
+        isOfScreen = true,
+    ),
     RIGHT_CTRL("Sustain, Shift & Transport", "Sustain, Oct −/+, Play/Pause, Rec (hold settings) & Shift (tap views)", GuideTab.TRANSPORT),
 }
 
@@ -558,7 +567,7 @@ private fun OverviewZonesSlider(
 ) {
     CardSlider(modifier) { card, maxLines ->
         val isLarge = LocalWindowForm.current.isLarge
-        OverviewZone.entries.filter { isLarge || !it.isOfScreen }.forEach { zone ->
+        OverviewZone.entries.filter { isLarge || !it.isLargeOnly }.forEach { zone ->
             val selected = zone == selectedZone
             Column(
                 modifier = card(if (zone.isOfScreen) 330.dp else 210.dp)
@@ -879,7 +888,7 @@ private fun ApcHardwareCanvas(
                 OverviewZone.BOTTOM -> m.bottomZoneRect
                 OverviewZone.KNOBS -> m.knobsZoneRect
                 OverviewZone.RIGHT_CTRL -> m.rightCtrlZoneRect
-                OverviewZone.ON_SCREEN, OverviewZone.KEYBOARD -> Rect.Zero
+                OverviewZone.ON_SCREEN, OverviewZone.KEYBOARD, OverviewZone.FM1_SCREEN -> Rect.Zero
             }
             drawRoundRect(
                 color = accent.copy(alpha = 0.13f),

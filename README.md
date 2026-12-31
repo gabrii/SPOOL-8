@@ -32,6 +32,9 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 - **On an iPad or a tablet** there is room for more, on its side and upright: the APC's 40 pads and its buttons to play on, lit as on the APC and named by what they do, so that none has to be plugged in (its keys are the only thing missing); `SOLO` beside every `MUTE`; knobs to drag; and `HOME`, `SEL`, `UNDO` and `FULL VEL` with a button each. The pads can be hidden, for larger knobs.
 
   ![The app on an iPad: tracks with solo and mute, the FM-1's knobs, and the APC's pads with a drum pattern playing](docs/img/app-ipad.png)
+- **The FM-1's screen in the app**: the button with a small screen on it, at the top right, puts the FM-1's screen in the place of the knobs, sharp at any size, with its small type. It needs this firmware and an app of the same version ([how it works](#the-screen-mirror)).
+
+  ![The app on a phone with the FM-1's screen in it: the Steps page of a kit, playing](docs/img/app-mirror.png)
 - **In a browser** (Chrome or Edge, on a computer: phones and tablets have the app) it is the same app with nothing to install, at <https://gabrii.com/loom/app/>: the FM-1 and the APC over USB, or the FM-1 over Bluetooth, which the browser asks about once. `Space` plays, `R` records, `1`–`8` pick a track, the arrows are the APC's, `Shift` is its Shift and the mouse wheel turns a knob (keyboards work with an iPad and a tablet too). It keeps the APC going behind other windows, and opens without a network once it was there. ([What works where](clients/web/README.md))
 
   ![The same app in a browser's window, with a groove playing](docs/img/app-browser.png)
@@ -112,6 +115,7 @@ Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `a
 | 4 | `CAP_PATSONG` | Pattern & aux pattern state + `PATTERN_SELECT` / `PATTERN_CLONE` |
 | 7 | `CAP_MENU` | The open `SEL` list is mirrored (`MENU` / `MENU_ROW`), only sent when asked for in `HELLO` |
 | 5 | `CAP_SHIFT_PRM` | *(Retired legacy bit — Row 1 is always FM-1 Top 4 encoders)* |
+| 8 | `CAP_MIRROR` | The values that the screen is drawn from can be watched (`WATCH` / `CHUNK`), see [the screen mirror](#the-screen-mirror) |
 
 ### Controller → Firmware Commands (`0x01..0x3F`)
 
@@ -145,6 +149,7 @@ Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `a
 | `0x1D` | `CLIP_PASTE` | `req, kind, src_trk, src_pat, src_idx, dst_trk, dst_pat, dst_idx, flags` | Undoable copy of a pattern (`kind=0`), a 16-step bar (`1`) or a scene (`2`) through the FM-1's own clipboard code, across tracks and patterns. A bar put past the end makes the pattern longer. `flags`: bit 0 = go to the target, bit 1 = replace a filled target (else `ERR_STATE`). `ERR_EMPTY` = nothing in the source, `ERR_KIND` = this doesn't fit there (e.g. kit to synth), `ERR_PART` = pasted, but some locks were left out (no lane free). |
 | `0x1E` | `PATTERN_LEN` | `req, trk, len_lo, len_hi` | Undoable length in steps (up to 256, `WEAVE` 64) of `trk`'s current pattern. |
 | `0x1F` | `MENU_ROW` | `req, gen, row, delta[, opt[, val_lo, val_hi]]` | Act on `row` of the open `SEL` list `gen` (`ERR_STATE` when another list is open by now): `delta` `0` = `SEL` on it, else turn its value by the signed 7-bit `delta`. With `delta` `0`, `opt` `0x7F` asks what its value can be (`MENU_OPTS`), any other `opt` turns it to that one of its names (type bit 5), and `opt` `0` with `val` to that place of its amount (type bit 6); `ERR_RANGE` otherwise. `row` `0x40 + pid` asks the same about a knob, with or without a list open (any `gen`), and `0x48` about the track's engine; both are set with `PARAM_SET`. |
+| `0x20` | `WATCH` | `req, slot[, up to 3 x (count, chunk_lo, chunk_hi)]` | The mirror's 96 slots from `slot` on watch these chunks, each `count` in a row (a chunk past the last: that slot watches nothing). Each is sent now and whenever it changes (`CHUNK`). With `slot` alone, answered with `MIRROR_INFO`: `0` ends the mirror, `1` starts it with nothing watched, `2` only asks for its clock |
 
 ### Firmware → Controller Replies & Notifications (`0x40..0x7F`)
 
@@ -171,6 +176,20 @@ Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `a
 | `0x54` | `MENU` | `flags, gen, depth, n, sel, first_lo, first_hi, total_lo, total_hi, title_str` (`flags`: bit0 open, bit1 a yes/no question, bit2 a window of `n` of `total` files; `gen` changes with every list) |
 | `0x55` | `MENU_ROW` | `gen, row, type, name_str, value_str` (`type`: bits 0–2 = `0` note, `1` heading, `2` action, `3` submenu, `4` value, `5` value confirmed with `SEL`; `ENGINE`, `PRESET` and `KIT` are `4`: turned from here they load at once and the list stays open; bit 3 = not usable now, bit 4 = a value `SEL` opens a list for, bit 5 = a value that is one of a few names, bit 6 = an amount with a least and a most, both = on or off: `SEL` switches it; `name_str` is as the FM-1 shows it: a row's in capitals, a section's as it is), sent for every row on opening and after a `HELLO` (the list keeps its `gen`), then only for those that change |
 | `0x56` | `MENU_OPTS` | `gen, row, n, cur, from, count, name_str...` (the `n` names the value of `row` can have, `cur` the one it has, `0x7F` for none; `count` of them from number `from` in each message. A page's is `#` and its wire ID; all empty: count them from the value shown). `n=0`: an amount, with `count=2`: its least and its most as text (empty when unknown), then `hi_lo, hi_hi, val_lo, val_hi` |
+| `0x57` | `CHUNK` | one or more × (`chunk_lo, chunk_hi, g, groups...`): the 28 bytes of a chunk, in groups of seven. `g`: bits 0–2 = how many groups follow (`0..4`, the rest are zeros), bit `3 + k` = group `k` ends with a byte of top bits. A group: a mask of its bytes that aren't zero (the first in bit 0), those bytes' low 7 bits, then their top bits, placed as in the mask |
+| `0x58` | `MIRROR_INFO` | `id_lo, id_hi, slots, ms[0..4]` (`id`: what the app's drawing has to share with the firmware, `MIR_ID` in `app/mirror.h`; `slots`: `0` = the mirror ended; `ms`: the FM-1's clock, 32 bits in 5 × 7, low first, and bit 4 of the last = the SD Card edition) |
+
+### The Screen Mirror
+
+The app shows the FM-1's screen as sharp as the phone's own, and no picture is sent for it. The app has the firmware's drawing code in it (`app/pages.c`, built by [`clients/mirror/build.py`](clients/mirror/build.py) for Android, iPhone and browsers, once for each edition), and what the FM-1 sends are the values that a page is drawn from:
+
+1. The FM-1's memory that a page can show is numbered in chunks of 28 bytes (`app/mirror.h`). The app draws the page, notices each chunk that its drawing reads, and asks for those (`WATCH`). There is no list of what each page needs: a new page, or one that shows something more, works by itself.
+2. The FM-1 sends each of them once, then only when it changes (`CHUNK`).
+3. The canvas's calls (boxes, letters, curves) aren't turned into pixels but kept as a list, in 1/64 of an FM-1 pixel, and one painter for all platforms (`MirrorView.kt`) draws it at the size there is.
+
+It takes 2.5 KB of the firmware's flash (2.8 KB with the SD card) and 0.4 KB of its RAM. In the simulator, over a link as slow as Bluetooth (6 KB/s, 16 ms each way), a new page's values are there within 80 ms half of the time and within 192 ms nine times out of ten; while nothing on the screen changes, nothing is sent for it.
+
+**The app has to be built from the same source as the firmware.** Both have an `id` made of the chunks' layout and the texts, and when they differ the app says to update both instead of drawing something wrong. `tests/mirror/run.py` plays the test scenarios in the simulator and compares the mirror's picture with the FM-1's, runs them again over a slow link, and checks that the browser's build draws the same.
 
 ### Logical Parameter IDs (`pid`, `0..7`, Aligned 1:1 with FM-1 Top Encoders & Screen Knobs)
 
