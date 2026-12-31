@@ -117,6 +117,9 @@ wait 1000
 track 2
 tap ARP
 turn SELECT 1
+expect page Chords
+wait 300
+turn SELECT 1
 expect page Weave
 turn K1 1
 wait 1000
@@ -207,6 +210,9 @@ param 1 0 8
 wait 1000
 track 2
 tap ARP
+turn SELECT -1
+expect page Chords
+wait 300
 turn SELECT -1
 expect page Players
 wait 1000
