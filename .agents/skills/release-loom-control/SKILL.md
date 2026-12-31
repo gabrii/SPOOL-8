@@ -2,14 +2,14 @@
 name: release-loom-control
 description: >-
   Build, package, and publish a LOOM-8 Control release: Standard and SD Card firmware
-  packages, signed Android APK, unsigned iPhone IPA, SHA256SUMS, GitHub Release under the lc-* tag convention,
+  packages, signed Android APK, SHA256SUMS, GitHub Release under the lc-* tag convention,
   and the updated GitHub Pages site. Use when the user asks to cut or publish a
   new LOOM-8 Control release.
 ---
 
 # Release LOOM-8 Control
 
-Follow this runbook to publish a complete **LOOM-8 Control** release (firmware + Android APK + iPhone IPA + GitHub Release + site).
+Follow this runbook to publish a complete **LOOM-8 Control** release (firmware + Android APK + GitHub Release + site).
 
 > **Execution, Review & Release Ownership:** Delegate mechanical builds, APK compiles, checksums, and flashing to **fresh single-use cheaper subagents** *(Antigravity: `flash`; Claude Code: **Haiku** for builds/verification/flashing, **Sonnet** for routine edits)*. The main/stronger model *(Antigravity main model; Claude Code **Opus**)* reviews all build sizes/checksums and authors the release notes. Whenever restoring FM-1 backups over USB, use `tools/perf/verify_hw.py` (`FM1B_AUTO_RESTORE=1` restorer, zero physical `SEL` presses — never enable `FM1B_AUTO_RESTORE` in release builds).
 
@@ -73,14 +73,7 @@ Follow the `build-android-apk` skill (`clients/android/app/build/outputs/apk/rel
 - `apksigner verify --print-certs` succeeds.
 - `shasum -a 256 <apk>` differs from the previous release's APK.
 
-And the iPhone app, unsigned, for people to sign with their own Apple ID (`clients/ios/README.md`); the script stops if a signature,
-your team or your folders are in it:
-
-```sh
-clients/ios/make_ipa.sh "$VER"      # clients/ios/build/loom-control-$VER-ios-unsigned.ipa
-```
-
-The same app goes to TestFlight with `clients/ios/testflight.sh`, once the user says so: it uploads to their App Store Connect
+The iPhone and iPad app goes to TestFlight with `clients/ios/testflight.sh`, once the user says so: it uploads to their App Store Connect
 account. A build there works for 90 days, and App Store Connect takes the next build number by itself if `Config.xcconfig`'s is used.
 The site's iPhone button, `README.md` and `clients/ios/README.md` have the public invite, which gives the latest build of its group:
 the user adds each new one to that external group in App Store Connect, at the latest when the one before is 90 days old. A new
@@ -98,12 +91,11 @@ cp "app/build/loom-$VER-res.bin" "$REL_DIR/"
 cp "app/build/loom-card-$VER.fwsc" "$REL_DIR/"
 cp "app/build/loom-card-$VER-res.bin" "$REL_DIR/"
 cp "$APK_PATH" "$REL_DIR/loom-control-$VER.apk"
-cp "clients/ios/build/loom-control-$VER-ios-unsigned.ipa" "$REL_DIR/"
 
 (cd "$REL_DIR" && shasum -a 256 \
   "loom-$VER.fwsc" "loom-$VER-res.bin" \
   "loom-card-$VER.fwsc" "loom-card-$VER-res.bin" \
-  "loom-control-$VER.apk" "loom-control-$VER-ios-unsigned.ipa" > SHA256SUMS)
+  "loom-control-$VER.apk" > SHA256SUMS)
 
 git tag -a "lc-$VER" -m "LOOM-8 Control $VER"
 git push origin "lc-$VER"
@@ -120,13 +112,12 @@ gh release create "lc-$VER" \
   "$REL_DIR/loom-card-$VER.fwsc" \
   "$REL_DIR/loom-card-$VER-res.bin" \
   "$REL_DIR/loom-control-$VER.apk" \
-  "$REL_DIR/loom-control-$VER-ios-unsigned.ipa" \
   "$REL_DIR/SHA256SUMS"
 
 rm -rf "$REL_DIR"
 ```
 
-Verify the published release shows all 7 assets and zero leftover drafts:
+Verify the published release shows all 6 assets and zero leftover drafts:
 
 ```sh
 gh release list -R gabrii/fm1-loom-control

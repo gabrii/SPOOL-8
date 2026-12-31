@@ -4,31 +4,14 @@ The same app as on Android: its engine, protocol and screens are [`../shared`](.
 and the little Swift that shows it. What is Apple's own in Kotlin (CoreMIDI for the cable, CoreBluetooth for the FM-1) is in
 `../shared/src/iosMain/`.
 
-## Install it without building
+## Install it
 
-The app is in beta on TestFlight, Apple's free app for trying apps that aren't in the App Store yet. It takes an iPhone or iPad with
-iOS 16 or later (what is said here of the iPhone goes for the iPad too).
+The app is in beta on TestFlight, Apple's free app for trying apps that aren't in the App Store yet.
 
-1. On the iPhone, get [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
+1. On the iPhone or iPad, get [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
 2. Open the invite on it, <https://testflight.apple.com/join/mPmZH6jE>, and tap Accept, then Install.
 
 TestFlight tells you about new versions. Each one works for 90 days from the day it was uploaded.
-
-### Without TestFlight
-
-Each release also has the app as a file, `loom-control-<version>-ios-unsigned.ipa`, that you sign with an Apple ID of your own. A free
-one will do. It takes a Mac or a Windows PC.
-
-1. Get [Sideloadly](https://sideloadly.io/) on the computer. On Windows it needs iTunes and iCloud from Apple's site, not the
-   Microsoft Store's.
-2. Download the `.ipa` from [the latest release](https://github.com/gabrii/fm1-loom-control/releases) to the computer.
-3. Connect the iPhone with its cable, drop the `.ipa` on Sideloadly, enter your Apple ID and press Start. Sideloadly isn't ours or
-   Apple's. It says that it sends the password to Apple only; an Apple ID made just for this keeps yours out of it.
-4. On the iPhone, trust yourself in Settings → General → VPN & Device Management, and turn on Settings → Privacy & Security →
-   Developer Mode, which restarts it.
-
-**It works for 7 days**, Apple's limit for a free Apple ID (which also allows no more than 3 such apps on an iPhone). Sideloadly
-renews it by itself when it is running and finds the iPhone; otherwise do step 3 again, with the same Apple ID.
 
 ## Build
 
@@ -49,8 +32,6 @@ DEVELOPMENT_TEAM = XXXXXXXXXX
 
 then choose the iPhone at the top of Xcode and press Run. If Apple says that the bundle identifier is taken, choose another in
 `project.yml`.
-
-**The file of a release:** `./make_ipa.sh 0.45` makes the unsigned `.ipa` in `build/`.
 
 **To TestFlight:** `./testflight.sh` builds the app, signs it for the App Store and uploads it. It takes the paid Apple Developer
 Program, with its account in Xcode and its team in `Local.xcconfig`, and the app's entry in App Store Connect. `--build` stops

@@ -238,7 +238,6 @@ def page(version, release, base, builds, conf, day, backup):
         "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
         "ART_TABLET": draw.alone(draw.tablet, draw.TABLET_W, draw.TABLET_H, 280),
         "ART_IPAD": draw.alone(draw.ipad, draw.IPAD_W, draw.IPAD_H, 250), "ART_LAPTOP": draw.alone(draw.laptop, draw.LAPTOP_W, draw.LAPTOP_H, 290),
-        "LARGE_LATER": " This screen comes with the next release." if release == "0.45" else "",  # (its app is for phones alone)
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(TESTFLIGHT, draw.APPLE, "Beta on TestFlight", "iPhone or iPad"),

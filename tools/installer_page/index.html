@@ -142,7 +142,8 @@
   .device h4 a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
   .device h4 a:hover { text-decoration-color: currentColor; }
   .device p { margin: .2rem 0 .9rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
-  .device svg { display: block; width: 100%; max-width: var(--w); height: auto; }
+  .device svg { grid-row: 3; display: block; width: 100%; max-width: var(--w); height: auto; }
+  .device h4 + svg { margin-top: .9rem; }
   .ports { display: flex; gap: 4px; }
   .ports > * { padding: 0 .32rem; border: 1px solid var(--muted); border-radius: 4px; font-size: .7rem; font-weight: 400; line-height: 1.1rem; letter-spacing: .07em; text-decoration: none; }
   .list > :nth-child(n+3) { margin-top: 2.4rem; }
@@ -351,22 +352,18 @@
       <div class="list">
         <div class="device">
           <h4>Android phones<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></h4>
-          <p>Version 11 or later.</p>
           {{ART_ANDROID}}
         </div>
         <div class="device">
           <h4>iPhone<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB-C</span></span></h4>
-          <p>Version 16 or later.</p>
           {{ART_IPHONE}}
         </div>
         <div class="device" style="--w: 280px">
           <h4>Android tablets<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB</span></span></h4>
-          <p>Version 11 or later.{{LARGE_LATER}}</p>
           {{ART_TABLET}}
         </div>
         <div class="device" style="--w: 250px">
           <h4>iPad<span class="ports"><abbr title="Bluetooth">BT</abbr> <span>USB-C</span></span></h4>
-          <p>Version 16 or later.{{LARGE_LATER}}</p>
           {{ART_IPAD}}
         </div>
         <div class="device" style="--w: 290px">
@@ -414,7 +411,7 @@
 <dialog id="testflight" aria-labelledby="tfh">
   <form method="dialog">
     <h2 id="tfh">Get it on your iPhone or iPad</h2>
-    <p>The app is a free beta on Apple's TestFlight, for iOS and iPadOS 16 or later.</p>
+    <p>The app is a free beta on Apple's TestFlight.</p>
     <ol class="join">
       <li><span class="tag" aria-hidden="true">1</span><div>
         <p class="there">Install TestFlight, if you don't have it.</p>

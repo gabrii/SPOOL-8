@@ -9,7 +9,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 [▶ Watch it in action on YouTube](https://youtu.be/bbFwvlO99q8)
 
 - **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>. Connect, back up, install: LOOM-8 Control, or LOOM-8 Control SD for an m-card or a USB drive, goes over any firmware, with LOOM-8's sounds, its drum breaks and its wavetables. Samples of your own go on later, from [the samples page](https://gabrii.com/loom/samples/) (or [LOOM-8 Control SD's](https://gabrii.com/loom/samples/card/)).
-- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it-without-building))
+- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it))
 - **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
@@ -21,7 +21,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 | | Device | Connects by |
 | --- | --- | --- |
 | **Synths** | [M-VAVE FM-1](https://www.m-vave.com/product.html?id=fm-1), on its own, with an [m-card](https://github.com/jvitkauskas/m-card) or with a USB drive | Bluetooth or USB |
-| **Bridge** | Android phones and tablets (11 or later), iPhone and iPad (16 or later), Chrome or Edge on a computer | Bluetooth or USB (USB-C on an iPhone or iPad) |
+| **Bridge** | Android phones and tablets, iPhone and iPad, Chrome or Edge on a computer | Bluetooth or USB (USB-C on an iPhone or iPad) |
 | **Controllers** | [Akai APC Key 25 MK2](https://www.akaipro.com/apc-key-25-mk2/) | USB |
 
 **Want support for another device?** [Open an issue](https://github.com/gabrii/fm1-loom-control/issues/new?title=Support%20for%20another%20device%3A%20) to gather interest, or reach out on [LinkedIn](https://www.linkedin.com/in/gabriel-gavilan/) to find a way for me to support and test on your desired device.
