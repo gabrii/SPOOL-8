@@ -3019,18 +3019,20 @@ static void tartan_tests(void)
         synth_conductor(0, 0xFFFu, 0, 0);
     }
     {   /* "notes": the keys held are the chord, one voice's; more than four, the two lowest and the two highest */
-        static const struct { const char *name; uint8_t nt[6]; float on[4], off[2]; } C[4] = {
+        static const struct { const char *name; uint8_t nt[6]; float on[4], off[2]; } C[5] = {
+            {"tartan at major, following in chord: C E G as keys play them alone", {60, 64, 67}, {261.63f, 329.63f, 392.0f, 523.25f}, {415.30f, 493.88f}},
             {"tartan notes: C E G held play C E G and C again", {64, 60, 67}, {261.63f, 329.63f, 392.0f, 523.25f}, {293.66f, 440.0f}},
             {"tartan notes: a ninth plays without its fifth", {60, 64, 67, 70, 74}, {261.63f, 329.63f, 466.16f, 587.33f}, {392.0f, 523.25f}},
             {"tartan notes: one key plays octaves", {60}, {261.63f, 523.25f, 1046.5f, 2093.0f}, {392.0f, 329.63f}},
             {"tartan notes: two keys play them and their octaves", {67, 60}, {261.63f, 392.0f, 523.25f, 783.99f}, {329.63f, 440.0f}}};
         float held, gone;
         int most = 0;
-        for (int c = 0; c < 4; c++) {
+        for (int c = 0; c < 5; c++) {
             float lo = 1e9f, hi = 0.0f;
             reset();
             sound_default(par[0], EG_TARTAN);
-            par[0][TP_E1] = TT_NOTES;
+            par[0][TP_E1] = c ? TT_NOTES : 6;
+            par[0][TP_BRAIN] = c ? BM_NO : BM_CHORD;   /* (COND's chord comes as its notes: seq.c chord_follows) */
             par[0][TP_X1] = 1;                   /* (sines) */
             par[0][TP_E4] = 0;
             par[0][TP_A] = 0;

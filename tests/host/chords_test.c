@@ -263,6 +263,8 @@ int main(void)
                 }
                 got = pads_marks(c, 0) & 0xFFu;
                 CHECK(got == want);
+                CHECK(pads_minor(c) == (MINOR[set] || set == 13 || set == 16));   /* (COND's scale with it: jazz 2 and
+                                                      * cinema 2 have a major chord on the key, but more roots in its minor) */
                 all += __builtin_popcount(got);
                 for (pad = 0; pad < NPAD; pad++)     /* a chord off the key moved anywhere else: the others stay as they were */
                     for (k = 1; SETS[set][pad][0] && k < 12; k++) {

@@ -677,11 +677,14 @@ static void undo_cuts(int trk, int k, int move)   /* before a change to a track'
         return;
     engine_cuts_get(trk, &undo.u.sc.cut);
 }
+static int pad_with(int trk) { return trk == AUX_BRAIN ? TP_E3 : TP_BRAIN; }   /* what its set changes: COND's scale, a track's
+                                                                                * FOLLOWS COND */
 static void undo_chords(int trk)                  /* before a change to a track's set or its own chords */
 {
     if (seq.rec || seq.rec_wait || undo_run(U_CHORDS, trk, 0, 0, UNDO_RUN_MS))
         return;
     undo.u.ch.set = proj.trk[trk].rsv[2] / NWV;
+    undo.u.ch.with = proj.trk[trk].par[pad_with(trk)];
     memcpy(undo.u.ch.own, pad_own(trk), sizeof undo.u.ch.own);
 }
 static void pad_put(int trk, int set) { proj.trk[trk].rsv[2] = (uint8_t)(wv_rule(trk) + NWV * set); }
@@ -970,6 +973,12 @@ static __attribute__((noinline)) void do_undo(int redo)
         break;
     case U_CHORDS: {
         const int set = proj.trk[undo.trk].rsv[2] / NWV;
+        if (set != undo.u.ch.set) {
+            const int p = pad_with(undo.trk);
+            swap_bytes(&proj.trk[undo.trk].par[p], &undo.u.ch.with, 1);
+            engine_set(undo.trk, p, proj.trk[undo.trk].par[p]);
+            apply_brain();
+        }
         pad_put(undo.trk, undo.u.ch.set);
         undo.u.ch.set = (uint8_t)set;
         swap_bytes(pad_own(undo.trk), undo.u.ch.own, sizeof undo.u.ch.own);
@@ -2081,13 +2090,38 @@ static void pad_changed(int trk)                 /* its chords are others now: t
     if (ui.pad_key && ui.pad_how == KM_PLAY && ui.pad_trk == trk && pad_set(trk) && !seq.rec && !seq.rec_wait && !ui.rec_armed)
         pad_press(ui.pad_key - 1, KM_PLAY);
 }
-static void pad_set_to(int v)                    /* the track's set (Chords' KNOB 1); written steps keep their notes */
+/* the track's set (Chords' KNOB 1); written steps keep their notes. With one, an instrument plays the chords it shows: it
+ * stops following COND, which would move them again (FOLLOWS COND "no"; its set off, as it was before). COND's own brings
+ * the scale its chords are in, major or minor: the tracks that follow go by it, and would move to other chords */
+static void pad_set_to(int v)
 {
-    const int trk = sel_trk();
-    if (v == pad_set(trk))
+    const int trk = sel_trk(), was = pad_set(trk), p = pad_with(trk);
+    const int f = proj.trk[trk].par[p];
+    int to = f;
+    if (v == was)
         return;
     undo_chords(trk);
     pad_put(trk, v);
+    if (trk == AUX_BRAIN) {
+        uint16_t c[NPAD];
+        if (v) {
+            pad_marks(trk, c);
+            to = pads_minor(c);
+        }
+    } else if (!was) {
+        *pad_fol(trk) = (uint8_t)(PAD_FOL + f);
+        to = BM_NO;
+    } else if (!v && !f && (unsigned)*pad_fol(trk) - PAD_FOL < NBM)
+        to = *pad_fol(trk) - PAD_FOL;
+    if (to != f) {
+        proj.trk[trk].par[p] = (uint8_t)to;
+        engine_set(trk, p, to);
+        apply_brain();
+        if (trk == AUX_BRAIN)
+            say(T(SCALE), nm_at(BS_NAME, to));
+        else
+            say_sb(nm_at(TRACK_NAME, trk), to ? S_FOLLOWS_CONDUCTOR : S_NOT_FOLLOWING);
+    }
     pad_changed(trk);
 }
 /* Chords' KNOBS 2 to 4: the root, the type, the inversion of the chord pressed last. The first change to one of the sets
@@ -4827,6 +4861,10 @@ static void knob_do(int k, int32_t e)
     p = tp_page_param(ui.page, k, trk);
     if (p < 0)
         return;
+    if (p == TP_E1 && tt_follows(trk)) {             /* (its chord is COND's: why) */
+        say_sb(nm_at(TRACK_NAME, trk), S_FOLLOWS_CONDUCTOR);
+        return;
+    }
 #if LOOM_CARD
     if (!is_aux(trk)) {
         const int kd = tp_info_par(p, proj.trk[trk].par)->kind;
@@ -4967,8 +5005,9 @@ static void presets(int32_t e)
     case P_THROWS: case P_WEAVE:
         break;
     case P_CHORDS:                               /* the next set, round */
-        pad_set_to((pad_set(trk) + d + pad_last(trk) + 1) % (pad_last(trk) + 1));
-        say(T(CHORD_SET), pad_set_name(pad_set(trk)));
+        d = (pad_set(trk) + d + pad_last(trk) + 1) % (pad_last(trk) + 1);
+        say(T(CHORD_SET), pad_set_name(d));
+        pad_set_to(d);                           /* (what else it changes said in its place) */
         break;
     case P_MOD: {                                /* the lane picked: its next shape (round: step, linear, ease in,
                                                   * ease out, smooth) */

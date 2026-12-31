@@ -73,6 +73,16 @@ static inline int pad_notes(int c, int key, int low, uint8_t *nt)
     const int up = __builtin_ctz(m);
     return notes_unpack(NOTES_WIDE | (uint32_t)(root + up % 12) << 24 | m >> up >> 1, nt);
 }
+/* the scale that has more of eight chords' roots (their numbers): 0 major (BS_MAJOR), 1 natural minor (BS_MINOR). A track that
+ * follows by the scale's steps moves by the root: where the scale has it, to the chord's own notes. (Not the key pads_marks
+ * goes by: cinema 2 has a major chord on the key, and all its roots in the minor) */
+static inline int pads_minor(const uint16_t *c)
+{
+    int n = 0;
+    for (int i = 0; i < NPAD; i++)
+        n += (int)(0x5ADu >> c[i] % 12 & 1u) - (int)(0xAB5u >> c[i] % 12 & 1u);
+    return n > 0;
+}
 /* what the page marks of eight chords (their numbers), SEL the one in hand. Bit i: chord i is borrowed, its root outside the
  * set's major or natural minor: the one its chord on the key has the third of, else the one with more to do with its roots
  * (A flat against A, then E flat against E). Bit 8 + i: it goes well after SEL: A22's rule, by how far up the root moves (a

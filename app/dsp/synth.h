@@ -122,7 +122,7 @@ enum { LX_MALLET, LX_NOISE, LX_BOW, NLX };
 /* the conductor, for tartan's "in key" and "conductor" (the engine's, each block): its key (0..11), its scale (a
  * 12-bit mask from the key), its chord now (n MIDI notes, from the lowest; 0 none) */
 void synth_conductor(int key, uint16_t scale_mask, const uint8_t *chord, int n);
-void tartan_voices(const uint8_t *par, float *semis, float *lvl, float *pan);   /* its chord's voices (the picture) */
+void tartan_voices(const uint8_t *par, int ch, float *semis, float *lvl, float *pan);   /* chord CH's voices (the picture) */
 /* the Braids engines (dsp/braids.h, after Mutable Instruments Braids, MIT): E1 the model, E2 Braids' timbre, E3 its
  * color, E4 cane's damp, voile's breath. cane: pluck, bow, reed, flute, bell, drum, at most CN_SLOTS of its voices
  * (each a slot of CN_LEN int16 for its lines); voile: vosim, vowel, choir, whisper */

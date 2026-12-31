@@ -65,6 +65,9 @@ turn SELECT 1
 expect page Chords
 turn K1 1
 wait 60
+# (a set stops the track following: told to again, a chord key is COND's chord as any key is)
+expect par3.brain 0
+param 3 brain 5
 key 1 down
 wait 60
 expect heldnotes 3 55 60 64

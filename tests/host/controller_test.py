@@ -1698,6 +1698,14 @@ def test_picks():
     own = [*on, sx(CMD_PARAM_SET, 6, 0x7F, 7, *len14(1)), "wait 200"]
     names, cur = options_of(ask(own, 2), 0x42)
     assert len(names) == 26 and cur == 25 and names[-1] == "user", (names, cur)
+    # a set picked from the app, by either: what comes with it as on the FM-1 (the track stops following COND, and follows with
+    # it off; COND's scale is the set's)
+    cond = [*chords, sx(CMD_SELECT_TRACK, 8, 8), "wait 100"]
+    for pid in (2, 4):
+        run_scenario([*hello, *chords, "expect par2.brain 1", sx(CMD_PARAM_SET, 9, 0x7F, pid, *len14(14)), "wait 100", "expect par2.brain 0",
+                      sx(CMD_PARAM_SET, 10, 0x7F, pid, *len14(0)), "wait 100", "expect par2.brain 1"])
+        run_scenario([*hello, *cond, "expect par9.e3 0", sx(CMD_PARAM_SET, 9, 0x7F, pid, *len14(3)), "wait 100", "expect par9.e3 1",
+                      sx(CMD_PARAM_SET, 10, 0x7F, pid, *len14(2)), "wait 100", "expect par9.e3 0"])
     # COND from there: its Chords, the first of its ARP; from another page of ARP its Engine, as before
     for way, page in ((chords, 42), (chords[:4], 4)):
         msgs = run_scenario([*hello, *way, sx(CMD_SELECT_TRACK, 8, 8), "wait 200"])[1]

@@ -542,6 +542,8 @@ Tartan plays a four-note chord from every key, so one finger gives you stabs and
 
 The last three chords in the list aren't fixed. With "in key", each key plays the chord that belongs there in the scale. With "cond", every key plays the conductor's chord of the moment, starting from the note you press. With "notes", you make the chord: the keys you hold, a step's notes or a [chord key](#chords) sound together as one tartan chord. A single note plays in octaves.
 
+If the track [follows the conductor](#how-a-track-follows) in "chord", it plays the conductor's chord whatever CHORD is set to.
+
 Tartan has four voices. From a bigger chord it takes the two lowest notes and the two highest.
 
 A tartan track plays two chords at a time.
@@ -966,6 +968,8 @@ A [player](#players) takes the chord as it takes held keys. Set Players to arp a
 
 To write chords, hold **SEQ**, press one of the first 8 keys, let go, and tap a step. To change the chord on a step, hold the step, tap **SEQ** and press a key. Tap **SEQ** again when you're done. You can record chords too, live or step by step.
 
+A track with a set plays the chords you see, so it stops [following the conductor](#how-a-track-follows). Turn the set to "off", and it follows again as before. If you want it to follow with a set on, change FOLLOWS COND: the conductor then moves its chords too.
+
 The set is saved with the project. Changing it, or one of its chords, or the key, leaves the steps you've written as they are.
 
 Kits, sliced samples and tracks on random have no Chords page.
@@ -984,7 +988,11 @@ Your chords move with the key too, and they are saved with the project.
 
 ### Chords on COND
 
-Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. A key sets the chord for every track that follows. Choose a track with **KNOB 4** (HEAR) to hear it. You can change a chord's root and type here, but not its inversion. If another track [leads](#let-a-track-lead), the page says so. You can still hear the chords and write them, but the other tracks don't follow them.
+Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. A key sets the chord for every track that follows. Choose a track with **KNOB 4** (HEAR) to hear it.
+
+Choosing a set here also changes the scene's scale to major or minor, whichever fits the set, so that the tracks that follow move to its chords. Your other scenes keep their scale. You can still change it on **EDIT**.
+
+You can change a chord's root and type here, but not its inversion. If another track [leads](#let-a-track-lead), the page says so. You can still hear the chords and write them, but the other tracks don't follow them.
 
 ## The conductor
 

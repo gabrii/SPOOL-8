@@ -2159,9 +2159,9 @@ static void tt_iv(int ch, int n, float *iv)
 }
 /* the chord a tartan sound plays (the Engine page's picture): its four voices' intervals (semitones), levels (0..1)
  * and places (0 left .. 1 right), as tt_prep makes them */
-void tartan_voices(const uint8_t *par, float *semis, float *lvl, float *pan)
+void tartan_voices(const uint8_t *par, int ch, float *semis, float *lvl, float *pan)
 {
-    int ch = par[TP_E1] < TT_NCHORD ? par[TP_E1] : TT_NCHORD - 1, rot = par[TP_E3] & 3;
+    const int rot = par[TP_E3] & 3;
     float base[4];
     float sp = (float)par[TP_E2] / 64.0f, mi = (float)par[TP_KSYNC] * (15.0f / 127.0f), ma = (float)par[TP_KSWEEP] / 127.0f;
     float pi = (float)par[TP_KCROSS] * (15.0f / 127.0f), w = (float)par[TP_X3] / 127.0f;
@@ -2187,7 +2187,7 @@ static void tt_prep(voice_t *v)
     ch = ch < 0 ? 0 : ch >= TT_NCHORD ? TT_NCHORD - 1 : ch;
     rot = rot < 0 ? 0 : rot > 3 ? 3 : rot;
     tt_iv(ch, (int)(v->pitch + 0.5f), base);
-    if (ch == TT_NOTES && v->o[5] > 0.0f) {      /* (turned to it as a note sounds: in key) */
+    if (v->o[5] > 0.0f) {                        /* (0: not "notes", or turned to it as a note sounds: in key) */
         lo = v->o[12] - v->pitch;                /* (spread from the lowest, whichever key came last) */
         for (k = 0; k < 4; k++)
             base[k] = v->o[12 + k] - v->o[12];
@@ -4144,11 +4144,16 @@ static void voice_take(synth_t *s, int vi, int trk, int note, int vel, int glide
 
 /* ---------------------------------------------------------------- notes --- */
 #define VM_NOTES 4                    /* tartan's "notes", whatever its mode: legato, the keys held its chord (tt_held), but a
-                                       * chord after it on a voice of its own: the last one's tail rings on (TT_VOICES) */
+                                       * chord after it on a voice of its own: the last one's tail rings on (TT_VOICES). Its
+                                       * CHORD's, or as the track follows COND in "chord": COND's notes come as keys (seq.c
+                                       * chord_follows), and a chord on each of them would be a chord too many */
 static __attribute__((noinline)) int trk_vmode(const synth_t *s, int trk)   /* the Play page's mode; acid: legato, always (one 303) */
 {
     const int e = P(s, trk, TP_ENGINE);
-    return e == EG_ACID ? VM_LEGATO : e == EG_TARTAN && P(s, trk, TP_E1) == TT_NOTES ? VM_NOTES : P(s, trk, TP_VMODE);
+    if (e == EG_TARTAN && (P(s, trk, TP_E1) == TT_NOTES ||
+                           (s->par[trk][TP_BRAIN] == BM_CHORD && s->par[SY_GLFO_TRK][TP_E1] != trk + 1)))
+        return VM_NOTES;
+    return e == EG_ACID ? VM_LEGATO : P(s, trk, TP_VMODE);
 }
 /* a regular (not free) wave or drift LFO restarts on every note of its track */
 static void lfo_retrigger(synth_t *s, int trk)
@@ -5115,8 +5120,12 @@ static __attribute__((noinline)) int voice_pages(synth_t *s, voice_t *v, const u
             moved |= mv != v->o[8 + i];
             v->o[8 + i] = mv;
         }
-    if (v->engine == EG_TARTAN)
-        tt_held(&s->t[trk], v);              /* (tt_prep's before four chunks are up) */
+    if (v->engine == EG_TARTAN) {
+        if (trk_vmode(s, trk) == VM_NOTES)
+            tt_held(&s->t[trk], v);          /* (tt_prep's before four chunks are up) */
+        else
+            v->o[5] = 0.0f;
+    }
     if (v->engine == EG_TULLE) {             /* its Sub page (tl_prep): size, density, pitch, width; its Grain
                                               * page (tl_spawn reads them): shape, reverse */
         for (i = 0; i < 4; i++) {

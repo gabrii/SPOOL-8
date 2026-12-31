@@ -605,7 +605,8 @@ static struct {
         struct { trk_t s; cuts_t cut; } sc;          /* U_CUTS: cut, a track's points (v[0] 0: none). PASTE SOUND's
                                                       * U_SOUND (nl 1): its sound and them */
         uint8_t master[NMS];
-        struct { uint8_t set, own[NPAD * 2]; } ch;   /* U_CHORDS: the track's set, its own chords (pad_own) */
+        struct { uint8_t set, with, own[NPAD * 2]; } ch;   /* U_CHORDS: the track's set, what changed with it (pad_with), its
+                                                      * own chords (pad_own) */
         struct { song_t song; scene_t scene[NSCENE]; wvpat_t weave[NPATT]; } a;
     } u;
 } undo LOOM_CR;
@@ -1061,6 +1062,12 @@ static int is_rayon(int t) { return t < NTRK && proj.trk[t].par[TP_ENGINE] == EG
 static int is_tulle(int t) { return t < NTRK && proj.trk[t].par[TP_ENGINE] == EG_TULLE; }
 static int is_lace(int t) { return t < NTRK && proj.trk[t].par[TP_ENGINE] == EG_LACE; }
 static int is_tartan(int t) { return t < NTRK && proj.trk[t].par[TP_ENGINE] == EG_TARTAN; }
+static int tt_follows(int t)                         /* a tartan track that plays COND's chord whatever its CHORD: it follows in
+                                                      * "chord" (synth.c trk_vmode) */
+{
+    return is_tartan(t) && proj.trk[t].par[TP_BRAIN] == BM_CHORD && (seq.brain_route >> t & 1u);
+}
+static int tt_chord(int t, const uint8_t *p) { return tt_follows(t) ? TT_COND : p[TP_E1] % TT_NCHORD; }
 static int is_acid(int t) { return t < NTRK && proj.trk[t].par[TP_ENGINE] == EG_ACID; }   /* (its 303's own envelope:
                                                                                          * no Filter Env page) */
 /* the Slices page (P_SUB on a slice track), there while its SLICES knob is custom (never a lock's or an LFO's: not a
@@ -1276,8 +1283,12 @@ static int pads_ok(int t)                            /* a track with chords: CON
  * so an older project has no such chords there, and needs no new format */
 #define PAD_USER (NPADSET + 1)
 #define PAD_TAG 0xA800
-_Static_assert(AUX_BRAIN == NTRK && TP_DRUM0 + (NTRK + 1) * NPAD * 2 <= TP_DRUMX0, "the tracks' own chords: within a kit's keys");
+_Static_assert(AUX_BRAIN == NTRK && TP_DRUM0 + (NTRK + 1) * NPAD * 2 + NTRK <= TP_DRUMX0, "the tracks' own chords: within a kit's keys");
 static uint8_t *pad_own(int t) { return &proj.trk[AUX_WEAVE].par[TP_DRUM0 + t * NPAD * 2]; }
+/* after them, how T1-T8 followed COND as their set came on (PAD_FOL plus BM_*): with a set they don't, and off again they do
+ * as before (ui.c pad_set_to) */
+#define PAD_FOL (PAD_TAG >> 8)
+static uint8_t *pad_fol(int t) { return pad_own(NTRK + 1) + t; }
 static int pad_own_get(int t, int i)                 /* its chord i's number; -1 there is none */
 {
     const uint8_t *w = pad_own(t) + i * 2;
@@ -3080,6 +3091,8 @@ static void page_knobs(knob_t *k)
             break;
         }
         ktp_page(k, trk, p);
+        if (tt_follows(trk))
+            s_cat(k[0].val, nm_at(tp_info(TP_E1, EG_TARTAN)->names, TT_COND));
         break;
     case P_FX1: case P_FX2: case P_CHARACTER: case P_INSERT: case P_MASTER2:   /* a slot (its effect: PRESETS, SEL) */
         slot_knobs(k, p);
@@ -7145,7 +7158,7 @@ static void tt_curtain(float cx, float half, float foot0, float level, uint16_t 
         cv_blend(x + 1, foot, K_TEXT, (uint32_t)(80.0f * env * level));
     }
 }
-static void pic_tartan(const uint8_t *p)
+static void pic_tartan(int trk, const uint8_t *p)
 {
     const int32_t x0 = 0, y0 = 24, w = 240, h = PIC_H;
     const uint32_t f = pic_f;
@@ -7153,7 +7166,7 @@ static void pic_tartan(const uint8_t *p)
     float life = 0.35f + 0.65f * pic_lvl;
     const uint16_t ink[4] = {K_NOW, K_NOW, K_NOW, K_NOW};   /* (the track's own ink, every voice: its place, height and
                                                       * brightness tell them apart) */
-    tartan_voices(p, semis, lvl, pan);
+    tartan_voices(p, tt_chord(trk, p), semis, lvl, pan);
     for (uint32_t i = 0; i < 22u; i++) {         /* the stars, a few twinkling */
         uint32_t r = (i + 7u) * 2654435761u, a = 60u + (r >> 25);
         if ((r >> 12 & 3u) == 0)
@@ -7557,7 +7570,7 @@ static void draw_engine(int trk)
         h = hash_u(h, eng_kit_silent >> trk & 1u);
         break;
     case EG_TARTAN:                                  /* (its Morph page and second page are drawn too) */
-        h = hash_bytes(h, p + TP_KSYNC, 4);
+        h = hash_bytes(hash_u(h, (uint32_t)tt_chord(trk, p)), p + TP_KSYNC, 4);
         /* fall through */
     case EG_LACE:
         h = hash_bytes(h, p + TP_X1, 4);
@@ -7593,7 +7606,7 @@ static void draw_engine(int trk)
             }
             sub = t;
         } else if (eg == EG_TARTAN) {                /* its chord */
-            sub = nm_at(tp_info(TP_E1, EG_TARTAN)->names, p[TP_E1] % TT_NCHORD);
+            sub = nm_at(tp_info(TP_E1, EG_TARTAN)->names, tt_chord(trk, p));
         } else if (eg == EG_LACE) {                  /* what sets it ringing */
             NAMES(LACE_HOW, 3, "struck", "blown", "bowed");
             sub = nm_at(LACE_HOW, p[TP_X1] % 3);
@@ -7621,7 +7634,7 @@ static void draw_engine(int trk)
     case EG_TULLE: pic_tulle(p); break;
     case EG_CANE: pic_cane(p); break;
     case EG_LACE: pic_lace(p); break;
-    case EG_TARTAN: pic_tartan(p); break;
+    case EG_TARTAN: pic_tartan(trk, p); break;
     case EG_VOILE: pic_voile(p); break;
     case EG_KNIT: pic_knit(p, ui.page == P_OSC2); break;
     case EG_MIDI: pic_midi(p, ui.page == P_SUB, eng_midi_hit[trk]); break;
