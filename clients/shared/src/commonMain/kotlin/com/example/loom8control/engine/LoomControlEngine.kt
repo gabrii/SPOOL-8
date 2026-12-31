@@ -1509,6 +1509,7 @@ class LoomControlEngine(
 
             LcpConstants.MSG_STATE_BOUNDARY -> {
                 if (len < 12) return
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
                 val kind = b(msg, 6)
                 projGen = b(msg, 8)
                 projSlot = b(msg, 9)

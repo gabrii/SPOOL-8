@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The FM-1's screen, drawn here: what the app calls. One FM-1 at a time, one thread.
- * mir_reset on connecting; every message of the mirror's (LCP_MSG_MIRROR_INFO, _CHUNK, _TRACK_METERS, _DRUM_HITS) into
- * mir_feed; then each frame mir_frame, whose list (gfx_list.h) has the bands that changed, and mir_ask until it
- * returns 0: each time the arguments of an LCP_CMD_WATCH to send. */
+ * mir_reset on connecting; every message of the mirror's (LCP_MSG_MIRROR_INFO, _CHUNK, _TRACK_METERS, _DRUM_HITS, and
+ * _STATE_BOUNDARY: another project) into mir_feed; then each frame mir_frame, whose list (gfx_list.h) has the bands that
+ * changed, and mir_ask until it returns 0: each time the arguments of an LCP_CMD_WATCH to send. */
 #pragma once
 #include <stdint.h>
 /* (apps that go through MIR_CORE_OF below need none of these by name) */

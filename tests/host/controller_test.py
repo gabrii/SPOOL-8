@@ -2011,6 +2011,16 @@ def test_screen_mirror():
     _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), "wait 40", sx(CMD_WATCH, 3, 2), "usb unplug", "wait 60", "usb plug",
                             "wait 40", sx(CMD_HELLO, 9, 0, 0), sx(CMD_WATCH, 10, 2), "wait 40", sx(CMD_WATCH, 11, 1), "wait 40"])
     assert [m["raw"][2] for m in msgs if m["msg"] == MSG_MIRROR_INFO] == [96, 96, 0, 96]
+    # over USB alone, with another app linked over Bluetooth: none for that one, and none at all once the first has left
+    ble = "blesx " + lcp_hex(CMD_HELLO, 1, 0, 0).replace(" ", "")
+    counts = []
+    for more in ([], [ble]):
+        _, msgs = run_scenario(["wait 1100", "ble connect", "wait 40", hello, *more, sx(CMD_WATCH, 2, 1), sx(CMD_WATCH, 3, 0, 80, 0, 0),
+                                "wait 300", sx(CMD_BYE, 4), "tap EDIT", "wait 200", "tap PLAY", "wait 1000"])
+        last = max(i for i, m in enumerate(msgs) if m["msg"] == MSG_ACK and m["cmd"] == CMD_BYE)
+        counts.append([sum(m["msg"] == MSG_CHUNK for m in part) for part in (msgs[:last], msgs[last:])])
+    (one, after1), (two, after2) = counts            # (the other app's own start may move a message or two)
+    assert one and two < one * 3 // 2 + 1 and not after1 and not after2, counts
     # the names of the Bluetooth devices are put where the list's rows have theirs: with a device known already found again
     # among new ones, the menu's rows keep their own (whichever chunk has the names: each of the first 480 watched)
     for first in range(0, 480, 96):

@@ -140,8 +140,8 @@ object LcpConstants {
     const val MSG_MENU = 0x54
     const val MSG_MENU_ROW = 0x55
     const val MSG_MENU_OPTS = 0x56 // gen, row, n, cur, from, count, names; n 0: least and most as text, then hi14, val14
-    const val MSG_CHUNK = 0x57 // the screen mirror's: chunk lo, hi, n, n bytes in 7 bits; twice if they fit
-    const val MSG_MIRROR_INFO = 0x58 // id lo, hi, slots (0: off), the FM-1's clock and its edition
+    const val MSG_CHUNK = 0x57 // the screen mirror's: as many chunks as fit, each its number and its bytes that are not 0
+    const val MSG_MIRROR_INFO = 0x58 // id lo, hi, slots (0: off), the FM-1's clock and its edition, sums of what it sent
 
     // MENU flags; MENU_ROW type (low 3 bits) & flags
     const val MF_OPEN = 1 shl 0

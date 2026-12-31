@@ -173,22 +173,18 @@ static uint32_t mir_sum(uint32_t g, uint32_t by)
         n += (mir_slot[s].chunk + mir_slot[s].sent) >> (by & 7u);
     return n & 0x7Fu;
 }
-static uint8_t mir_on, mir_next, mir_due;           /* (the slot looked at first; how many of this pass are left) */
+static uint8_t mir_on, mir_next, mir_due;           /* the ports that watch (another app's gets none of it, and does not hold
+                                                      * it up); the slot looked at first; how many of this pass are left */
 static uint16_t mir_t;                               /* when the pass began */
 #ifndef MIR_MS
 #define MIR_MS 100u                                  /* a value that keeps changing goes out so often; */
 #define MIR_IN_MS 32u                                /* just after a key, a button or a knob, so often */
 #endif
 
-static void ctl_mirror_set(int on)
-{
-    mir_on = (uint8_t)on;
-    memset(mir_slot, 0xFF, sizeof mir_slot);
-}
-
 static void ctl_drop_port(uint32_t port)
 {
     ctl.ports &= (uint8_t)~port;
+    mir_on &= (uint8_t)~port;
     ctl.hello_pend &= (uint8_t)~port;
     ctl.snap_to &= (uint8_t)~port;
     if (port & TO_BLE_HOST)
@@ -197,7 +193,6 @@ static void ctl_drop_port(uint32_t port)
         ctl.snap_stage = SNAP_IDLE;
         ctl.dw_trk = ctl.tw_trk = 0;
         ctl.last_ph = 0xFFFFu;
-        mir_on = 0;
         ctl_clear_remote_holds();
         ctl_clear_ext_notes(1);
     }
@@ -1946,9 +1941,12 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_WATCH: {
         uint32_t s = a[0];
         if (na < 4u) {
-            if (s < 2u)                              /* (2 on: only its clock, the sums, and whether it is on) */
-                ctl_mirror_set(s != 0);
-            uint8_t m[8 + MIR_SLOTS / 8u + 1u] = {MIR_ID & 0x7Fu, MIR_ID >> 7, mir_on ? MIR_SLOTS : 0u};
+            if (s < 2u) {                            /* (2 on: only its clock, the sums, and whether it is on) */
+                mir_on = (uint8_t)(s ? mir_on | src : mir_on & ~src);
+                if (s || !mir_on)
+                    memset(mir_slot, 0xFF, sizeof mir_slot);
+            }
+            uint8_t m[8 + MIR_SLOTS / 8u + 1u] = {MIR_ID & 0x7Fu, MIR_ID >> 7, mir_on & src ? MIR_SLOTS : 0u};
             uint32_t ms = plat_ms();
             for (int i = 3; i < 8; i++, ms >>= 7)
                 m[i] = (uint8_t)ms;
@@ -2514,8 +2512,8 @@ __attribute__((noinline)) static void ctl_frame(void)
             return;
     }
 
-    if (mir_on)                                      /* (before a project's snapshot: the screen shows it at once) */
-        ctl_mirror(to);
+    if (mir_on & to)                                 /* (before a project's snapshot: the screen shows it at once) */
+        ctl_mirror(mir_on & to);
 
     if (ctl.proj_gen != ctl.seen_gen) { ctl.seen_gen = ctl.proj_gen; ctl_snap_start(0u, 0x7Fu, to); }
 

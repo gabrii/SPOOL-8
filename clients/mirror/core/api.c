@@ -149,6 +149,7 @@ int mir_need_smp(int i)
     return i;
 }
 static void mir_wait(void) { miss = 1; }
+static void gl_full(void) { mir_leave(); }
 static int mir_grains(int32_t *pos, uint8_t *lvl, uint32_t n)
 {
     const smp_t *sm = smp_get(smp_shown(inst_trk()));

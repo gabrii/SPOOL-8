@@ -28,16 +28,15 @@ enum { GL_REGION = 1, GL_RECT, GL_ROUND, GL_FRAME, GL_LINE, GL_POLY, GL_DOT, GL_
 #define GL_BOLD 0x100
 #define GL_MAX 24576                                 /* words (the fullest page: a kit's Steps, about 5000) */
 static int16_t gl[GL_MAX];
-static int32_t gl_n, gl_at, gl_over;                 /* words; the open region's; lists cut short */
+static int32_t gl_n, gl_at;                          /* words; the open region's */
 static int32_t gl_run, gl_runc;                      /* the run of columns at the list's end: its first word (0 none), its columns */
 static int32_t gl_pen;                               /* the polyline at the list's end, its first word (0 none) */
 
+static void gl_full(void);                           /* (api.c: the frame is left. A list cut short could not be read) */
 static void gl_put(const int16_t *v, int32_t n)
 {
-    if (gl_n + n > GL_MAX) {
-        gl_over++;
-        return;
-    }
+    if (gl_n + n > GL_MAX)
+        gl_full();
     memcpy(gl + gl_n, v, (uint32_t)n * 2u);
     gl_n += n;
 }

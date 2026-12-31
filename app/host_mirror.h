@@ -56,10 +56,11 @@ static struct {
 #define HM_BLE 96                                    /* (controller.c CTL_BQ: what waits for Bluetooth at most) */
 #define HM_IN 648                                    /* (base/bsp/chip/usb.c FELUCCA_SX_IN: what the FM-1 takes in at once) */
 #define ANSWER_MS 1500u                             /* (never answered in so long: a fault. A shorter script may end before it) */
-#define STUCK_MS (hm.drop ? 3500u : hm.rate ? 600u : 400u)   /* (the FM-1 draws some changes 160 ms late: the mirror is first;
+#define STUCK_MS (hm.drop ? 9000u : hm.rate ? 600u : 400u)   /* (the FM-1 draws some changes 160 ms late: the mirror is first;
                                                      * over a slow link what moves all the while is up to 200 ms behind; what a
                                                      * lost message left wrong is right again in about two seconds, api.c
-                                                     * CHECK_MS, or three if the answer was lost too) */
+                                                     * CHECK_MS, and later where the question, its answer or what was asked
+                                                     * for again is lost too: walk.py ends such a session with a long rest) */
 static int hm_loses(void)                           /* this message */
 {
     if (!hm.drop)
@@ -373,9 +374,9 @@ static int hm_far(uint16_t a, uint16_t b)           /* more than a list's roundi
  *             app has otherwise (hm_wrong; -: none, then something is not drawn again), the script's line
  *   w PAGE LIST KIND MS 0 0 0 0 0 WRONG LINE   a value waited for longer than it may take (no delay: STUCK_MS)
  * A page is told of once, so is a list on it. Over a slow link, or one that loses
- * messages, all of it may take LATE_MS more */
+ * messages (STUCK_MS), all of it may take LATE_MS more */
 #define PART_MS 1500u
-#define LATE_MS 2500u
+#define LATE_MS (hm.drop ? 7500u : 2500u)
 static FILE *hw;
 static int hm_first(uint32_t v)                     /* v (not 0) is new */
 {

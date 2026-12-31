@@ -786,7 +786,8 @@ def main():
             return 1 if fails else 0
         lo, _, hi = a.seeds.partition(":")
         seeds = range(int(lo), int(hi) if hi else int(lo) + 1)
-        scripts = [(Player(s, a.card).out, f"walk{s}") for s in seeds]
+        rest = ["wait 14000"] if a.drop else []      # (what a lost message left wrong has to be right by then)
+        scripts = [(Player(s, a.card).out + rest, f"walk{s}") for s in seeds]
         by, seen, could = collections.defaultdict(list), set(), set()
 
         def each(k, got):

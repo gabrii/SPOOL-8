@@ -70,7 +70,7 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(VER, (void *)mir_ver, sizeof mir_ver) \
     R(TICK, &seq.step_tick, 4) \
     R(BAR, &seq.bar16, 3) \
-    R(CUEL, &seq.bar_six, 8)                          /* (how far into the bar: a scene cued says when) */ \
+    R(CUEL, &seq.bar_six, 8)                          /* (how far into the bar, track 1's span: when a cued scene comes) */ \
     R(MODP, &seq.mod_pat, 2) \
     R(MODN, &seq.mod_n, 2) \
     R(MODT, seq.mod_lane, 24) \
@@ -95,10 +95,6 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(CLIP, (void *)&eng_clip, sizeof eng_clip) \
     R(PUMP, (void *)&eng_pump_db, 4) \
     R(HITM, (void *)eng_midi_hit, sizeof eng_midi_hit) \
-    R(SNDAT, snd_at, sizeof snd_at) \
-    R(SNDNB, snd_nb, sizeof snd_nb) \
-    R(MPLAT, &mpl_at, 1) \
-    R(MPLNB, &mpl_nb, 1) \
     R(KAUD, &kaud.soon, 5) \
     R(SLOTK, &slot_known, 2) \
     R(SLOTH, &slot_have, 2) \
@@ -119,7 +115,6 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(ROTK, &rot_k, 2) \
     R(BT, &bt, sizeof bt) \
     R(UPRE, user_name, sizeof user_name) \
-    R(UENG, user_engine, sizeof user_engine) \
     R(UKIT, user_kit_name, sizeof user_kit_name) \
     R(PLAYER, &seq.player, sizeof seq.player) \
     R(LOCK, lock_on, sizeof lock_on) \
@@ -131,7 +126,6 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(COLL, smp_col_lo, sizeof smp_col_lo) \
     R(COLH, smp_col_hi, sizeof smp_col_hi) \
     R(BTNM, bt_nm, sizeof bt_nm) \
-    R(SPAN, &seq.bar_six, 8)                         /* (track 1's span, a scene that waits for its end) */ \
     R(LOAD, MIR_LOAD, 12) \
     R(LFOP, &lfo_run, sizeof lfo_run) \
     R(PICF, &pic_at, 4) \
@@ -230,7 +224,9 @@ static uint32_t mir_at(uint32_t i, uint8_t **p)
 }
 
 /* what the app's build must share with the firmware for the chunks, and the texts they pick, to mean the same: every
- * run's place and size, the project, the texts' pool */
+ * run's place and size, the project, the texts' pool. Fields that change places inside a run do not show in any of these:
+ * raise MIR_REV then */
+#define MIR_REV 1u
 #define MIR_IDR(id, p, n) + (MC_##id + 1u) * (uint32_t)(n) * 7u
 #define MIR_ID (((0u MIR_RUNS(MIR_IDR)) + ((MIR_N * 31u + (uint32_t)sizeof proj) * 31u + PROJ_FORMAT) * 31u + \
-                 (uint32_t)sizeof BPE_TEXT * 5u + NPAGES * 64u + NEF * 8u + NENGINE) % 16381u)
+                 (uint32_t)sizeof BPE_TEXT * 5u + NPAGES * 64u + NEF * 8u + NENGINE + MIR_REV * 131u) % 16381u)
