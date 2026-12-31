@@ -57,6 +57,7 @@
  *   expect playnotes N1 N2 ..    this frame's Players pitch mask (the selected track's held notes)
  *   expect heldnotes T N1 N2 ..  track T's gated voice targets, or a MIDI track's notes sent
  *   expect ledkey K LEVEL        key K (0..26): 0 off, 1 dim or mid, 2 full
+ *   expect midkey K ON           1: key K glows at the middle level (plat_lights_mid), brighter than the glow
  *   expect playleds              EDIT, ENV, FX, LFO, Players: each key's full LED matches the pitch mask here
  *   expect playhi                Players: bright keyboard keys match the held pitches in this octave
  *   expect playline TEXT         Players: the formatted line (exact match, <= 216 px)
@@ -480,6 +481,11 @@ static tpat_t *pat_of(int t, int p)             /* track T, pattern P (1-based; 
     return &pats.pat[t - 1][p - 1];
 }
 
+static int host_note(const step_t *st, int k)        /* a step's k-th note, 0: none */
+{
+    uint8_t nt[SNOTES];
+    return k < step_notes(st, nt) ? nt[k] : 0;
+}
 static void steps_print(int t, int p)
 {
     tpat_t *tp = pat_of(t, p);
@@ -494,9 +500,10 @@ static void steps_print(int t, int p)
         if (step_empty(st) && !st->comp && !st->comp2 && !st->cond)
             continue;
         printf("    %2d:", s + 1);
-        for (k = 0; k < SN && !host_kit(t - 1); k++)
-            if (st->note[k])
-                printf(" %d", st->note[k]);
+        uint8_t nt[SNOTES];
+        const int nn = host_kit(t - 1) ? 0 : step_notes(st, nt);
+        for (k = 0; k < nn; k++)
+            printf(" %d", nt[k]);
         for (k = 1; k <= NDRUM && host_kit(t - 1); k++)   /* a kit's step: its sounds */
             if (kit_has(st, k))
                 printf(" %d", k);
@@ -1370,14 +1377,14 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         }
         tp = pat_of(atoi(t), atoi(pt));
         s = atoi(st) - 1;
-        got = !tp || s < 0 || s >= NSTEP ? -1 : host_kit(atoi(t) - 1) ? kit_first(pat_st(&pats, tp, s)) : pat_st(&pats, tp, s)->note[0];
+        got = !tp || s < 0 || s >= NSTEP ? -1 : host_kit(atoi(t) - 1) ? kit_first(pat_st(&pats, tp, s)) : host_note(pat_st(&pats, tp, s), 0);
         if (got != atoi(v)) {
             printf("FAIL expect note %s %s %s == %s, got %d\n", t, pt, st, v, got);
             host_fails++;
         } else
             printf("  ok note %s %s %s == %d\n", t, pt, st, got);
     } else if (!strcmp(what, "noteat") || !strcmp(what, "stepvel")) {   /* expect noteat T PAT S I VALUE: the step's
-                                                     * I-th note (1-4); expect stepvel T PAT S VALUE: its velocity */
+                                                     * I-th note (1-8, 0: none); expect stepvel T PAT S VALUE: its velocity */
         char t[16], pt[16], st[16], i[16], v[16];
         tpat_t *tp;
         int s, k, got, at = !strcmp(what, "noteat");
@@ -1390,7 +1397,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         tp = pat_of(atoi(t), atoi(pt));
         s = atoi(st) - 1;
         k = at ? atoi(i) - 1 : 0;
-        got = !tp || s < 0 || s >= NSTEP || k < 0 || k >= SN ? -1 : at ? pat_st(&pats, tp, s)->note[k] : pat_st(&pats, tp, s)->vel;
+        got = !tp || s < 0 || s >= NSTEP || k < 0 || k >= SNOTES ? -1 : at ? host_note(pat_st(&pats, tp, s), k) : pat_st(&pats, tp, s)->vel;
         if (got != atoi(v)) {
             printf("FAIL expect %s %s %s %s%s%s == %s, got %d\n", what, t, pt, st, at ? " " : "", at ? i : "", v, got);
             host_fails++;
@@ -1486,8 +1493,8 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
     } else if (!strcmp(what, "rowval")) {          /* expect rowval NAME VALUE: the open list's row NAME shows VALUE ('_'
                                                      * for a space in both) */
         const int keep = lst.sub, r = host_row_find(a, strlen(a), 1, 0);   /* (in a submenu too) */
-        const int bad = r < 0 || !ieq(lst.row[r].val, b);
-        printf("%s rowval %s: \"%s\"%s%s\n", bad ? "FAIL" : "  ok", a, r >= 0 ? lst.row[r].val : "(no row)",
+        const int bad = r < 0 || !ieq(list_value(r), b);
+        printf("%s rowval %s: \"%s\"%s%s\n", bad ? "FAIL" : "  ok", a, r >= 0 ? list_value(r) : "(no row)",
                bad ? ", expected " : "", bad ? b : "");
         host_fails += bad;
         lst.sub = (uint8_t)keep;
@@ -1543,6 +1550,8 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         got = (lit_keys >> key & 1u) ? 2 : ((dim_keys | mid_keys) >> key & 1u) ? 1 : 0;
         printf("%s ledkey %d == %d, got %d\n", got == want ? "  ok" : "FAIL", key, want, got);
         host_fails += got != want;
+    } else if (!strcmp(what, "midkey")) {
+        host_fails += expect_val(what, atoi(a) >= 0 && atoi(a) <= 26 ? (int)(mid_keys >> atoi(a) & 1u) : -1, b);
     } else if (!strcmp(what, "playleds")) {        /* screen window vs key LEDs: active keys full, others not */
         const int base = KEY_BASE + ui.oct * 12;
         int bad = 0;
@@ -2183,7 +2192,7 @@ static int song_cmd(const char *cmd)
             int k = lst.row[i].kind, set = k == LK_PICK && pick_sets(lst.row[i].id);
             char rnb[TXT_MAX];
             printf("LIST\t%s\t%s\t%s\t%s\t%s\n", plain(page_name_of(ui.page, sel_trk())), KIND[k % 6],
-                   k == LK_PICK ? (set ? "setting" : "choice") : "", txt(lst.row[i].name, rnb), lst.row[i].val);
+                   k == LK_PICK ? (set ? "setting" : "choice") : "", txt(lst.row[i].name, rnb), list_value(i));
         }
     } else if (!strcmp(cmd, "knobfeel")) {          /* knobfeel 0|1: a knob of few values takes two clicks each, as on the
                                                      * FM-1 (off: one, as the scenarios count them) */
@@ -2415,14 +2424,14 @@ static int song_cmd(const char *cmd)
             step_val_put(t, pt, LANE_EUC, EU_AT(e) + k, atoi(w[4 + k]) ? atoi(w[4 + k]) : LOCK_NONE);
         if (n > 8)
             step_val_put(t, pt, LANE_EUC, EU_NOTE, atoi(w[8]));
-    } else if (!strcmp(cmd, "notes")) {             /* notes T PAT S LEN VEL N1 [N2 [N3 [N4]]] */
+    } else if (!strcmp(cmd, "notes")) {             /* notes T PAT S LEN VEL N1 [N2 .. N8] */
         tpat_t *tp = pat_or_die(w[1], w[2]);
         step_t *st = step_or_die(tp, w[3]);
-        uint8_t nn[SN];
+        uint8_t nn[SNOTES];
         int m = 0;
         if (n < 7)
             host_die("notes T PAT S LEN VEL N1 ..", "");
-        for (int i = 6; i < n && m < SN; i++)
+        for (int i = 6; i < n && m < SNOTES; i++)
             nn[m++] = (uint8_t)note_of(w[i]);
         step_set_notes(st, nn, m, atoi(w[5]));
         k = (int)(atof(w[4]) * 4.0 + 0.5);
@@ -2847,8 +2856,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         {
             const int keep = lst.sub, r = host_row_find(nm, l, 0, 0);   /* (in a submenu too; the list left as it was) */
             if (r >= 0) {
-                int bad = !val || strlen(lst.row[r].val) != vl || strncmp(lst.row[r].val, eq + 3, vl);
-                printf("%s %s %.*s: \"%s\"\n", bad ? "FAIL" : "  ok", cmd, (int)l, nm, lst.row[r].val);
+                int bad = !val || strlen(list_value(r)) != vl || strncmp(list_value(r), eq + 3, vl);
+                printf("%s %s %.*s: \"%s\"\n", bad ? "FAIL" : "  ok", cmd, (int)l, nm, list_value(r));
                 host_fails += bad;
                 lst.sub = (uint8_t)keep;
                 list_build();
@@ -3139,13 +3148,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             } else
                 step_set_notes(pat_stw(&pats, tp, s), &n1, 1, vel);
         }
-    } else if (!strcmp(cmd, "chord")) {             /* chord T PAT S LEN N1 N2 [N3 [N4]]: notes on one step */
-        char w[4][16] = {{0}};
+    } else if (!strcmp(cmd, "chord")) {             /* chord T PAT S LEN N1 N2 [N3 .. N8]: notes on one step */
+        char w[SNOTES][16] = {{0}};
         tpat_t *tp = pat_of(atoi(a), atoi(b));
         int s = atoi(c) - 1, n = 0;
-        uint8_t notes[SN];
-        sscanf(plat_host_line, "%*s %*s %*s %*s %*s %15s %15s %15s %15s", w[0], w[1], w[2], w[3]);
-        for (int i = 0; i < SN; i++)
+        uint8_t notes[SNOTES];
+        sscanf(plat_host_line, "%*s %*s %*s %*s %*s %15s %15s %15s %15s %15s %15s %15s %15s", w[0], w[1], w[2], w[3],
+               w[4], w[5], w[6], w[7]);
+        for (int i = 0; i < SNOTES; i++)
             if (w[i][0] && atoi(w[i]) > 0)
                 notes[n++] = (uint8_t)atoi(w[i]);
         if (!tp || s < 0 || s >= NSTEP || !n) {

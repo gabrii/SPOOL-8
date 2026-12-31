@@ -1,0 +1,71 @@
+# The step menu on steps of five to eight notes: every one is listed and comes off, on one step or on several, and the
+# step menu keeps the steps while a set of chords is on the keys; steps of many notes put together keep both
+wait 300
+projnew
+wait 100
+master 0
+track 2
+tap EDIT
+tap SEQ
+expect page Steps
+notes 2 1 1 4 100 48 52 55 59 62 65 69
+notes 2 1 2 4 100 60 64 67 71 74
+notes 2 1 3 4 100 64
+# one step: its seven notes, the highest taken off
+key w0 down
+tap SEL
+key w0 up
+row REMOVE C3
+row REMOVE A4
+tap SEL
+expect noteat 2 1 1 7 0
+expect noteat 2 1 1 6 65
+expect note 2 1 1 48
+# two of them: a note in one only, and D4 in the first alone; the third step, not chosen, keeps its own
+key w0 down
+key w1 down
+tap SEL
+key w0 up
+key w1 up
+row REMOVE D5
+tap SEL
+expect noteat 2 1 2 5 0
+expect note 2 1 2 60
+expect noteat 2 1 1 6 65
+key w0 down
+key w1 down
+tap SEL
+key w0 up
+key w1 up
+row REMOVE E4
+tap SEL
+expect noteat 2 1 2 4 0
+expect note 2 1 2 60
+expect noteat 2 1 2 2 67
+expect note 2 1 3 64
+# a step pasted onto another of many notes: COPY and PASTE keep the seven as they are
+notes 2 1 5 4 100 48 52 55 59 62 65 69
+key w4 down
+tap SEL
+key w4 up
+row COPY STEP
+tap SEL
+key w8 down
+key w9 down
+tap SEL
+key w8 up
+key w9 up
+row Paste to steps
+tap SEL
+expect noteat 2 1 9 7 69
+expect noteat 2 1 10 7 69
+# a random track: two steps put together (OCT+ with the first held) keep the notes of both
+notes 2 1 13 1 100 60 64 67 71
+notes 2 1 14 1 100 62 65
+tap ARP
+knob 1 player random
+tap SEQ
+key w12 down
+tap OCT+
+key w12 up
+expect noteat 2 1 14 6 71

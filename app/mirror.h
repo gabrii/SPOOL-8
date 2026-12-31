@@ -50,21 +50,22 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
 #define MIR_CARD_GATHERS(G)
 #endif
 #define MIR_RUNS(R) \
-    R(UI, &ui.page, 20)                               /* (then the ink: each side its own, ink_follow) */ \
+    R(UI, &ui.page, 28)                               /* (then the ink: each side its own, ink_follow) */ \
     R(UIH, &ui.chord_held, 6) \
-    R(LST, &lst.open, 6) \
+    R(LST, &lst.open, 7)                             /* (up to the rows, which each side makes) */ \
     R(SEQ, (void *)&seq.playing, 26) \
     R(SEL, &proj_slot, 1) \
     R(SYS, &mir_lv.sys, sizeof mir_lv.sys) \
     R(PAT, (void *)seq.ppat, 28) \
     R(BTN, &ui.btn, 8) \
-    R(UI2, &ui.wv_step, 64) \
+    R(UI2, &ui.wv_step, 69) \
     R(UI3, &ui.solo_lat, 8) \
     R(UI4, &ui.msg_until, 12) \
     R(REM, ui.rem, sizeof ui.rem + sizeof ui.chord) \
     R(MSG, ui.msg, sizeof ui.msg) \
     R(ASK, ui.ask_q, sizeof ui.ask_q) \
     R(KM, ui.kmode, sizeof ui.kmode + sizeof ui.knote) \
+    R(KEYT, ui.key_t, sizeof ui.key_t)               /* (a step's length by a tap: step_length_pending) */ \
     R(BPM, &seq.bpm, 8)                               /* (and a clock's from outside) */ \
     R(VER, (void *)mir_ver, sizeof mir_ver) \
     R(TICK, &seq.step_tick, 4) \

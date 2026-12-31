@@ -142,7 +142,7 @@ Each button opens a group of pages, and you turn **SELECT** to go through them. 
 | **ENV** | The envelopes and the filter |
 | **LFO** | The track's LFO |
 | **FX** | The track's two effects, its sends and the throws |
-| **ARP** | The arp and other players, then Weave |
+| **ARP** | The arp and other players, ready-made chords, and Weave |
 | **HOME** | Arrange, where your scenes are. Press it again for Song |
 | **GLO** | The mixer, the send effects and the master |
 
@@ -189,7 +189,11 @@ Press **SEQ** to write a track's patterns. The 16 cells are one bar, and the whi
 
 Hold **SEQ** and play the note or chord you want. Let go, and press white keys to write it on those steps. Press a step again to clear it. The line above the cells shows what a press will write. If you write past the end of the pattern, the pattern grows to fit.
 
+A step holds up to eight notes. With five or more, they have to sit within two octaves, lowest to highest. If they don't all fit, the step takes the ones that do, in the order you played them, and the line above the cells shows which. Four notes or fewer can be as far apart as you like. Most sounds play up to six notes at once on a track, and the lighter ones eight, so a bigger chord on a heavy sound leaves out some of its inner notes.
+
 On a drum track, press a black key to choose the sound, then press white keys.
+
+To pick from eight ready-made chords instead of playing the notes, choose a set on the track's [Chords](#chords) page. While you hold **SEQ**, the first 8 keys are then its chords.
 
 To play along without writing anything, tap **SEQ**. The keys now play the track while the steps stay on screen, and **SEQ** blinks. Tap it again to go back to writing steps.
 
@@ -208,11 +212,14 @@ Turn **SELECT** while you hold the step for NUDGE, which plays it up to half a s
 
 You can do more while you hold a step:
 
-- Press a later white key to stretch the note to that step. A line under the cells shows how far it reaches. Press the next step twice for a length of 1.
+- Tap a later white key to stretch the note to that step. A line under the cells shows how far it reaches. Tap the next step twice for a length of 1. Hold the
+  later key for 700 ms or longer to release both steps without changing their length.
 - Press **OCT−** or **OCT+** to move the step left or right.
 - Press a black key on a drum track to add another sound, or take it off.
 - Tap **SEQ** to replace its notes. Play the new chord, then tap **SEQ** again.
-- Press **SEL** to see its notes, remove one, clear the step, or copy it. To paste, hold another step, press **SEL** and choose PASTE STEP.
+- Tap **SEL** to open the step menu. The keys of the steps you chose flash, and you can let them go while the menu is open. Press **HOME** to close it. With several steps selected,
+  the menu lists each distinct note or drum sound. Removing one takes it off every selected step that contains it.
+  You can clear or paste to several steps at once. To copy, select one step.
 
 To edit several steps at once, hold the first one, press the others, and turn a knob.
 
@@ -344,7 +351,13 @@ T2      C . . C . . C . . . C . . A . .
 cutoff  20 . . 20 . . 85 . . . 20 . . 60 . .
 ```
 
-To clear a lock, hold the step, hold **SEL** and turn the knob. Without a step held, this clears the knob's locks in the whole pattern. To record locks, hold **REC** and turn a knob while the pattern plays.
+To clear a lock, open the step's lock page. Hold **SEL**, and the steps' keys flash. You can let them go and turn the knob with that hand. The steps stay chosen until you let go of **SEL**. If you start with no steps held, **SEL** and a knob clear that knob's locks in the whole pattern.
+
+For a lock that selects an option, you can also turn one click left from its first option to `-`. For example, turning left from a step's Player set to Off clears that step's Player lock.
+
+The step editor uses the Player, LFO Type and Osc 2 Wave locks on the selected step, with the track settings as defaults. Playback can carry a lock from an earlier step or change the active control through Shape or MOD. The editor continues to show the controls for the selected step’s written settings.
+
+To record locks, hold **REC** and turn a knob while the pattern plays.
 
 ### Feel
 
@@ -407,7 +420,7 @@ While you record, the knobs you turn on a sound page are recorded too, as locks 
 
 ### Step by step
 
-With the song stopped, tap **REC** on Steps. A red cursor shows where the next note goes. Play a note or chord to write it. On a melodic track, keep it held and tap **OCT+** to tie it through the next step without writing another attack. Tap again for each extra step. Release the last key to move to the next entry.
+With the song stopped, tap **REC** on Steps. A red cursor shows where the next note goes. Play a note or chord, up to eight notes, to write it. On a melodic track, keep it held and tap **OCT+** to tie it through the next step without writing another attack. Tap again for each extra step. Release the last key to move to the next entry.
 
 With no key held, press **OCT+** to skip a step or **OCT−** to go back. Hold **REC** while you press them to clear a step as well. Tap **REC** to finish.
 
@@ -487,6 +500,9 @@ Turn the rate to the left for speeds in time with the song, and to the right for
 
 Turn START on the second page to choose whether the LFO starts again on each note or runs free.
 
+To set the LFO on a single step, hold the step and press **LFO**. If you change its type, any unlocked controls
+that keep the same meaning inherit the track's values. The other controls use the selected LFO type's defaults.
+
 To duck a bass under the kick, set the type to pump and SOURCE to kicks. It then listens only to the kick drum. If you choose a whole track as the source, every sound on it counts.
 
 When an LFO or an envelope moves a knob, a small tick on that knob's bar shows where it is now.
@@ -505,6 +521,8 @@ Knit is the everyday synth, good for basses, brass, strings, stabs and pads. It 
 | Levels | The volume of osc 2, the sub and some noise. ANALOG adds drift and a little dirt |
 
 Osc 2 and the sub are silent until you turn them up on Levels. For a classic two-oscillator sound, turn up osc 2, leave its interval at 0 and add a little detune.
+
+If a step locks Osc 2 to a different wave, Shape starts at that wave's default. Lock Shape on the same step to override it.
 
 ### Rayon
 
@@ -536,7 +554,11 @@ Tartan plays a four-note chord from every key, so one finger gives you stabs and
 | Voices | WAVES sets the waves of the four voices, and SHAPE changes them. WIDTH spreads them left and right, and FM adds bells and metal |
 | Morph | MORPH and AMOUNT set how loud each voice is. PAN places them, and SWAY keeps them moving |
 
-The last two chords in the list follow the conductor. With "in key", each key plays the chord that belongs there in the scale. With "cond", every key plays the conductor's chord of the moment, starting from the note you press.
+The last three chords in the list aren't fixed. With "in key", each key plays the chord that belongs there in the scale. With "cond", every key plays the conductor's chord of the moment, starting from the note you press. With "notes", you make the chord: the keys you hold, a step's notes or a [chord key](#chords) sound together as one tartan chord. A single note plays in octaves.
+
+If the track [follows the conductor](#how-a-track-follows) in "chord", it plays the conductor's chord whatever CHORD is set to. CHORD then shows "cond", and turning it does nothing. Your own setting comes back when the track follows in another way.
+
+Tartan has four voices. From a bigger chord it takes the two lowest notes and the two highest.
 
 A tartan track plays two chords at a time.
 
@@ -643,7 +665,7 @@ You can also press **SEL** and turn **ALGORITHM** on the KIT row. If a pattern i
 | Burlap | Rough and quick |
 | Sequin | Shiny, with a long boom |
 | Frayed | Crushed and folded |
-| Denim | 909 samples with rubbery toms |
+| Denim | 909 samples with a driven kick and rubbery toms |
 | Linen | Short and dry |
 | Velvet | Deep and round |
 | Twill | The 909 |
@@ -866,9 +888,13 @@ Delays, reverbs, choruses, lofi and rumble share one pool of memory. When there 
 
 ## Players
 
-A player changes what a track does with the notes you hold or write. Press **ARP** and turn **KNOB 1** to choose arp, strum, hold or random. The other pages are further along **SELECT**. Weave is always the second page, so turn past it.
+A player changes what a track does with the notes you hold or write. Press **ARP** and turn **KNOB 1** to choose arp, strum, hold or random. The player's other pages are further along **SELECT**, after [Chords](#chords) and [Weave](#weave).
 
 Players work on a synth track's steps as well as its keys. Give a step a chord and a long length, and the arp plays it.
+
+A step with a Player lock uses the track's settings when it has the same Player as the track. If it selects a
+different Player, its unset controls use that Player's defaults. For example, an ARP locked onto a step on a track
+with Player Off starts at 1/16 with a 50% gate. Turn the individual knobs to lock the settings you want to override.
 
 On Players the keyboard shows the notes the track is holding, after the conductor and the player. A step or a chord change lights those pitches even with your hands off the keys, on the screen and on the FM-1's keys. Held keys stay marked. A remembered Strum shape stays as dots; the bright keys are what is sounding now. The line above the keyboard names that sounding set, and a leftover count when not every pitch fits. **OCT−** and **OCT+** move the window; a note outside it shows as an arrow at the right of that line. A MIDI track shows the notes it sent. With lookahead on, that MIDI line can move a block before the USB note leaves. The FM-1's keys light the same way on the pages of EDIT, ENV, FX and LFO, except Throws, whose keys throw.
 
@@ -886,9 +912,9 @@ converge C G E C G E C G E C G E
 diverge  E G C E G C E G C E G C
 ```
 
-Converge works from the outside in and diverge from the middle out, which shows best with four or more notes. There are two more. "played" keeps the order you pressed the keys, and "random" has none. RATE sets the speed, and RANGE repeats the notes over up to four octaves.
+Converge works from the outside in and diverge from the middle out, which shows best with four or more notes. There are two more. "played" keeps the order you pressed the keys, and "random" has none. A step remembers that order for up to four notes; with five or more, "played" goes from the lowest up. RATE sets the speed, and RANGE repeats the notes over up to four octaves.
 
-On the third page, GATE sets how short the notes are, and STYLE changes the order within the pattern:
+On Players 2, GATE sets how short the notes are, and STYLE changes the order within the pattern:
 
 ```steps
 #         1 2 3 4 5 6 7 8 9 10 11 12
@@ -899,7 +925,7 @@ thirds    C G E C G E C G E C G E
 hi pedal  G C G E G C G E G C G E
 ```
 
-On the fourth page, hold keeps the arp going when you let go. Set KEYS to "chords" there, and one key arpeggiates a whole chord.
+On the page after it, Hold, hold keeps the arp going when you let go. Set KEYS to "chords" there, and one key arpeggiates a whole chord.
 
 **KNOB 3** (HITS) on the same page gives the arp a rhythm. It spreads that many notes as evenly as it can over the number of steps on **KNOB 4** (STEPS), as [Euclid](#euclid) does. A rest doesn't skip a note of the chord: the order waits, and goes on at the next hit. Here are C, E and G going up, with STEPS at 8:
 
@@ -923,6 +949,8 @@ Strum plays a chord from one key. In C major, the white keys give you the chords
 
 ROLL spreads the notes out, and PATTERN sets which way they go. To choose the chord, turn **KNOB 4**. The first shapes (triad, 7th, 9th, sus2 and sus4) stay in the key. The rest, such as maj, m7 and dim, are the same on every key. At "held", it uses the last chord you held on the keys, up to eight notes. The knob names that remembered shape when it can, the same name as the heading: Cdim7 reads "dim7", not a note count. The heading still lists the pitches that sounded. A single-voice sound may play fewer of them. At "cond", the last one, every key plays the conductor's chord of the moment, starting from the key you press. A step with one note plays the chord too.
 
+A key of a [chord set](#chords) gives strum its chord as it is, in the pattern and the roll you've set. The arp runs through the chord's notes in the same way.
+
 ### Hold
 
 Hold keeps your notes sounding until you play new ones.
@@ -939,6 +967,68 @@ Random makes up a phrase and repeats it. The steps you've written say when it ca
 
 To choose its notes, go to Steps, hold a step and press **SEQ**. The keys then switch notes on and off for this pattern. If you choose none, it uses all twelve.
 
+## Chords
+
+A set of chords puts eight that go together on the first 8 keys, F to C, five white and three black. One finger then plays a whole chord, and the keys after them play notes as usual.
+
+You can use a set in two ways. On a track, its keys play that track's own chords. [On COND](#chords-on-cond), one key moves every track that follows, so the whole band changes chord together.
+
+Press **ARP** and turn **SELECT** to Chords, the page after Players. Turn **KNOB 1** (SET) or **PRESETS** to choose a set. There are 24, three each of pop, ballad, soul, lofi, jazz, cinema, house and dark. At "off", where every track starts, all the keys play notes. The chords are in the scene's key, so a new key moves them all. A new scale doesn't change them: in a pentatonic scale, most chords have notes from outside it. This is pop 1 in C:
+
+```notes
+key    1 (F)     | 2 (F#)    | 3 (G)     | 4 (Ab)    | 5 (A)     | 6 (Bb)    | 7 (B)        | 8 (C)
+chord  C4 E4 G4  | G3 B3 D4  | A3 C4 E4  | F3 A3 C4  | D4 F4 A4  | E4 G4 B4  | F3 A3 C4 G4  | G3 C4 D4
+```
+
+<img src="img/screen-chords.png" width="240" alt="The Chords page: eight chords laid out as the keys, G framed, C, Dm and Em dark on light, and the knobs set, root, type and inversion" title="Chords">
+
+Each synth track has its own set, and so has COND. The set works on every page where the keys play the track, not only on Chords: on **EDIT** while you change the sound, for example. The keys that play chords glow, and those that go well after the last one glow brighter. While a chord sounds, its key stays lit and the others show the notes as they play, so you can watch an arp run through them. On a page that uses the keys for something else, such as Steps, Arrange or Weave, they do that as before. A MIDI keyboard always plays notes.
+
+The page shows the chords as the keys lie, with the last one you pressed framed. Up to three others have their colors swapped, dark on light: they go well after it. An underlined name is a chord borrowed from another key: its root isn't in the set's own major or minor key, like C# in C minor. The first line under them is its notes. The next is what the track is holding, or what a MIDI track sent. A sound with one voice holds only one of them, but a step still takes the whole chord. **OCT−** and **OCT+** move the chords as they move the keys. One chord plays at a time.
+
+A [player](#players) takes the chord as it takes held keys. Set Players to arp and choose a set, and one key arpeggiates its chord.
+
+On a [tartan](#tartan) track, set CHORD to "notes" to play a set. At any other CHORD, each note of the chord plays a chord of its own.
+
+To write chords, hold **SEQ**, press one of the first 8 keys, let go, and tap a step. To change the chord on a step, hold the step, tap **SEQ** and press a key. Tap **SEQ** again when you're done. You can record chords too, live or step by step.
+
+A track with a set plays the chords you see, so it stops [following the conductor](#how-a-track-follows). Turn the set to "off", and it follows again as before. If you want it to follow with a set on, change FOLLOWS COND: the conductor then moves its chords too.
+
+The set is saved with the project. Changing it, or one of its chords, or the key, leaves the steps you've written as they are.
+
+Kits, sliced samples and tracks on random have no Chords page.
+
+### Change a chord
+
+Press the key of the chord you want to change. Then turn **KNOB 2** (ROOT), **KNOB 3** (TYPE) or **KNOB 4** (INVERSION). Hold the key while you turn to hear each change.
+
+- ROOT is the note the chord is built on.
+- TYPE is the kind of chord: maj, m, 7, maj7, sus4 and so on, 22 in all.
+- INVERSION is which of its notes is the lowest. The page writes it after a slash: Am7/C is Am7 with C at the bottom.
+
+The first change copies the set, with your change, to a set called "user". Each track has one of its own, after dark 3. The 24 sets themselves never change. You can turn **KNOB 1** to another set and back to "user", and your chords are still there. But if you change a chord while another set is on, that set replaces the one in "user". To get the old one back, [undo](#undo) right away.
+
+Your chords move with the key too, and they are saved with the project.
+
+### Chords on COND
+
+Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. Choose a set with **KNOB 1**. Each of the first 8 keys now sets the chord for every track that follows, and it stays until you press another or COND's own steps play one.
+
+COND has no sound of its own. Start a pattern to hear the tracks move, or choose a track with **KNOB 4** (HEAR) to hear each chord as you press it.
+
+What a track makes of the chord is up to its [FOLLOWS COND](#how-a-track-follows):
+
+- For a bass or a melody, leave it at "diatonic", where every track starts. What you wrote moves with the chord.
+- For a pad or a stab, choose "chord". One key, or a step with one note, then plays the whole chord.
+- For an arp, choose "chord" too, and the arp runs through the chord from one key.
+- For tartan, choose "chord", and leave CHORD as it is.
+
+To write the progression, press **SEQ** for COND's steps. Hold **SEQ**, press one of the first 8 keys, let go, and press a step. Each step lasts a beat, so steps 1, 5, 9 and 13 give you a chord a bar.
+
+Choosing a set here also changes the scene's scale to major or minor, whichever fits the set, so that the tracks that follow move to its chords. Your other scenes keep their scale. You can still change it on **EDIT**.
+
+You can change a chord's root and type here, but not its inversion. If another track [leads](#let-a-track-lead), the page says so. You can still hear the chords and write them, but the other tracks don't follow them.
+
 ## The conductor
 
 The conductor holds the song's key and the chord of the moment, and the other tracks move to fit. You can write one bass line and one chord, and hear them follow a whole progression.
@@ -947,7 +1037,7 @@ Turn **ALGORITHM** past T8 to COND and press **EDIT**. Set the key with **KNOB 1
 
 ### Write a progression
 
-Press **SEQ**. Write chords here as you would on any track: hold **SEQ**, play the chord, let go, and press a step. Each step lasts a beat, so a chord on steps 1, 5, 9 and 13 gives you a chord a bar.
+Press **SEQ**. Write chords here as you would on any track: hold **SEQ**, play the chord, let go, and press a step. Each step lasts a beat, so a chord on steps 1, 5, 9 and 13 gives you a chord a bar. A chord here can have up to eight notes too, so a ninth keeps its ninth, and the tracks that follow in harmony can land on it.
 
 ```steps
 #     1 . . . 5 . . . 9 . . . 13 . . .
@@ -955,6 +1045,8 @@ COND  C . . . Am . . . F . . . G . . .
 ```
 
 You can record the chords too. Turn **KNOB 3** (SCALE) to 16, and each step lasts a whole bar, which is good for slow changes.
+
+The first 8 keys can also play [ready-made chords](#chords) in the song's key. On COND, press **ARP** to choose them.
 
 ### How a track follows
 
@@ -967,6 +1059,7 @@ diatonic    C4 E4 G4  | A3 C4 E4   | F3 A3 C4   | G3 B3 D4
 transpose   C4 E4 G4  | A3 C#4 E4  | F3 A3 C4   | G3 B3 D4
 harmony     C4 E4 G4  | C4 E4 A4   | C4 F4      | B3 D4 G4
 degree      C4 E4 G4  | A3 E4 C5   | C4 F4 A4   | G3 D4 B4
+chord       C4 E4 G4  | C4 E4 A4   | C4 F4 A4   | D4 G4 B4
 ```
 
 | Mode | How the notes move | Good for |
@@ -976,8 +1069,11 @@ degree      C4 E4 G4  | A3 E4 C5   | C4 F4 A4   | G3 D4 B4
 | transpose | Together, by the same distance, even out of the key. Here the A minor turns major | Riffs that must keep their exact shape |
 | harmony | Each to the nearest note of the chord, so they move as little as possible | Pads and held chords |
 | degree | The first note of the scale plays the chord's first note, the second its second, and so on around the chord, in the nearest octave | Melodies and arps that should always land on the chord |
+| chord | Every note becomes the conductor's whole chord, from that note up | One-finger pads, stabs and arps |
 
-In harmony, two notes can land on the same one, as the E and G do on F. Drum tracks never follow.
+In chord, only the lowest note of a step counts, and a key you press takes over from the one before. The arp runs through the chord. The random player plays single notes of it.
+
+In harmony, two notes can land on the same one, as the E and G do on F. Drum tracks never follow. A track with a [chord set](#chords) of its own stops following when you choose the set.
 
 Two settings help with the details. SNAP, on **KNOB 4** of the conductor's page, moves notes outside the scale into it before diatonic moves them. On a single step, the [tonality trick](#tricks) can ignore the conductor, or follow it in another way.
 
@@ -993,13 +1089,13 @@ The leading track plays what you wrote. While it leads, the conductor's own step
 
 ### Play chords on a tartan or strum track
 
-[Tartan](#tartan) and the [strum](#strum) player build chords in the conductor's key, so one finger always plays a chord that fits. Set strum's **KNOB 4** to "cond" and it plays the conductor's own chords, sevenths and all.
+[Tartan](#tartan) and the [strum](#strum) player build chords in the conductor's key, so one finger always plays a chord that fits. On tartan, choose "in key" with CHORD, or set FOLLOWS COND to "chord" to play the conductor's own chords. Set strum's **KNOB 4** to "cond" and it plays the conductor's own chords, sevenths and all.
 
 ## Weave
 
 Weave plays a track's pattern crossed with another track's pattern. Nothing you wrote changes, and you can switch it on and off while the song plays.
 
-Go to the track, press **ARP** and turn **SELECT** once. Press a black key to choose the other track, and a white key to choose which of its patterns. Then turn **KNOB 3** (KEEP) to choose the rule. Only the track you're on changes.
+Go to the track, press **ARP** and turn **SELECT** to Weave. Press a black key to choose the other track, and a white key to choose which of its patterns. Then turn **KNOB 3** (KEEP) to choose the rule. Only the track you're on changes.
 
 ### The four rules
 
@@ -1207,7 +1303,7 @@ Turn **ALGORITHM** to choose a track. The knobs set its sends to FX 1 and FX 2, 
 
 These mutes belong to the project, so they stay as they are when the scene changes.
 
-Hold **GLO** to do all this from any other page. You can turn a knob with one hand and mute with the other.
+Hold **GLO** to do all this from any page. The knobs stay on the track you chose, so you can turn up a synth's reverb with one hand and mute the drums with the other. On Mix, a black key without **GLO** also chooses its track.
 
 ### The master
 
@@ -1489,10 +1585,13 @@ The backup page saves projects 1 to 3, your presets and your kits. Projects 4 to
 | put a knob back to its default | Hold **HOME** and turn it. <!-- hint: hold HOME; turn KNOB 1 --> |
 | load my own samples | Open [the samples page](https://charlesvestal.github.io/fm1-loom/samples/) with the FM-1 connected by USB. |
 | add an effect | Press **FX** and turn **PRESETS**. <!-- hint: press FX; turn PRESETS --> |
+| play ready-made chords | Press **ARP**, turn **SELECT** to Chords, choose a set with **KNOB 1** and press the first 8 keys. <!-- hint: press ARP; turn SELECT; turn KNOB 1; white 1-5; black 1-3 --> |
+| change the whole band's chord with one key | Turn **ALGORITHM** to COND, press **ARP**, choose a set with **KNOB 1** and press the first 8 keys. <!-- hint: turn ALGORITHM; press ARP; turn KNOB 1; white 1-5; black 1-3 --> |
+| change one of the ready-made chords | On Chords, press the chord's key, then turn **KNOB 2** (ROOT), **KNOB 3** (TYPE) or **KNOB 4** (INVERSION). <!-- hint: turn KNOB 2, KNOB 3, KNOB 4; white 1-5; black 1-3 --> |
 | turn on the arp | Press **ARP** and turn **KNOB 1**. <!-- hint: press ARP; turn KNOB 1 --> |
 | play a throw | Press **FX**, turn **SELECT** to Throws and hold a key. <!-- hint: press FX; turn SELECT; white 1-7; black 1-5 --> |
 | play a chord progression | Turn **ALGORITHM** to COND, press **SEQ** and write chords on the steps. <!-- hint: turn ALGORITHM; press SEQ; white 1,5,9,13 --> |
-| weave two patterns | Press **ARP**, turn **SELECT** once, then choose a track with a black key and its pattern with a white key. <!-- hint: press ARP; turn SELECT; black 3; white 1 --> |
+| weave two patterns | Press **ARP**, turn **SELECT** to Weave, then choose a track with a black key and its pattern with a white key. <!-- hint: press ARP; turn SELECT; black 3; white 1 --> |
 | make a new scene | Press **HOME** and press an empty white key. <!-- hint: press HOME; white 2 --> |
 | mute a track in this scene | Press **HOME** and press its black key. <!-- hint: press HOME; black 1 --> |
 | mute a track from anywhere | Hold **GLO** and press its black key. <!-- hint: hold GLO; black 1 --> |
@@ -1547,8 +1646,11 @@ Turn **SELECT** to go from one page to the next, in this order.
 | | Sends | to FX 1, to FX 2, pan, level |
 | | Throws | latch, drum filter, melodic filter, mix filter |
 | **ARP** | Players | player, then its own |
+| | Chords (synth tracks, but not with random) | set, root, type, inversion |
 | | Weave | from, pattern, keep, plays |
 | | Players 2 and up | the rest of the player's knobs |
+| **ARP**, COND | Chords | set, root, type, hear |
+| | Weave | from, pattern, keep, plays |
 | **GLO** | Mix | to FX 1, to FX 2, pan, level |
 | | FX 1, FX 2 | the effect's three, return |
 | | Master EQ | low, mid, high, drive |

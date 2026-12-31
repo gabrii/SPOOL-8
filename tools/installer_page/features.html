@@ -35,6 +35,10 @@
   .points p { margin: 0; color: var(--muted); }
   .points p + p { margin-top: .6rem; }
   .points a { color: var(--accent); }
+  .points > .broad { grid-column: 1 / -1; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: 1rem 2.4rem; padding-top: 1.4rem; }
+  .broad > img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 12px; }
+  .broad > div { max-width: 44rem; }
+  .broad b { color: var(--ink); }
   .both { margin-top: 1.1rem; font-size: .95rem; color: var(--muted); }
   .both img { display: block; width: 100%; height: auto; margin: .3rem 0 .8rem; border-radius: 8px; }
   .both b { display: block; color: var(--ink); }
@@ -50,6 +54,8 @@
     .part .glass { aspect-ratio: 1; }
     .points, .shots { grid-template-columns: minmax(0, 1fr); }
     .points { gap: 2rem; }
+    .points > .broad { grid-template-columns: minmax(0, 1fr); }
+    .broad > img { max-width: 15rem; }
   }
 </style>
 </head>
@@ -64,6 +70,7 @@
       <li><a href="#app">The app</a></li>
       <li><a href="#controller">The controller</a></li>
       <li><a href="#fm-1">On the FM-1</a></li>
+      <li><a href="#chords">Chords</a></li>
       <li><a href="#fixes">Fixes</a></li>
       <li><a href="#installer">Installing</a></li>
       <li><a href="#same">What stays the same</a></li>
@@ -122,6 +129,11 @@
     <h2>On the FM-1 itself</h2>
     <p>These are there with nothing connected.</p>
     <div class="points">
+      <div class="broad" id="chords" style="--c: #f4c83c"><img src="../manual/img/screen-chords.png" width="480" height="480" loading="lazy" alt="The FM-1's Chords page: eight chords laid out as its keys, each with its name, and four knobs: set, root, type and inversion.">
+        <div><h3>Chords on the first 8 keys</h3><p>A Chords page under <span class="nb">ARP</span>, for the synth tracks and for the conductor. It has 24 sets of eight chords that go together: pop, ballad, soul, lofi, jazz, cinema, house and dark, three of each. On a track you can change each chord's root, type and inversion. A track with a set stops following the conductor.</p>
+        <p>A set on the conductor moves the tracks that follow it, and makes the scene's scale major or minor to match. FOLLOWS COND has a new choice, <b>chord</b>: one key plays the conductor's whole chord. So has Tartan's CHORD: <b>notes</b> makes one chord of the keys you hold.</p>
+        <p>A step holds up to eight notes, where LOOM-8's holds four. Five or more have to be within two octaves.</p>
+        <p>The sets are those of <a href="https://github.com/abektes/a22" target="_blank" rel="noopener">A22<span class="sr"> (opens in a new tab)</span></a>, by abektes. <a href="../manual/#chords">How to use them</a> is in the manual.</p></div></div>
       <div style="--c: #ff5caa"><h3>Choices look like switches</h3><p>A knob that picks from a list shows a piece sliding along a track, the same for two choices or fifty.</p>
         <div class="both"><span>LOOM-8</span><img src="knobs-loom.webp" width="960" height="200" alt="Four knobs. Mode, a choice, has a dot for each one."><b>With Control</b><img src="knobs-control.webp" width="960" height="200" alt="The same knobs. Mode has a piece at one end of a track."></div></div>
       <div style="--c: #28ccc0"><h3>Chance fills up</h3><p>A step's chance and the arpeggiator's rate are more or less of something, so they have a bar, as amounts do.</p>
@@ -166,9 +178,9 @@
   <section class="part in" id="same">
     <h2>What stays the same</h2>
     <div class="points" style="margin-top: 2rem">
-      <div><h3>The sound</h3><p>The engines, effects, presets and kits are LOOM-8's, unchanged.</p></div>
-      <div><h3>Your projects</h3><p>The format is LOOM-8's. A project made in one opens in the other, as long as they are of the same version.</p></div>
-      <div><h3>The manual</h3><p>Names and pages are LOOM-8's, so <a href="{{LOOM}}manual/">its manual</a> is the one to read.</p></div>
+      <div><h3>The sound</h3><p>The engines, effects, presets and kits are LOOM-8's, unchanged but for Tartan's part in the chords.</p></div>
+      <div><h3>Your projects</h3><p>The format is LOOM-8's. A project made in one opens in the other, as long as they are of the same version. Only a step of five notes or more plays other notes in LOOM-8.</p></div>
+      <div><h3>The manual</h3><p>Names and pages are LOOM-8's, but for Chords. <a href="../manual/">The manual</a> is LOOM-8's too, with the chords, the step lengths and the keys' lights as they are here.</p></div>
       <div><h3>Playing without the app</h3><p>The FM-1 sends nothing for the app until the app connects.</p></div>
     </div>
     <p style="margin: 3rem 0 0; max-width: 46rem">It is all open source. The <a href="{{REPO}}#loom-control-protocol-lcp-v1">protocol</a> between the FM-1 and the app is documented for anyone who wants to connect something else, and the <a href="{{DIFF}}">README</a> lists every changed file.</p>

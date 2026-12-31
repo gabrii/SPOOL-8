@@ -112,15 +112,17 @@ enum { LX_MALLET, LX_NOISE, LX_BOW, NLX };
  * others' phase); its Morph page (TP_KSYNC..TP_KSUB, knit's Mod page's bytes) morph (the voices' levels, Chordism's
  * sixteen), its amount, pan morph (their places, its sixteen), sway (each voice's shape swept, a quarter cycle on: Chordism's
  * shape LFO) */
-#define TT_NCHORD 18                         /* Chordism's 16, then "in key" (thirds stacked in the conductor's scale on
-                                              * the note) and "conductor" (its chord now, voiced from the note up) */
+#define TT_NCHORD 19                         /* Chordism's 16, then "in key" (thirds stacked in the conductor's scale on
+                                              * the note), "conductor" (its chord now, voiced from the note up) and "notes"
+                                              * (the notes held, one chord: synth.c tt_held) */
 #define TT_INKEY 16
 #define TT_COND 17
+#define TT_NOTES 18
 #define TT_NWAVES 12
 /* the conductor, for tartan's "in key" and "conductor" (the engine's, each block): its key (0..11), its scale (a
- * 12-bit mask from the key), its chord now (up to four MIDI notes in a word's bytes, 0 none: seq.h brain_chord) */
-void synth_conductor(int key, uint16_t scale_mask, uint32_t chord);
-void tartan_voices(const uint8_t *par, float *semis, float *lvl, float *pan);   /* its chord's voices (the picture) */
+ * 12-bit mask from the key), its chord now (n MIDI notes, from the lowest; 0 none) */
+void synth_conductor(int key, uint16_t scale_mask, const uint8_t *chord, int n);
+void tartan_voices(const uint8_t *par, int ch, float *semis, float *lvl, float *pan);   /* chord CH's voices (the picture) */
 /* the Braids engines (dsp/braids.h, after Mutable Instruments Braids, MIT): E1 the model, E2 Braids' timbre, E3 its
  * color, E4 cane's damp, voile's breath. cane: pluck, bow, reed, flute, bell, drum, at most CN_SLOTS of its voices
  * (each a slot of CN_LEN int16 for its lines); voile: vosim, vowel, choir, whisper */
@@ -274,14 +276,23 @@ enum { RO_OFF, RO_STACK, RO_LAYER, NRO };
 #define RO_NRATIO 24
 extern const float RO_RATIO[RO_NRATIO];            /* op 3's ratios (op 4 at op 3's frequency) */
 static inline int o2w_shaped(int w) { return w >= O2W_SAW && w <= O2W_PULSE; }   /* the shape knob counts */
+static inline int o2_shape_default(int wave)
+{
+    return wave == O2W_SQUARE ? 64 : wave == O2W_PULSE ? 127 : 0;
+}
+static inline int o2_shape_base(const uint8_t *par, int wave)
+{
+    return wave == par[TP_O2WAVE] ? par[TP_O2SHAPE] : o2_shape_default(wave);
+}
 /* the random player's octave range: how many octaves below (TP_P4, "oct down") and above (TP_RUP, "oct up") the
  * step's own a note may land, each 0..3 (0 and 0: the step's own octave only) */
 static inline int rand_oct_lo(int v) { return v < 0 ? 0 : v > 3 ? 3 : v; }
 static inline int rand_oct_hi(int v) { return v < 0 ? 0 : v > 3 ? 3 : v; }
 /* how a track follows the conductor (TP_BRAIN): 0 and 1..2 are saved before harmony and keep their meaning;
  * 3 and 4 are appended (append only: a project stores the byte). 3 "harmony" takes each note to the nearest tone of
- * the active chord; 4 "degree" takes the note's place in the scale to pick a chord tone. See seq.c brain_note */
-enum { BM_NO, BM_DIATONIC, BM_TRANSPOSE, BM_HARMONY, BM_DEGREE, NBM };
+ * the active chord; 4 "degree" takes the note's place in the scale to pick a chord tone; 5 "chord" plays all of it from
+ * the note up (a step's lowest). See seq.c brain_note */
+enum { BM_NO, BM_DIATONIC, BM_TRANSPOSE, BM_HARMONY, BM_DEGREE, BM_CHORD, NBM };
 #define TP_DRUM(s, k) (TP_DRUM0 + (s) * DP_N + (k))
 #define DPX_N 4                                      /* knobs 5..8 of a key's model */
 #define TP_DRUMX(s, j) (TP_DRUMX0 + (s) * DPX_N + (j))
@@ -364,6 +375,13 @@ enum { PL_OFF, PL_ARP, PL_STRUM, PL_HOLD, PL_RAND, NPL };
 #define ARP_STEPS 16                               /* the arp's STEPS, the most (and a new arp's): HITS spread over them */
 #define ARP_GATE_LO 1                              /* the arp's shortest gate: 1/127 of its period, ~1 % (TP_AP1 / 127;
                                                     * 5 % was not short enough: the user, 2026-12-05) */
+#define ARP_RANGE_DEF 1
+#define ARP_GATE_DEF 64                            /* about half the arp's period */
+#define STRUM_ROLL_DEF 30
+#define RAND_DENSITY_DEF 64
+#define RAND_NOTE_DEF 32
+#define RAND_BEAT_DEF 32
+#define RAND_LENGTH_DEF 16
 /* arp: P1 speed (1/4D 1/4 1/8D 1/4T 1/8 1/16D 1/8T 1/16 1/16T 1/32 1/32T 1/64; before project
  * format 21 no dotted ones, before 33 no 1/4D: project.c migrates), P2 pattern (up, down, bounce (up and down, the
  * ends once), bounce+ (the ends repeated), as played, random, converge (the outer notes inward), diverge (the middle
@@ -387,6 +405,10 @@ enum { PK_NUM, PK_PCT, PK_BIP, PK_NAMES, PK_SEMI, PK_SWITCH, PK_MS, PK_HZ_SYNC, 
        PK_CENT,                                    /* cents about 64: "+12 ct" */
        PK_LOWCUT,                                  /* the low cut: 0 = "off", else 20 Hz .. 2 kHz */
        PK_INST };                                  /* a multisample's instrument: its name (ms_inst_name) */
+static inline int pk_is_choice(int kind)
+{
+    return kind == PK_NAMES || kind == PK_SWITCH || kind == PK_SAMPLE || kind == PK_INST;
+}
 typedef struct {
     name_t name;                      /* short, as on the knob row (<= 60 px) */
     uint8_t lo, hi, def;
@@ -404,8 +426,31 @@ static inline int tp_is_player_control(int p)
 {
     return (p >= TP_P1 && p <= TP_AP4) || p == TP_RUP;
 }
+/* p is a Player control and player is a valid PL_* value. */
+static inline int tp_player_default(int p, int player)
+{
+    static const uint8_t defaults[NPL][TP_AP4 - TP_P1 + 1] = {
+        [PL_ARP] = {ARP_1_16, 0, ARP_RANGE_DEF, 0, ARP_GATE_DEF},
+        [PL_STRUM] = {STRUM_ROLL_DEF},
+        [PL_RAND] = {RAND_DENSITY_DEF, RAND_NOTE_DEF, RAND_BEAT_DEF, 0, 0, RAND_LENGTH_DEF},
+    };
+    return p == TP_RUP ? 0 : defaults[player][p - TP_P1];
+}
+/* An unset Player control inherits the track's knob only when it belongs to the same Player. */
+static inline int tp_player_base(const uint8_t *par, int p, int player)
+{
+    return par[TP_PLAYER] == player ? par[p] : tp_player_default(p, player);
+}
 /* p is a Player control (see tp_is_player_control). player is the selected PL_* value. */
 const tp_info_t *tp_player_info(int p, int player);
+/* The track's value or the effective LFO type's default. p is TP_LSPEED..TP_LX2. */
+int tp_lfo_base(const uint8_t *par, int p, int type);
+/* Whether p (TP_LSPEED..TP_LX2) controls the same setting for both LFO types. */
+int tp_lfo_same_control(int p, int engine, int type, int other);
+static inline int tp_lfo_aims(int type)
+{
+    return type == LT_WAVE || type == LT_DRIFT;
+}
 void tp_text_par(int p, int v, const uint8_t *par, char *num, char *unit);
 /* the LFO's targets (wave, drift) in the order KNOB 4 turns through them: place i's module and control (TP_LDEST's
  * LD_*, TP_LX) and its name, 0 when the track has none there */

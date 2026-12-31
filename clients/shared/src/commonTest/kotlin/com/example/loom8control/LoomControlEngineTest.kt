@@ -1016,7 +1016,7 @@ class LoomControlEngineTest {
         shows(LcpConstants.AUX_BRAIN, 28)
         assertEquals(nav(LcpConstants.UI_NAV_EDIT), press(device))
 
-        // PAN: COND and THROW have the arp's Weave page, but no LFO; WEAVE and MOD have neither
+        // PAN: COND has the arp's Chords and Weave, THROW its Weave, neither an LFO; WEAVE and MOD have none of them
         for (trk0 in listOf(LcpConstants.AUX_BRAIN, LcpConstants.AUX_PUNCH)) {
             shows(trk0, editPage.getValue(trk0))
             assertEquals(nav(LcpConstants.UI_NAV_ARP), press(pan))
@@ -1024,6 +1024,10 @@ class LoomControlEngineTest {
             assertEquals(none, press(pan))
             assertEquals("${LcpConstants.AUX_NAMES[trk0]} has no LFO", footer())
         }
+        shows(LcpConstants.AUX_BRAIN, 42)
+        assertEquals(LcpConstants.BTN_WHITE, transport.apcBtns[pan])
+        assertEquals(none, press(pan))
+        assertEquals("COND has no LFO", footer())
         for ((trk0, page) in mapOf(LcpConstants.AUX_WEAVE to 4, LcpConstants.AUX_MOD to 37)) {
             shows(trk0, page)
             assertEquals(none, press(pan))

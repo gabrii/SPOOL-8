@@ -43,8 +43,14 @@ static int mir_slice(synth_slice_t *q)
     return q->smp >= 0;
 }
 /* (tartan's picture: the conductor's key, scale and chord, which the engine gives its synth: engine.c) */
-#define tartan_voices(p, semis, lvl, pan) \
-    (synth_conductor(seq.brain_key, BRAIN_SCALE[seq.brain_scale % NBS], seq.brain_chord), (tartan_voices)(p, semis, lvl, pan))
+static void mir_tartan(const uint8_t *p, int ch, float *semis, float *lvl, float *pan)
+{
+    uint8_t nt[SNOTES];
+    const int n = notes_unpack(seq.brain_chord, nt);
+    synth_conductor(seq.brain_key, BRAIN_SCALE[seq.brain_scale % NBS], nt, n);
+    tartan_voices(p, ch, semis, lvl, pan);
+}
+#define tartan_voices mir_tartan
 #define engine_glfo_now() (mir_lv.mod.glfo)
 #define engine_duck_now(t) ((void)(t), mir_lv.mod.duck)
 #define engine_slice_at(t, q) ((void)(t), mir_slice(q))

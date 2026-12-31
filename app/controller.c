@@ -385,7 +385,7 @@ static void ctl_emit_hello_reply(uint32_t to, uint8_t req)
 {
     int kt = ctl_kit_trk(inst_trk());
     uint8_t kn0 = kt >= 0 ? (uint8_t)(kit_note0(proj.trk[kt].par) & 0x7Fu) : KIT_NOTE0;
-    uint8_t rep[12] = {req, LCP_VER, 0u, 46u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
+    uint8_t rep[12] = {req, LCP_VER, 0u, 47u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
                        NTRK, NSCENE, kn0, ctl.proj_gen, proj_slot < NPROJ ? proj_slot : LCP_NONE_7, ctl.rev};
     ctl_emit(to, LCP_MSG_HELLO_REPLY, rep, 12u, 0);
 }
@@ -434,10 +434,10 @@ static uint32_t ctl_put_str(uint8_t *dst, const char *s, uint32_t max)
 
 /* ---- Always-mirrored Row 2 + FM-1 Top 4 Encoders (Row 1) ---- */
 /* Map internal PAGE_NAME enum to stable LCP v1 wire page IDs
- * (P_EUC=38, Record Settings=39, Held Step=40, P_NOFX=41) */
+ * (P_EUC=38, Record Settings=39, Held Step=40, P_NOFX=41, P_CHORDS=42) */
 static uint8_t ctl_wire_page(uint8_t p)
 {
-    return p < P_EUC ? p : p == P_EUC ? 38u : p == P_NOFX ? 41u : (uint8_t)(p - 1u);
+    return p < P_EUC ? p : p == P_EUC ? 38u : p == P_NOFX ? 41u : p == P_CHORDS ? 42u : (uint8_t)(p - 1u - (p > P_CHORDS));
 }
 
 static uint8_t ctl_r2_page(void)
@@ -465,7 +465,7 @@ typedef struct {
 #define CTL_MULTI_AT 11                          /* EG_MULTI's place in EG_ORDER */
 static int ctl_eg_nth(int i) { return EG_ORDER[i + (!LOOM_CARD && i >= CTL_MULTI_AT)]; }   /* (multi: the card's) */
 enum { PQ_PAGE = 0xE0, PQ_SCENE, PQ_SLOT, PQ_KEY, PQ_PATT, PQ_SHAPE, PQ_SLICE, PQ_EFFECT, PQ_KBUS, PQ_FTYPE, PQ_KITS, PQ_SOUND,
-       PQ_LANE, PQ_TRACK, PQ_COND, PQ_DIV };     /* (ids past the lists' own, A_*) */
+       PQ_LANE, PQ_TRACK, PQ_COND, PQ_DIV, PQ_CHSET, PQ_CHTYPE };     /* (ids past the lists' own, A_*) */
 typedef struct {
     names_t nm;                                  /* (0: none) */
     int16_t n, cur, p;                           /* how many, which (-1: none of them), the parameter (-1: none) */
@@ -594,6 +594,9 @@ static void ctl_top(int pid, ctl_opts_t *o)
         o->id = PQ_FTYPE; o->nm = in->names; n = in->hi + 1; cur = par[q];
         if (is_drum(st) && q == TP_FTYPE)
             o->id = PQ_KBUS, o->nm = CTL_OFF_ON, n = 2, cur = par[TP_FTYPE] == FT_DYNAMIC;
+    } else if (pg == P_CHORDS) {
+        o->id = PQ_CHSET;
+        n = pad_last(st) + 1; cur = pad_set(st);
     } else if (pg >= P_ENGINE && pg <= P_PLAYERS3 && !is_aux(st) && !is_midi(st)) {
         ctl_sound(o);
         return;
@@ -694,6 +697,8 @@ static void ctl_opt_name(const ctl_opts_t *o, int i, char *t)   /* the i-th's na
     }
     case PQ_COND:    cond_text(i, t); break;
     case PQ_DIV:     dl_name(t, i, 0); break;
+    case PQ_CHSET:   s_cat(t, pad_set_name(i)); break;
+    case PQ_CHTYPE:  if (i) chord_put(t, -1, CQ_MAJ + i, 0); else s_cat(t, T(maj)); break;
     default:                                     /* (a switch: lst.row[].two) */
         if (o->id && o->n == 2)
             s_cat(t, nm_at(CTL_OFF_ON, i & 1));
@@ -732,6 +737,8 @@ static void ctl_knob(int pg, int j, ctl_opts_t *o)
         o->id = PQ_COND;
     else if (slot_pg(pg) >= 0 && kb[j].max == FX_DL_N - 1)
         o->id = PQ_DIV;
+    else if (pg == P_CHORDS)                     /* (its other two have names) */
+        o->id = j ? PQ_CHTYPE : PQ_CHSET;
 }
 
 static const knob_t *ctl_kb;                         /* the page's four knobs while all are looked at (ctl_frame): worked out
@@ -1475,7 +1482,7 @@ static void ctl_sync_menu(uint32_t to)
         } else
 #endif
         {
-            const char *v = lst.row[i].val;
+            const char *v = list_value(i);
             b[2] = ctl_menu_type(i);
             p = b + 3 + ctl_put_str(b + 3, lst.row[i].name, 40u);
             if ((b[2] & 7u) > LCP_MR_HEAD)       /* (a row's in capitals, as list_paint shows it) */
@@ -1557,6 +1564,7 @@ static int ctl_top_pick(const ctl_opts_t *o, int i)   /* PRESETS' or ALGORITHM's
     case PQ_KITS:   kit_from(st, kit_next_slot(0, i, &to, &all), 0); break;
     case PQ_SOUND:  preset_put(st, i, o->n); break;
     case PQ_LANE:   ui.mod_lane = (uint8_t)i; break;
+    case PQ_CHSET:  pad_set_to(i); break;
     case PQ_TRACK:
         track_ring(L, 1);
         if (L[i] == AUX_MOD)
@@ -1964,6 +1972,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_SELECT_TRACK:
         if (a[0] >= NALLTRK && a[0] != AUX_MOD) rc = LCP_ERR_RANGE;
         else {
+            const uint8_t was = ui.page;
             if (a[0] != ctl.ext_trk) ctl_clear_ext_notes(0);
             track_select(a[0]);
             if (a[0] == AUX_MOD) {
@@ -1973,7 +1982,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
                     ctl_show_page(P_THROWS);
             } else if (a[0] == AUX_BRAIN || a[0] == AUX_WEAVE) {
                 int ok = ui.page == P_ENGINE ||
-                         (a[0] == AUX_BRAIN && (ui.page == P_PLAY || ui.page == P_SUB)) ||
+                         (a[0] == AUX_BRAIN && (ui.page == P_PLAY || ui.page == P_SUB || (ui.page == P_CHORDS && was == P_CHORDS))) ||
                          (steps_page(ui.page) && ctl.tw_trk > 0);
                 if (!ok) ctl_show_page(P_ENGINE);
             }
@@ -2186,7 +2195,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         } else if (a[0] == 8u || a[0] == 9u) {
             ctl.flags = (uint8_t)((ctl.flags & ~CTL_F_REC_HOLD) | (a[0] == 8u ? CTL_F_REC_HOLD : 0u));
         } else if (a[0] == 10u || a[0] == 11u) {
-            if (!step_held()) rc = LCP_ERR_STATE;
+            if (!step_held() || ui.sel_steps) rc = LCP_ERR_STATE;   /* (the step menu open: as OCT-, OCT+) */
             else {
                 step_move(a[0] == 11u ? 1 : -1);
                 t = sel_trk();
@@ -2294,6 +2303,14 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
                 ctl.flags &= (uint8_t)~CTL_F_STEP_HLD;
                 ui.touched = -1;
             }
+        } else if (ui.sel_steps) {               /* the step menu open, or SEL held on a lock page: its steps stay,
+                                                  * let go or not (key_down, key_up) */
+            if (ui.sel_lock_pat != PAT_NONE && (ui.sel_steps >> w & 1u)) {
+                if (down) ui.sel_released &= (uint16_t)~(1u << w);
+                else ui.sel_released |= (uint16_t)(1u << w);
+                if (!down && !lst.step_sel) ui.btn_used |= 1u << B_SEL;
+            }
+            if (!(ui.sel_steps & ~ui.sel_released)) ctl.flags &= (uint8_t)~CTL_F_STEP_HLD;
         } else if (down) {
             if (ui.held && smv.keys) break;
             ui.touched = -1;
@@ -2308,13 +2325,14 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
                 ctl.step_t = (uint16_t)plat_ms();
             }
             ui.held |= (uint16_t)(1u << w);
+            ui.key_t[WHITE_K[w]] = plat_ms();    /* (step_length_pending's) */
             ctl.flags |= CTL_F_STEP_HLD;
         } else if (smv.keys >> w & 1u) {
             smv.keys &= (uint16_t)~(1u << w);
             if (!smv.keys) { ctl_end_step_hold(); ui.touched = -1; }
         } else if (ui.held >> w & 1u) {
-            if (ui.len_key && (ui.held >> (ui.len_key - 1) & 1u) && (w == ui.len_key - 1 || w == ui.held_first)) {
-                if (!ui.held_used)
+            if (ui.len_key && (w == ui.len_key - 1 || w == ui.held_first)) {
+                if (step_length_pending())
                     step_length_to(ui.len_key - 1);
                 ui.held_used = 1;
                 ui.len_key = 0;

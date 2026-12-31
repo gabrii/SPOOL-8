@@ -97,6 +97,9 @@ step 5 1 20 60
 weaveset 2 5 1 rhythm
 tap ARP
 turn SELECT 1
+expect page Chords
+wait 500
+turn SELECT 1
 expect page Weave
 wait 1000
 step 5 1 20 64

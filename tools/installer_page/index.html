@@ -50,6 +50,7 @@
   .hero { display: grid; padding-block: 2.2rem 1.8rem; }
   .hero > * { grid-area: 1 / 1; }
   .pitch { align-self: start; max-width: 36rem; }
+  .wide { margin-top: 2.5rem; }                                                  /* (the title's three lines and the date end over its wires) */
   .star { text-decoration: none; padding-inline: .08em; }
   /* the title's last word and the device with the app in the drawing, which the script changes together: all in one place, one shown */
   .words { display: inline-block; position: relative; min-width: 3.4em; }           /* (the longest one's width, for the title to stay as it is) */
@@ -205,10 +206,12 @@
     .kind h3 + p { max-width: none; }
     .wanted { grid-template-columns: 15rem minmax(0, 1fr); gap: .6rem 2.5rem; }
   }
+  @media (max-width: 58rem) { .top .in { column-gap: 1rem; } .top nav { column-gap: .9rem; } }   /* (the links beside the name as long as they fit, then under it) */
+  @media (max-width: 52.7rem) { .top nav { margin-left: 0; } }
   @media (max-width: 44rem) {
     .in { padding-inline: 20px; }
     .top { position: static; }
-    .top nav { margin-left: 0; gap: .1rem 1.15rem; }
+    .top nav { gap: .1rem 1.15rem; }
     html { scroll-padding-top: 1rem; }
     .hero { padding-block: 2.2rem; }
     h1 { font-size: 2.2rem; }
@@ -240,15 +243,7 @@
 <header class="top screen">
   <div class="in">
     <a class="brand" href="./">{{MARK}}<span>LOOM-8 <span class="control">CONTROL</span></span></a>
-    <nav aria-label="LOOM-8 Control">
-      <a href="features/">Features</a>
-      <a href="#install">Install</a>
-      <a href="#app">App</a>
-      <a href="samples/">Samples</a>
-      <a href="backup/">Backup</a>
-      <a href="{{NEWS}}">What's new</a>
-      <a href="{{REPO}}">Source</a>
-    </nav>
+    <nav aria-label="LOOM-8 Control">{{NAV}}</nav>
   </div>
 </header>
 <main>
@@ -257,7 +252,7 @@
       <div class="pitch">
         <h1>LOOM-8's controls on an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a>, and its screen on your <span class="words" role="img" aria-label="{{BRIDGE_NAMES}}">{{BRIDGES}}</span></h1>
         <p class="lede">A fork of Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, plus a companion app for external controllers. <a href="features/">See everything it adds</a>.</p>
-        <a class="updated" href="{{NEWS}}">Updated to {{RELEASE}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
+        <a class="updated" href="changes/">Updated to {{RELEASE}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
       </div>
       {{MOCKUPS}}
     </div>

@@ -1463,8 +1463,8 @@ static void acid_tests(void)
     check("acid's decay 127 shows 2.0 s", !strcmp(tp_info(TP_D, EG_ACID)->name, "decay") && !strcmp(num, "2.0") &&
                                               !strcmp(unit, "s"));
     tp_text(TP_A, 32, EG_ACID, num, unit);
-    check("acid's attack defaults to the stock 3 ms", tp_info(TP_A, EG_ACID)->def == 32 && !strcmp(num, "3") &&
-                                                          !strcmp(unit, "ms"));
+    check("acid's stock attack setting shows 3.1 ms", tp_info(TP_A, EG_ACID)->def == 32 && !strcmp(num, "3.1") &&
+                                                       !strcmp(unit, "ms"));
     tp_text(TP_R, 51, EG_ACID, num, unit);
     check("acid's length defaults to the stock 1.2 s", !strcmp(tp_info(TP_R, EG_ACID)->name, "length") &&
                                                            tp_info(TP_R, EG_ACID)->def == 51 && !strcmp(num, "1.2"));
@@ -2707,6 +2707,45 @@ static void insert_tests(void)
                   "echo on the beat after the note", slot_room(S, 0, 1) && finite &&
                   (q ? echo > 1e-6f : echo > before * 30.0f && echo > 1e-4f));
         }
+        for (int md = 0; md < NRV; md++) {   /* a slot's reverb on a loud track (peaks at 2, before its volume): eight
+                                              * times a quiet one's sound, its lines not clipped (#183) */
+            static float w[2][2 * 44100 / 32 * 32];
+            static int16_t rm[EFX_NB * EFX_INS_N] __attribute__((aligned(8)));
+            double e = 0.0, q = 0.0;
+            const int nb = efx_need(EF_REVERB, md, 0);
+            if (md == 8)                         /* (chaos echo: its feedback alone fills its lines) */
+                continue;
+            for (int g = 0; g < 2; g++) {
+                efx_ins_t st;
+                float ph = 0.0f, kn[3];
+                uint8_t xt[4] = {(uint8_t)md, 0, 0, 0}, pr[NTP];
+                memset(&st, 0, sizeof st);
+                memset(rm, 0, sizeof rm);
+                memcpy(pr, par[0], sizeof pr);
+                pr[TP_SLOT[1][SL_EF]] = EF_REVERB;
+                pr[TP_SLOT[1][SL_X1]] = (uint8_t)md;
+                for (int j = 0; j < 3; j++)
+                    kn[j] = (float)tp_info_par(TP_SLOT[1][SL_K1 + j], pr)->def;
+                xt[1] = (uint8_t)tp_info_par(TP_SLOT[1][SL_X2], pr)->def;
+                for (uint32_t b = 0; b < sizeof w[0] / sizeof w[0][0]; b += 32) {
+                    float bl[32], br[32];
+                    for (int i = 0; i < 32; i++) {   /* (a chord of two, on for a second) */
+                        const float t = (float)(b + (uint32_t)i) / 44100.0f;
+                        bl[i] = br[i] = t > 1.0f ? 0.0f : (g ? 0.125f : 1.0f) *
+                                        (sinf(6.2831853f * 261.6f * t) + sinf(6.2831853f * 392.0f * t));
+                    }
+                    efx_insert(EF_REVERB, &st, &ph, rm, nb, kn, xt, 127, 0.0f, 120.0f, 0, bl, br, 32);
+                    memcpy(w[g] + b, bl, sizeof bl);
+                }
+            }
+            for (uint32_t i = 0; i < sizeof w[0] / sizeof w[0][0]; i++) {
+                const double d = (double)w[0][i] - 8.0 * (double)w[1][i];
+                e += d * d;
+                q += 64.0 * (double)w[1][i] * (double)w[1][i];
+            }
+            printf("    a loud track's %s: %.1f dB off a quiet one's\n", RV_NAME[md], 10.0 * log10(e / q + 1e-20));
+            check("a reverb in a slot does not clip on a loud track", nb <= EFX_NB && q > 1e-3 && e < q * 1e-2);
+        }
         {   /* rumble: a short low note, then its tail after the voice has ended: low (few zero crossings) */
             int zc = 0, nn = 0;
             float prev = 0.0f;
@@ -2987,12 +3026,12 @@ static void tartan_tests(void)
     check("tartan: every chord and wave set finite, under full scale", ok && top < 1.0f);
     {   /* the conductor's chords: in C major, "in key" on D plays D F A C (a minor seventh); "conductor" on a G chord, C
          * played, voices G B D from C up: D G B and D again */
-        static const struct { int ch, note; uint32_t chord; float on[4], off; } C[2] = {
-            {TT_INKEY, 62, 0, {293.66f, 349.23f, 440.0f, 523.25f}, 369.99f},
-            {TT_COND, 60, 67u | 71u << 8 | 74u << 16, {293.66f, 392.0f, 493.88f, 587.33f}, 261.63f}};
+        static const struct { int ch, note; uint8_t chord[3]; int n; float on[4], off; } C[2] = {
+            {TT_INKEY, 62, {0}, 0, {293.66f, 349.23f, 440.0f, 523.25f}, 369.99f},
+            {TT_COND, 60, {67, 71, 74}, 3, {293.66f, 392.0f, 493.88f, 587.33f}, 261.63f}};
         for (int c = 0; c < 2; c++) {
             float lo = 1e9f, off;
-            synth_conductor(0, 0xAB5u, C[c].chord);
+            synth_conductor(0, 0xAB5u, C[c].chord, C[c].n);
             reset();
             sound_default(par[0], EG_TARTAN);
             par[0][TP_E1] = (uint8_t)C[c].ch;
@@ -3016,7 +3055,134 @@ static void tartan_tests(void)
             check(c ? "tartan conductor: C played on a G chord voices D G B D" : "tartan in key: D in C major plays D F A C",
                   finite && lo > off * 10.0f);
         }
-        synth_conductor(0, 0xFFFu, 0);
+        synth_conductor(0, 0xFFFu, 0, 0);
+    }
+    {   /* "notes": the keys held are the chord, one voice's; more than four, the two lowest and the two highest */
+        static const struct { const char *name; uint8_t nt[6]; float on[4], off[2]; } C[5] = {
+            {"tartan at major, following in chord: C E G as keys play them alone", {60, 64, 67}, {261.63f, 329.63f, 392.0f, 523.25f}, {415.30f, 493.88f}},
+            {"tartan notes: C E G held play C E G and C again", {64, 60, 67}, {261.63f, 329.63f, 392.0f, 523.25f}, {293.66f, 440.0f}},
+            {"tartan notes: a ninth plays without its fifth", {60, 64, 67, 70, 74}, {261.63f, 329.63f, 466.16f, 587.33f}, {392.0f, 523.25f}},
+            {"tartan notes: one key plays octaves", {60}, {261.63f, 523.25f, 1046.5f, 2093.0f}, {392.0f, 329.63f}},
+            {"tartan notes: two keys play them and their octaves", {67, 60}, {261.63f, 392.0f, 523.25f, 783.99f}, {329.63f, 440.0f}}};
+        float held, gone;
+        int most = 0;
+        for (int c = 0; c < 5; c++) {
+            float lo = 1e9f, hi = 0.0f;
+            reset();
+            sound_default(par[0], EG_TARTAN);
+            par[0][TP_E1] = c ? TT_NOTES : 6;
+            par[0][TP_BRAIN] = c ? BM_NO : BM_CHORD;   /* (COND's chord comes as its notes: seq.c chord_follows) */
+            par[0][TP_X1] = 1;                   /* (sines) */
+            par[0][TP_E4] = 0;
+            par[0][TP_A] = 0;
+            par[0][TP_S] = 127;
+            par[0][TP_CUT] = 127;
+            synth_init(S, par);
+            for (int k = 0; C[c].nt[k]; k++) {
+                synth_note_on(S, 0, C[c].nt[k], 100, 0, 0x100u + C[c].nt[k]);
+                block(N, &finite);               /* (a key at a time, as hands play) */
+            }
+            most = synth_voices_used(S) > most ? synth_voices_used(S) : most;
+            for (int b = 0; b < 30; b++) {
+                block(N, &finite);
+                if (b >= 14)
+                    memcpy(l + (b - 14) * N, L, sizeof L);
+            }
+            for (int k = 0; k < 4; k++)
+                lo = fminf(lo, dft_mag(l, 16 * N, C[c].on[k]));
+            for (int k = 0; k < 2; k++)
+                hi = fmaxf(hi, dft_mag(l, 16 * N, C[c].off[k]));
+            printf("    %s: at least %.4f, others %.4f\n", C[c].name, (double)lo, (double)hi);
+            check(C[c].name, finite && lo > hi * 10.0f);
+        }
+        check("tartan notes: a chord is one voice", most == 1);
+        /* (C and G of the last one held) G let go: gone from it once 60 ms passed; a step's chord on a longer one: its own */
+        synth_note_off(S, 0, 0x100u + 67);
+        for (int b = 0; b < 30; b++) {
+            block(N, &finite);
+            if (b >= 14)
+                memcpy(l + (b - 14) * N, L, sizeof L);
+        }
+        check("tartan notes: a key let go leaves the chord", dft_mag(l, 16 * N, 261.63f) > 10.0f * dft_mag(l, 16 * N, 392.0f));
+        synth_note_off(S, 0, 0x100u + 60);
+        for (int b = 0; b < 300; b++)
+            block(N, &finite);
+        check("tartan notes: the last key let go ends it", synth_voices_used(S) == 0);
+        par[0][TP_R] = 20;
+        synth_note_on(S, 0, 60, 100, 0, (1u << 16) + 0);
+        synth_note_on(S, 0, 64, 100, 0, (1u << 16) + 1);
+        for (int b = 0; b < 20; b++)
+            block(N, &finite);
+        synth_note_on(S, 0, 62, 100, 0, (1u << 16) + 16);
+        synth_note_on(S, 0, 65, 100, 0, (1u << 16) + 17);
+        for (int b = 0; b < 60; b++) {
+            block(N, &finite);
+            if (b >= 44)
+                memcpy(l + (b - 44) * N, L, sizeof L);
+        }
+        held = dft_mag(l, 16 * N, 293.66f), gone = dft_mag(l, 16 * N, 329.63f);
+        printf("    tartan notes, a step's chord over the last one's: its D %.4f, the last one's E %.4f\n", (double)held, (double)gone);
+        check("tartan notes: a step's chord is its own", held > gone * 10.0f);
+        for (int k = 0; k < 4; k++)
+            synth_note_off(S, 0, (1u << 16) + (uint32_t)(k / 2 * 16 + k % 2));
+        for (int b = 0; b < 300; b++)
+            block(N, &finite);
+        check("tartan notes: the steps' chords end", synth_voices_used(S) == 0);
+        /* spread goes from the lowest note, whichever key came last */
+        par[0][TP_E2] = 127;
+        for (int up = 0; up < 2; up++) {
+            for (int k = 0; k < 3; k++)
+                synth_note_on(S, 0, 60 + (up ? k : 2 - k) * 4, 100, 0, 0x100u + (uint32_t)k);
+            for (int b = 0; b < 30; b++) {
+                block(N, &finite);
+                if (b >= 14)
+                    memcpy(l + (b - 14) * N, L, sizeof L);
+            }
+            held = dft_mag(l, 16 * N, 261.63f);
+            for (int k = 0; k < 3; k++)
+                synth_note_off(S, 0, 0x100u + (uint32_t)k);
+            for (int b = 0; b < 300; b++)
+                block(N, &finite);
+            printf("    tartan notes, spread, keys %s: the lowest key's C %.4f\n", up ? "up" : "down", (double)held);
+            check("tartan notes: spread goes from the lowest", held > 0.005f);
+        }
+        par[0][TP_E2] = 64;
+        /* any keys, steps and chords in any order, the play mode changed at any time, another track taking voices: nothing left
+         * on at the end */
+        {
+            uint32_t r = 1, on[16] = {0};
+            int left = 0;
+            for (int go = 0; go < 200; go++) {
+                for (int i = 0; i < 60; i++) {
+                    r = r * 1664525u + 1013904223u;
+                    const int k = (int)(r >> 8 & 15u);
+                    const uint32_t tag = k < 8 ? 0x100u + (uint32_t)k : (1u << 16) + (uint32_t)((k - 8) * 9);
+                    if (on[k]) {
+                        synth_note_off(S, 0, tag);
+                        on[k] = 0;
+                    } else {
+                        synth_note_on(S, 0, 48 + (int)(r >> 14 & 15u), 100, 0, tag);
+                        on[k] = 1;
+                    }
+                    if ((r >> 20 & 15u) == 0)
+                        par[0][TP_E1] = (uint8_t)(r >> 24 & 1u ? TT_NOTES : 6);
+                    if ((r >> 16 & 7u) == 5)
+                        par[0][TP_VMODE] = (uint8_t)(r >> 28 & 3u);
+                    if ((r >> 20 & 7u) == 2)
+                        synth_note_on(S, 1, 60, 100, 0, 0x200u), synth_note_off(S, 1, 0x200u);
+                    if (r >> 27 & 1u)
+                        block(N, &finite);
+                }
+                for (int k = 0; k < 16; k++)
+                    if (on[k])
+                        synth_note_off(S, 0, k < 8 ? 0x100u + (uint32_t)k : (1u << 16) + (uint32_t)((k - 8) * 9)), on[k] = 0;
+                for (int b = 0; b < 150; b++)
+                    block(N, &finite);
+                left += synth_voices_used(S);
+            }
+            printf("    tartan notes: %d voices left on after 200 goes\n", left);
+            check("tartan notes: whatever is played, nothing hangs", finite && left == 0);
+        }
     }
     check("tartan: its pages' names", !strcmp(tp_info(TP_E1, EG_TARTAN)->name, "chord") &&
           !strcmp(tp_info(TP_X1, EG_TARTAN)->name, "waves") && !strcmp(tp_info(TP_KSYNC, EG_TARTAN)->name, "morph"));
@@ -3250,8 +3416,37 @@ int main(void)
     }
     tp_text(TP_LSPEED, 127, 0, num, unit);
     check("LFO speed 127 shows 30.0 Hz", !strcmp(num, "30.0") && !strcmp(unit, "Hz"));
+    {
+        int same = 1;
+        for (int player = 0; player < NPL; player++) {
+            for (int p = TP_P1; p <= TP_AP4; p++)
+                same &= tp_player_default(p, player) == tp_player_info(p, player)->def;
+            same &= tp_player_default(TP_RUP, player) == tp_player_info(TP_RUP, player)->def;
+        }
+        check("step-only Players use the same defaults as track Players", same);
+    }
     tp_text(TP_A, 0, 0, num, unit);
     check("attack 0 shows 1 ms", !strcmp(num, "1") && !strcmp(unit, "ms"));
+    {   /* The short part of each attack curve, and the full linear drum delay. */
+        static const int engines[] = {EG_KNIT, EG_ACID, EG_DRUMLINE};
+        static const int params[] = {TP_A, TP_A, TP_DRUM(0, DP_LAG)};
+        static const int end[] = {41, 55, 127};
+        static const char *const label[] = {"short amp attack clicks show different times",
+                                             "short Acid attack clicks show different times",
+                                             "every drum delay click shows a different time"};
+        for (size_t j = 0; j < sizeof engines / sizeof engines[0]; j++) {
+            uint8_t par[NTP];
+            char was[16] = "";
+            int distinct = 1;
+            sound_default(par, engines[j]);
+            for (int v = 0; v <= end[j]; v++) {
+                tp_text_par(params[j], v, par, num, unit);
+                distinct &= !strcmp(unit, "ms") && strcmp(num, was) != 0;
+                strcpy(was, num);
+            }
+            check(label[j], distinct);
+        }
+    }
     tp_text(TP_LDEST, LD_FILTER, 0, num, unit);
     check("LFO destination shows the module", !strcmp(num, "filter"));
     tp_text(TP_LDEST, LD_FILTER + LD_FREE, 0, num, unit);
@@ -3508,6 +3703,30 @@ int main(void)
         check("every preset value is inside its knob's range", ok);
     }
 
+    {
+        /* A Square lock sounds like track Square unless the step also overrides Shape. */
+        float square[N];
+        int matches = 0, overrides = 0;
+        for (int pass = 0; pass < 3; pass++) {
+            reset();
+            par[0][TP_X2] = 127;
+            par[0][TP_O2WAVE] = pass == 0 ? O2W_SQUARE : O2W_SAW;
+            par[0][TP_O2SHAPE] = pass == 0 ? 64 : 0;
+            if (pass > 0)
+                synth_lock(S, 0, TP_O2WAVE, O2W_SQUARE);
+            if (pass == 2)
+                synth_lock(S, 0, TP_O2SHAPE, 0);
+            synth_note_on(S, 0, 60, 100, 0, 1);
+            block(N, &finite);
+            if (pass == 0)
+                memcpy(square, L, sizeof square);
+            else if (pass == 1)
+                matches = memcmp(square, L, sizeof square) == 0;
+            else
+                overrides = memcmp(square, L, sizeof square) != 0;
+        }
+        check("Osc 2 wave locks use the selected wave's Shape unless it is locked", matches && overrides);
+    }
     /* every engine, default sound */
     reset();
     for (e = 0; e < NENGINE; e++) {
@@ -3742,6 +3961,66 @@ int main(void)
         }
         check("legato: a note on a held note does not retrigger", mn > before * 0.7f && synth_voices_used(S) == 1);
     }
+    /* PLAY MODE turned while keys are held: a key's note ends when it is let go, whatever the mode is by then */
+    for (k = 0; k < 3; k++) {
+        static const char *const W[3] = {"a poly chord let go in legato ends", "the same, the mono voice another track's since",
+                                         "the same, the mono voice still ringing from one of its keys"};
+        reset();
+        par[0][TP_R] = k == 2 ? 100 : 0;
+        par[0][TP_VMODE] = VM_MONO;                  /* (a note in mono first: the track has its mono voice) */
+        synth_note_on(S, 0, 60, 100, 0, 1);
+        block(N, &finite);
+        synth_note_off(S, 0, 1);
+        for (b = 0; k < 2 && b < 400 && synth_sounding(S, 0, NVOICE); b++)
+            block(N, &finite);
+        if (k == 1)
+            synth_note_on(S, 1, 72, 100, 0, 9);
+        par[0][TP_VMODE] = VM_POLY;
+        for (t = 0; t < 3; t++)
+            synth_note_on(S, 0, 60 + 4 * t, 100, 0, (uint32_t)(1 + t));
+        block(N, &finite);
+        t = synth_held_trk(S, 0);
+        par[0][TP_VMODE] = VM_LEGATO;
+        for (b = 0; b < 3; b++)
+            synth_note_off(S, 0, (uint32_t)(1 + b));
+        check(W[k], t == 3 && synth_held_trk(S, 0) == 0);
+    }
+    {   /* any keys and modes in any order, another track taking voices: with every key up no voice is held */
+        uint32_t r = 1;
+        int left = 0, rounds = 0;
+        reset();
+        for (k = 0; k < 200; k++) {
+            uint32_t on = 0;
+            for (b = 0; b < 60; b++) {
+                r = r * 1664525u + 1013904223u;
+                t = (int)(r >> 8 & 7u);
+                if (on >> t & 1u)
+                    synth_note_off(S, 0, (uint32_t)(1 + t));
+                else
+                    synth_note_on(S, 0, 48 + (int)(r >> 14 & 15u), 100, 0, (uint32_t)(1 + t));
+                on ^= 1u << t;
+                if ((r >> 18 & 7u) == 0)
+                    par[0][TP_VMODE] = (uint8_t)(r >> 28 & 3u);
+                if ((r >> 21 & 7u) == 0) {
+                    synth_note_on(S, 1, 60, 100, 0, 100);
+                    synth_note_off(S, 1, 100);
+                }
+                if (r >> 27 & 1u)
+                    block(N, &finite);
+            }
+            for (t = 0; t < 8; t++)
+                if (on >> t & 1u)
+                    synth_note_off(S, 0, (uint32_t)(1 + t));
+            t = synth_held_trk(S, 0);
+            left += t;
+            rounds += t > 0;
+            synth_all_off(S, -1);                    /* (each round on its own) */
+            for (b = 0; b < 8; b++)
+                block(N, &finite);
+        }
+        printf("    play mode turned as keys are played: %d voices left held, in %d of 200 rounds\n", left, rounds);
+        check("play mode turned at any time: no key's note stays on", finite && left == 0);
+    }
 
     /* the pool: 16 voices, stealing (jacquard: no cap of its own) */
     reset();
@@ -3939,6 +4218,36 @@ int main(void)
     par[0][TP_LX] = 64;
     synth_note_on(S, 0, 48, 100, 0, 1);
     check("a wobble's volume amount moves the level", swing(40, 172, &finite) > 1.5f);
+    {
+        /* A Wobble lock must not read Wave's Start as its Volume. */
+        synth_mlfo_t factory, locked, override;
+        reset();
+        par[0][TP_LTYPE] = LT_WOBBLE;
+        par[0][TP_LSPEED] = 3;
+        par[0][TP_LAMT] = 64;
+        par[0][TP_LDEST] = 96;
+        par[0][TP_LX] = 64;
+        par[0][TP_LX2] = 0;
+        synth_prepare(S, N);
+        synth_midi_lfo(S, 0, &factory);
+
+        reset();
+        par[0][TP_LTYPE] = LT_WAVE;
+        par[0][TP_LSPEED] = 3;
+        par[0][TP_LDEST] = LD_FILTER | LD_FREE;
+        par[0][TP_LX2] = 0;
+        synth_lock(S, 0, TP_LTYPE, LT_WOBBLE);
+        synth_prepare(S, N);
+        synth_midi_lfo(S, 0, &locked);
+        synth_lock(S, 0, TP_LDEST, 64);
+        synth_prepare(S, N);
+        synth_midi_lfo(S, 0, &override);
+        check("a step's Wobble defaults Volume and honors its explicit lock",
+              factory.gain == locked.gain && locked.gain < 1.0f && override.gain == 1.0f);
+        check("Wave and Drift share the same track rate and target",
+              tp_lfo_base(par[0], TP_LSPEED, LT_DRIFT) == par[0][TP_LSPEED] &&
+              tp_lfo_base(par[0], TP_LDEST, LT_DRIFT) == par[0][TP_LDEST]);
+    }
     {
         int sh, ok = 1;
         for (sh = 0; sh < 5; sh++) {

@@ -66,7 +66,7 @@ OWN = set("""
     LFONT_L LFONT_M band_open bot_short cv_h cv_oy cv_w cv_y1 dk_at gl_at gl_n gl_pen gl_run gl_runc kn_of loom_track lparam lpname
     duck_at lst lt_f lt_on mix_db mv_dot mv_sus pad_lvl pic_f pic_lvl status_peak setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
     mir_large mir_lg mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
-    dk_ring eknob eknob_ready smp_wt_far synth_wt cd_chord cd_key cd_mask
+    dk_ring eknob eknob_ready smp_wt_far synth_wt cd_key cd_mask cd_n cd_nt lock_par
     eng_peak status_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
 
 
@@ -81,7 +81,7 @@ def unknown_reads(core, files):
             v = (int(v, 16) + base) & (1 << 64) - 1
             i = bisect.bisect_right(at, v) - 1
             n = re.sub(r"(\.\d+)+$", "", sy[i][1])   # (a structure of the file's that the compiler took apart: lfo_run.0)
-            if n not in OWN and "." not in n:
+            if (n not in OWN or n == "lst" and v - at[i] < 8) and "." not in n:   # (lst: its rows alone are the core's)
                 out[n][0].add(v - at[i])
                 out[n][1].add(name)
     return out

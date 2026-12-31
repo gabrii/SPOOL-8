@@ -174,7 +174,8 @@ def notes(lines):
     labw = max(72, 14 + 7.4 * max(len(lab) for lab, _ in rows))
     wd = WS if len(heads) <= 4 else WS + 60
     cw = (wd - labw) / len(heads)
-    dy, nh = 9, 13
+    near = any(b - a == 1 for _, cols in rows for c in cols for p in [sorted(map(place, c))] for a, b in zip(p, p[1:]))
+    dy, nh = 14 if near else 9, 13                   # (two notes a step apart in one column: neither over the other)
     rh = (hi - lo) * dy + nh + 12
     out, said, y = [], [], 18
     for i, h in enumerate(heads):
