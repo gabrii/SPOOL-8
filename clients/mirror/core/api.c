@@ -350,6 +350,12 @@ NOTRACE static void live_back(void)
             const uint32_t n = mir_at(i, &p);
             memcpy(p, sh + i * MIR_CH, n);
         }
+#ifdef MIR_APP                                       /* (the app shows the lists and the questions itself: here the page under them) */
+    lst.open = lst.bt = ui.ask = 0;
+#if LOOM_CARD
+    cfb.on = 0;
+#endif
+#endif
     mir_nsmp = mir_lv.sys.nsmp, mir_nwt = mir_lv.sys.nwt;
     res_there(mir_lv.sys.has & 3u);
     if (smp_gen != mir_lv.sys.smp_gen) {
@@ -479,8 +485,8 @@ static void draw_all(void)
     }
     for (int i = 0; i < 5; i++) {
         const int32_t n = gl_n;
-        if ((i == 2 || i == 3) && ((lst.open && !ui.card) || (ui.card && LARGE))) {
-            band_open &= (uint8_t)~(1u << i);        /* (not on the screen: it waits for nothing) */
+        if (((i == 2 || i == 3) && ((lst.open && !ui.card) || (ui.card && LARGE))) || (i == 3 && IN_APP)) {
+            band_open &= (uint8_t)~(1u << i);        /* (not on the screen: it waits for nothing; the app: its own knobs) */
             continue;
         }
         miss = 0;
@@ -648,6 +654,7 @@ NOTRACE API int mir_ask(uint8_t *out)
     return (int)n;
 }
 #ifdef MIR_PLAY
+API const int mir_app = IN_APP;
 API void mir_play(void) { gl_play(gl, gl_n); }
 uint32_t mir_pic[2];                                 /* (given; the clock of the engines' pictures) */
 API void mir_peaks(const uint16_t *p, uint32_t f)    /* (the meters as they are, not rounded) */

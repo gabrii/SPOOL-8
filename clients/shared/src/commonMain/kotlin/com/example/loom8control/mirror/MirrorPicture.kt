@@ -15,6 +15,9 @@ class MirrorRegion(val x: Int, val y: Int, val w: Int, val h: Int, val backgroun
 @Immutable
 class MirrorPicture(val regions: List<MirrorRegion> = emptyList()) {
 
+    /** What the FM-1 says in the place of its header just now ("MUTED T1"); null while it says nothing. */
+    val message: MirrorRegion? = regions.firstOrNull { it.y == 0 && it.h == PAGE_TOP && it.words.isNotEmpty() }
+
     /** This picture with a frame's [count] words of [list] drawn over it. */
     fun with(list: ShortArray, count: Int): MirrorPicture {
         val out = regions.toMutableList()
@@ -36,6 +39,14 @@ class MirrorPicture(val regions: List<MirrorRegion> = emptyList()) {
     companion object {
         /** The FM-1's screen: so many pixels each way. */
         const val SIDE = 240
+
+        /** Its page, under its header and over its knobs, which the core leaves to the app (core/plat_mir.h MIR_APP). */
+        const val PAGE_TOP = 20
+        const val PAGE_BOTTOM = 158
+
+        /** What its buttons do, in one line, wider than the FM-1's two. */
+        const val HINTS_TOP = 224
+        const val HINTS_WIDTH = 480
         private const val GL_REGION = 1
         private const val HEAD = 7
     }

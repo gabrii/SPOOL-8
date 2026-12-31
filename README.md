@@ -32,7 +32,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 - **On an iPad or a tablet** there is room for more, on its side and upright: the APC's 40 pads and its buttons to play on, lit as on the APC and named by what they do, so that none has to be plugged in (its keys are the only thing missing); `SOLO` beside every `MUTE`; knobs to drag; and `HOME`, `SEL`, `UNDO` and `FULL VEL` with a button each. The pads can be hidden, for larger knobs.
 
   ![The app on an iPad: tracks with solo and mute, the FM-1's knobs, and the APC's pads with a drum pattern playing](docs/img/app-ipad.png)
-- **The FM-1's screen in the app**: the button with a small screen on it, at the top right, puts the FM-1's screen in the place of the knobs, sharp at any size, with its small type. It needs this firmware and an app of the same version ([how it works](#the-screen-mirror)).
+- **The FM-1's screen in the app**: the button with a small screen on it, at the top right, puts the page the FM-1 shows in the app, sharp at any size and in its small type, over the page's own four knobs, which can be tapped as ever. The header stays the app's (what the FM-1 says for a moment, such as `MUTED T1`, takes its place meanwhile), and `SEL`'s lists open in the app's own. It needs this firmware and an app of the same version ([how it works](#the-screen-mirror)).
 
   ![The app on a phone with the FM-1's screen in it: the Steps page of a kit, playing](docs/img/app-mirror.png)
 - **In a browser** (Chrome or Edge, on a computer: phones and tablets have the app) it is the same app with nothing to install, at <https://gabrii.com/loom/app/>: the FM-1 and the APC over USB, or the FM-1 over Bluetooth, which the browser asks about once. `Space` plays, `R` records, `1`–`8` pick a track, the arrows are the APC's, `Shift` is its Shift and the mouse wheel turns a knob (keyboards work with an iPad and a tablet too). It keeps the APC going behind other windows, and opens without a network once it was there. ([What works where](clients/web/README.md))
@@ -163,7 +163,7 @@ Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `a
 | `0x45` | `PARAM_DESC` | `rev, trk, pid, pflags, lo_lo, lo_hi, hi_lo, hi_hi, val_lo, val_hi, name_str, txt_str` (`pflags`: bit0 `AVAIL`, bit1 `REL_ONLY`, bit2 `BIPOLAR`, bit3 `LIVE`, bit4 `PAGES`: its values are the pages `SELECT` turns, bit5 `LIST`, bit6 `GLOBAL`; `val=0x3FFF`: none of its values, e.g. a kit changed by hand) |
 | `0x46` | `PARAM_STATE` | `rev, trk, pid, pflags, val_lo, val_hi, live_lo, live_hi, txt_str` (`live=0x3FFF` when no lock/modulation active) |
 | `0x47` | `SCENE_MASK` | `rev, m0, m1, m2, m3, m4` (32-bit existence mask in 5 × 7-bit groups, LSB first) |
-| `0x48` | `SCENE_STATE` | `rev, active(0..31), cued(0..31|0x7F), policy(0=bar,1=T1_end,2=2_bars,3=4_bars), page(0|1), theme_ix(0..2)` |
+| `0x48` | `SCENE_STATE` | `rev, active(0..31), cued(0..31|0x7F), policy(0=bar,1=T1_end,2=2_bars,3=4_bars), page(0|1), theme_ix(0..2), battery(0=not read yet,1..4=its 0..3 bars,5=powered over USB)` |
 | `0x49` | `TRANSPORT_STATE` | `rev, play(0=stop,1=play,2=wait_clk), rec(0=off,1=step,2=countin/wait,3=live,4=latched), rmode(0..3), cin, clk, song_on, bpm_lo, bpm_hi` |
 | `0x4A` | `MUTE_STATE` | `rev, note_lo, note_hi, solo_lo, solo_hi, mix0, mix1, mix2, km_lo, km_hi, kx_lo, kx_hi` (`note` bits 0..7=T1–T8, 8=`COND`, 9=`THROW`, 10=`MOD`) |
 | `0x4B` | `TRACK_METERS` | `seq7, p0..p7` (`0` = silent `<= -48 dB`, `1..127` = logarithmic `-48..+6 dB`, delta-only) |
@@ -186,10 +186,11 @@ The app shows the FM-1's screen as sharp as the phone's own, and no picture is s
 1. The FM-1's memory that a page can show is numbered in chunks of 28 bytes (`app/mirror.h`). The app draws the page, notices each chunk that its drawing reads, and asks for those (`WATCH`). There is no list of what each page needs: a new page, or one that shows something more, works by itself.
 2. The FM-1 sends each of them once, at once, then only when it changes (`CHUNK`), at most ten times a second (thirty just after a key, a button or a knob).
 3. The canvas's calls (boxes, letters, curves) aren't turned into pixels but kept as a list, in 1/64 of an FM-1 pixel, and one painter for all platforms (`MirrorView.kt`) draws it at the size there is.
+4. The FM-1's header, knobs and lists are left out: the app has its own of each, from the messages above. Its hints are drawn on one line instead of two (`MIR_APP` in `clients/mirror/core/plat_mir.h`).
 
 It takes 2.5 KB of the firmware's flash (2.8 KB with the SD card) and 0.4 KB of its RAM. In the simulator, over a link as slow as Bluetooth (6 KB/s, 16 ms each way), a new page's values are there within 80 ms half of the time and within 192 ms nine times out of ten; while nothing on the screen changes, nothing is sent for it.
 
-**The app has to be built from the same source as the firmware.** Both have an `id` made of the chunks' layout and the texts, and when they differ the app says to update both instead of drawing something wrong. `tests/mirror/run.py` plays the test scenarios in the simulator and compares the mirror's picture with the FM-1's, runs them again over a slow link, and checks that the browser's build draws the same.
+**The app has to be built from the same source as the firmware.** Both have an `id` made of the chunks' layout and the texts, and when they differ the app says to update both instead of drawing something wrong. `tests/mirror/run.py` plays the test scenarios in the simulator and compares the mirror's picture with the FM-1's, then the page as the app shows it, runs them again over a slow link, and checks that the browser's build draws the same.
 
 ### Logical Parameter IDs (`pid`, `0..7`, Aligned 1:1 with FM-1 Top Encoders & Screen Knobs)
 

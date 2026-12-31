@@ -6,13 +6,15 @@
  * core's right; of page LOOM_MIRROR_PAGE only, with LOOM_MIRROR_STUCK two that stay so). LOOM_MIRROR_SEEN=FILE: where
  * the pages read what no chunk has (run.py names it). LOOM_MIRROR_REC=FILE: every message, frame and request, for
  * replay.mjs to run through the browser's build. LOOM_MIRROR_RATE=BYTES a frame and LOOM_MIRROR_LAG=FRAMES each way: a
- * link as slow as Bluetooth's (else what is sent is there at once) */
+ * link as slow as Bluetooth's (else what is sent is there at once). LIBRARY can also be the build of what the app shows
+ * (build.py app): then the page is compared, and in the header what the FM-1 says for a moment */
 #include <dlfcn.h>
 static struct {
     int (*feed)(int, const uint8_t *, int), (*frame)(uint32_t), (*ask)(uint8_t *), (*waits)(void);
     const int16_t *(*list)(void);
     void (*reset)(void), (*play)(void), (*peaks)(const uint16_t *, uint32_t);
     const uint32_t *stats;                          /* (frames left halfway) */
+    const int *app;                                 /* (the page without the header, the knobs and the lists: plat_mir.h MIR_APP) */
     const uintptr_t *seen;                          /* (reads of what no chunk has) */
     uint16_t (*px)[240 * 240];                      /* what its pages draw, and its list played back (core/gfx_play.h) */
     FILE *rec, *pic;
@@ -26,6 +28,7 @@ static struct {
     int nwaits;
     long frames, settled, bad, list_bad, waited, tx, rx, msgs;
     int worst, list_worst, wait_ms;
+    long says;                                      /* (frames with a message, the app's) */
     uint32_t told, asked;                           /* the FM-1 answered; when it was asked to */
     int drew, old;                                  /* something drawn since the link; or not, and it said it waits for nothing */
     struct { long n, bad, stuck; int worst; } page[128];   /* (stuck: neither picture moved for STUCK_MS, or a pixel of a still page is wrong so long) */
@@ -59,8 +62,8 @@ static void hm_out(void)
     FILE *f = o ? fopen(o, "w") : 0;
     if (!f)
         return;
-    fprintf(f, "%ld %ld %ld %d %ld %d %ld %ld %ld %ld %d %u\n", hm.frames, hm.settled, hm.bad, hm.worst, hm.list_bad, hm.list_worst,
-            hm.waited, hm.tx, hm.msgs, hm.rx, (hm.told || !plat_usb_session()) && !hm.old ? hm.wait_ms : 9999, *hm.stats);
+    fprintf(f, "%ld %ld %ld %d %ld %d %ld %ld %ld %ld %d %u %ld\n", hm.frames, hm.settled, hm.bad, hm.worst, hm.list_bad, hm.list_worst,
+            hm.waited, hm.tx, hm.msgs, hm.rx, (hm.told || !plat_usb_session()) && !hm.old ? hm.wait_ms : 9999, *hm.stats, hm.says);
     /* (never answered, or the last link's picture given for this one's: a fault) */
     for (int i = 0; i < hm.nwaits; i++)
         fprintf(f, "%d:%d%c", hm.waits_ms[i], hm.waits_at[i], i == hm.nwaits - 1 ? '\n' : ' ');
@@ -110,13 +113,13 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         }
         if ((on = d != 0) != 0) {
 #define HM(f) *(void **)&hm.f = dlsym(d, "mir_" #f)
-            HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(px), HM(stats), HM(seen);
+            HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(px), HM(stats), HM(seen), HM(app);
 #undef HM
             hm.rec = rec ? fopen(rec, "wb") : 0;
             hm.rate = getenv("LOOM_MIRROR_RATE") ? atoi(getenv("LOOM_MIRROR_RATE")) : 0;
             hm.lag = getenv("LOOM_MIRROR_LAG") ? atoi(getenv("LOOM_MIRROR_LAG")) & 7 : 0;
             hm.pic = getenv("LOOM_MIRROR_PIC") ? fopen(getenv("LOOM_MIRROR_PIC"), "wb") : 0;
-            *(int *)dlsym(d, "mir_large") = !hm.rec && !hm.pic;   /* (large type where a script sets it: the app itself has none) */
+            *(int *)dlsym(d, "mir_large") = !hm.rec && !hm.pic && !*hm.app;   /* (large type where a script sets it: the app itself has none) */
             atexit(hm_out);
             hm_link();
         }
@@ -193,8 +196,10 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         hm.lacks = plat_ms();
     }
     static uint16_t was[2][240 * 240];
-    if (memcmp(was[0], fb, sizeof was[0]) || memcmp(was[1], hm.px[0], sizeof was[1]))
-        memcpy(was[0], fb, sizeof was[0]), memcpy(was[1], hm.px[0], sizeof was[1]), hm.moved = plat_ms();
+    const int from_px = *hm.app ? 240 * 20 : 0, to_px = *hm.app ? 240 * 158 : 240 * 240;   /* (what is compared) */
+    const size_t npx = (size_t)(to_px - from_px) * 2u;
+    if (memcmp(was[0], fb + from_px, npx) || memcmp(was[1], hm.px[0] + from_px, npx))
+        memcpy(was[0], fb + from_px, npx), memcpy(was[1], hm.px[0] + from_px, npx), hm.moved = plat_ms();
     const int page = (lst.open ? 64 : 0) + ui.page;
     if (hm.pic) {                                   /* (the app's picture alone, whatever type the FM-1 has: run.py's types) */
         uint32_t h = 2166136261u;
@@ -210,14 +215,31 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
      * where nothing runs by itself (an LFO's wave, a kit's flashes fading, the meters: each side has its own; Arrange's
      * fall from the top when it is drawn within 250 ms of a start, as only this one can) */
     static uint32_t odd[240 * 240];
+    int none = 0;                                   /* (the app's: the page under a list; the small type is all it has) */
+    if (*hm.app) {
+        none = lst.open || ui.ask || large_type();
+#if LOOM_CARD
+        none |= cfb.on;
+#endif
+    }
     const int still = lst.open || (ui.page <= P_EUC && (ui.page != P_ARRANGE || plat_ms() > 2500u)) || ui.page == P_THROWS ||
                       (ui.page >= P_PLAYERS && ui.page <= P_WEAVE) || ui.page == P_MOD || ui.page == P_NOFX;
-    for (int i = 0; i < 240 * 240; i++)
-        odd[i] = !still || fb[i] == hm.px[0][i] ? 0 : odd[i] ? odd[i] : hm.quiet < 2 ? 0 : plat_ms();
-    if (hm.quiet < 2)
+    for (int i = from_px; i < to_px; i++)
+        odd[i] = !still || none || fb[i] == hm.px[0][i] ? 0 : odd[i] ? odd[i] : hm.quiet < 2 ? 0 : plat_ms();
+    if (hm.quiet < 2 || none)
         return;
     int bad = 0, list = 0, old = 0;
-    for (int i = 0; i < 240 * 240; i++)
+    static uint32_t apart;                          /* (since when that header differs: the page's changes are not its own) */
+    if (*hm.app) {                                  /* its header: what the FM-1 says, else nothing */
+        const int says = plat_ms() < ui.msg_until || BT_PASSKEY() >= 0 || ((seq.count_in || seq.rec_wait) && playing());
+        for (int i = 0; i < from_px; i++)
+            bad += hm.px[0][i] != (says ? fb[i] : hm.px[0][0]);
+        hm.says += says;
+        apart = !bad ? 0 : apart ? apart : plat_ms();
+        old = apart && plat_ms() - apart > STUCK_MS;
+    }
+    const int head = bad;
+    for (int i = from_px; i < to_px; i++)
         old += odd[i] && plat_ms() - odd[i] > STUCK_MS,
         bad += fb[i] != hm.px[0][i], list += hm.px[0][i] != hm.px[1][i] && hm_far(hm.px[0][i], hm.px[1][i]);
     hm.settled++, hm.page[page].n++;
@@ -226,7 +248,7 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     hm.page[page].worst = bad > hm.page[page].worst ? bad : hm.page[page].worst;
     if (!bad)
         return;
-    const int stuck = old || plat_ms() - hm.moved > STUCK_MS;
+    const int stuck = old || (bad > head && plat_ms() - hm.moved > STUCK_MS);
     hm.page[page].stuck += stuck;
     if (stuck || !getenv("LOOM_MIRROR_STUCK"))
         hm_shot(page);

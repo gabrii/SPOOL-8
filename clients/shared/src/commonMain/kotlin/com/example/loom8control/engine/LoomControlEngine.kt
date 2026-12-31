@@ -51,6 +51,7 @@ class LoomControlEngine(
     private var inSnap: Boolean = false
     private var snapStartMs: Long = 0L
     private var themeIx: Int = 2
+    private var batteryBars: Int? = null
 
     // --- Timers ---
     private var lastRxMs: Long = 0L
@@ -1810,6 +1811,8 @@ class LoomControlEngine(
                         recomputeTrackApcColors()
                     }
                 }
+                // (0: not read yet, or an earlier firmware, which doesn't say)
+                batteryBars = if (len >= 14) (b(msg, 12) - 1).takeIf { it in 0..BATTERY_USB } else null
                 padsDirty = true
                 if (!inSnap) uiDirty = true
             }
@@ -2002,6 +2005,9 @@ class LoomControlEngine(
     // UI State Builder (mirrors TouchOSC v0.9 refreshUI() verbatim)
     // -------------------------------------------------------------------------
 
+    /** The FM-1's meter beside the track's number shows -45 to -9 dB, a [level] is of -48 to +6 (LCP_MSG_TRACK_METERS). */
+    private fun headerMeterOf(level: Float): Float = ((level * 54f - 3f) / 36f).coerceIn(0f, 1f)
+
     fun buildUiState(): LoomDashboardState {
         val effThemeIx = activeThemeIx()
         val th = LcpConstants.themeAt(effThemeIx)
@@ -2089,9 +2095,9 @@ class LoomControlEngine(
         )
 
         val (sceneTxt, sceneBright) = when {
-            link != LinkStatus.LINKED && link != LinkStatus.SYNCING -> "Scene —" to false
-            sceneCued != null && sceneCued != sceneActive -> "Scene ${sceneActive + 1}→${sceneCued!! + 1}" to true
-            else -> "Scene ${sceneActive + 1}" to false
+            link != LinkStatus.LINKED && link != LinkStatus.SYNCING -> "S—" to false
+            sceneCued != null && sceneCued != sceneActive -> "S${sceneActive + 1}→${sceneCued!! + 1}" to true
+            else -> "S${sceneActive + 1}" to false
         }
 
         val bpmTxt = "${bpmX10 / 10}.${bpmX10 % 10}"
@@ -2256,10 +2262,10 @@ class LoomControlEngine(
                 val velHint = if (fixedVelocity) "  ·  VEL ${LcpConstants.FM1_DEFAULT_KEY_VEL}" else ""
                 if (isAuxUi) {
                     val keyHint = if (uiTrack == LcpConstants.AUX_BRAIN + 1) "  ·  Keys set chord" else ""
-                    "$hdrTrkTxt  >  Scene ${sceneActive + 1}$keyHint  ·  Tap Shift views$velHint"
+                    "$hdrTrkTxt  >  S${sceneActive + 1}$keyHint  ·  Tap Shift views$velHint"
                 } else {
                     val pTag = pats[instTrack - 1].let { if (it in 0..7) "P${it + 1}" else "—" }
-                    "T$instTrack $engName  >  $pTag  >  Scene ${sceneActive + 1}  ·  Tap Shift views$velHint"
+                    "T$instTrack $engName  >  $pTag  >  S${sceneActive + 1}  ·  Tap Shift views$velHint"
                 }
             }
 
@@ -2275,6 +2281,7 @@ class LoomControlEngine(
             rxCount = rxCount,
             headerTrackText = hdrTrkTxt,
             headerTrackBgRgb = hdrTrkBg,
+            headerMeter = if (isAuxUi) 0f else headerMeterOf(trackRows[instTrack - 1].meterNormalized),
             headerSectionText = pgSection,
             headerPageText = pgTitle,
             headerDrum = hdrDrum,
@@ -2287,6 +2294,8 @@ class LoomControlEngine(
             sceneText = sceneTxt,
             sceneActiveHighlight = sceneBright,
             bpmText = bpmTxt,
+            isRecording = rec != 0,
+            batteryBars = batteryBars.takeIf { linked },
             linkDotRgb = linkDot,
             tracks = trackRows,
             auxTracks = auxRows,

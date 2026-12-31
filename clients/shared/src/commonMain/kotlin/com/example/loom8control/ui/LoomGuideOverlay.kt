@@ -115,7 +115,7 @@ private enum class OverviewZone(
     KNOBS("8 Encoders (K1–K8)", "K1–K4: Master, Select, Presets, Algorithm · K5–K8: Always mirror FM-1", GuideTab.KNOBS),
     FM1_SCREEN(
         "The FM-1's Screen",
-        "The small screen at the top right is a button: it puts the FM-1's screen in the knobs' place, and the knobs back.",
+        "The small screen at the top right is a button: it shows the FM-1's page over its four knobs, and all eight knobs again.",
         null,
         isOfScreen = true,
     ),

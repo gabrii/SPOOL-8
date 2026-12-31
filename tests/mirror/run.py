@@ -13,6 +13,9 @@ the app doesn't get (app/mirror.h), or the core did not draw again.
 
 What a page reads that the FM-1 never sends is named too, even where both screens happen to look the same.
 
+The app has a header, knobs and lists of its own and shows the rest: the core built so (build.py app) runs too, and its
+page and what the FM-1 says in the header are compared in the same way.
+
 The app draws the small type whatever the FM-1 is set to: each scenario runs with the FM-1 in either, for one picture.
 
 Then all of it over a link as slow as Bluetooth's, where values come late: the core has to come back from every frame, and
@@ -84,14 +87,15 @@ def main():
     assert sim.exists(), f"missing {sim}: run ./build.sh {'--card ' if a.card else ''}--host first"
     node = shutil.which("node") if not a.rate else None
     if not a.built:
-        subprocess.run([sys.executable, ROOT / "clients/mirror/build.py", "test", *(["steps"] if node else [])], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, ROOT / "clients/mirror/build.py", "test", "app", *(["steps"] if node else [])], check=True, stdout=subprocess.DEVNULL)
     core = ROOT / f"clients/mirror/build/test/mirror_{ed}.{'dylib' if platform.system() == 'Darwin' else 'so'}"
+    of_app = core.parent.parent / "app" / core.name
     files = sorted((ROOT / "tests/scenarios").glob("*.xy"))
     image = None
     if a.card:                                       # (tests/card's: each with a fresh card of its own, tests/card/run.sh)
         files += sorted((ROOT / "tests/card").glob("*.xy"))
     files = [f for f in files if not a.scenario or f.stem in a.scenario]
-    waits, late = [], [0, 0]
+    waits, late, app, app_stuck = [], [0, 0], [0] * 4, []
     tot, pages, failed = [0] * 12, collections.defaultdict(lambda: [0, 0, 0, []]), []
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -99,7 +103,8 @@ def main():
             image = Path(tmp) / "card.img"
             subprocess.run([sys.executable, ROOT / "tests/card/make_image.py", image], check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
 
-        def one(job):                                # (rec: 0 compared, 1 recorded, "0" / "1" the FM-1 in small, large type)
+        def one(job):                                # (rec: 0 compared, 1 recorded, "app" what the app shows compared,
+                                                     # "0" / "1" the FM-1 in small, large type)
             f, rec = job
             name = f"{f.parent.name}.{f.stem}"
             out, cwd = Path(tmp) / f"{name}{f'.{rec}' if rec else ''}", ROOT
@@ -110,14 +115,16 @@ def main():
                 (cwd / "build/card").mkdir(exist_ok=True)
                 shutil.copy(image, cwd / "build/gen/card.img")
             env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_OUT": str(out / "counts")}
-            if a.rate or rec:                        # (recorded: with values that come late, as over Bluetooth)
+            if rec == "app":
+                env["LOOM_MIRROR"] = str(of_app)
+            if a.rate or rec is True:                # (recorded: with values that come late, as over Bluetooth)
                 env |= {"LOOM_MIRROR_RATE": str(a.rate or 96), "LOOM_MIRROR_LAG": str(a.lag)}
             if rec in ("0", "1"):
                 env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_PIC": str(out / "pic")}
                 lines = [x for x in f.read_text().splitlines(True) if not x.startswith("large ")]
                 f = out / f.name
                 f.write_text("".join([f"large {rec}\n", *lines]))
-            elif rec:
+            elif rec is True:
                 env["LOOM_MIRROR_REC"] = str(Path(tmp) / (name + ".rec"))
             else:
                 env["LOOM_MIRROR_SEEN"] = str(out / "seen")
@@ -128,16 +135,21 @@ def main():
                 return {t: (p, h) for t, p, h in struct.iter_unpack("<III", b[:len(b) // 12 * 12]) if p < 64}
             return f, rec, (out / "counts").read_text().split("\n") if (out / "counts").exists() else None
 
-        jobs = [(f, rec) for f in files for rec in ((False, True) if node else (False,))]
+        jobs = [(f, rec) for f in files for rec in (False, *([True] if node else []), *([] if a.rate else ["app"]))]
         with ThreadPoolExecutor(WORK) as ex:
             for f, rec, got in ex.map(one, jobs):
                 if not got:
                     failed += [f.stem] if f.stem not in failed else []
                     continue
-                if rec:
-                    late = [x + y for x, y in zip(late, map(int, got[0].split()[:1] + got[0].split()[-1:]))]
+                if rec == "app":                     # (frames compared, not the same, with a message; left halfway)
+                    n = list(map(int, got[0].split()))
+                    app = [x + y for x, y in zip(app, (n[1], n[2], n[12], n[11]))]
+                    app_stuck += [f"{p % 64}:{f.stem}" for p, _, _, _, stuck in (map(int, x.split()) for x in got[2:] if x) if stuck]
                     continue
-                n = list(map(int, got[0].split()))
+                if rec:
+                    late = [x + y for x, y in zip(late, (int(got[0].split()[0]), int(got[0].split()[11])))]
+                    continue
+                n = list(map(int, got[0].split()))[:12]
                 tot = [max(x, y) if i in (3, 5, 10) else x + y for i, (x, y) in enumerate(zip(tot, n))]
                 waits += [(*map(int, w.split(":")), f.stem) for w in got[1].split()]
                 for line in filter(None, got[2:]):
@@ -188,6 +200,10 @@ def main():
                   (f"; {stuck} STUCK ({' '.join(where[:6])})" if stuck else ""))
             ok &= not stuck
         if not a.rate:
+            print(f"  what the app shows (the page, {app[2]} times a message): {app[0]} compared, {app[1]} not as the FM-1's, {len(app_stuck)} stuck, {app[3]} left halfway")
+            for x in app_stuck:
+                print(f"  STUCK IN THE APP: {names[int(x.split(':')[0])]} ({x.split(':')[1]})")
+            ok &= not app_stuck and not app[3] and app[0] > 0
             print(f"  {typed} pictures with the FM-1 in small and in large type: the same" + (" but" if kept else ""))
             for p, where in sorted(kept.items()):
                 print(f"  THE FM-1'S TYPE SHOWS: {names[p]} ({', '.join(f'{n} at {t} ms' for n, t in list(where.items())[:4])})")
@@ -200,10 +216,12 @@ def main():
             ok &= a.card
         if platform.system() == "Darwin":            # (its symbols as this names them)
             seen = [(f.parent.name.split(".", 1)[1], f) for f in Path(tmp).glob("*/seen")]
-            ok &= bool(seen)
-            for n, (where, by) in sorted(unknown_reads(core, seen).items()):
-                ok = False
-                print(f"  READ BUT NEVER SENT: {n} at {sorted(where)[:8]} ({' '.join(sorted(by)[:4])}): a run in app/mirror.h, or OWN")
+            for lib in (core, *([] if a.rate else [of_app])):    # (what the app shows: another build, with places of its own)
+                its = [(n, f) for n, f in seen if n.endswith(".app") == (lib == of_app)]
+                ok &= bool(its)
+                for n, (where, by) in sorted(unknown_reads(lib, its).items()):
+                    ok = False
+                    print(f"  READ BUT NEVER SENT: {n} at {sorted(where)[:8]} ({' '.join(sorted(by)[:4])}): a run in app/mirror.h, or OWN")
         if node:
             recs = sorted(map(str, Path(tmp).glob("*.rec")))
             wasm = ROOT / f"clients/mirror/build/steps/mirror_{ed}.wasm"

@@ -1,19 +1,21 @@
 package com.example.loom8control.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -40,7 +43,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.example.loom8control.mirror.MirrorPicture
 import com.example.loom8control.mirror.MirrorRegion
@@ -48,9 +54,18 @@ import com.example.loom8control.mirror.MirrorStatus
 import com.example.loom8control.ui.theme.LocalLoomFontFamily
 import kotlin.math.roundToInt
 
-/** The FM-1's screen, as large as there is room for a square, drawn at this screen's own sharpness ([ScreenMirror]). */
+/**
+ * The FM-1's page, as large as there is room for and drawn at this screen's own sharpness ([ScreenMirror]), with the app's
+ * own [knobs] in the place of the FM-1's under it, to tap and turn, and the FM-1's hints at the foot. Its header is the app's.
+ */
 @Composable
-internal fun MirrorView(picture: MirrorPicture, status: MirrorStatus, palette: LoomUiPalette, modifier: Modifier = Modifier) {
+internal fun MirrorView(
+    picture: MirrorPicture,
+    status: MirrorStatus,
+    palette: LoomUiPalette,
+    modifier: Modifier = Modifier,
+    knobs: @Composable (Modifier) -> Unit,
+) {
     val why = when (status) {
         MirrorStatus.RUNNING -> null
         MirrorStatus.OFF, MirrorStatus.WAITING -> if (picture.regions.isEmpty()) "Waiting for the FM-1's screen" else null
@@ -58,43 +73,68 @@ internal fun MirrorView(picture: MirrorPicture, status: MirrorStatus, palette: L
         MirrorStatus.OTHER_FIRMWARE -> "The FM-1's firmware and this app are of different versions. Update both to see its screen here."
         MirrorStatus.NOT_IN_APP -> "This version of the app can't show the FM-1's screen."
     }
-    Box(modifier, contentAlignment = Alignment.Center) {
-        if (why != null) {
-            Text(why, Modifier.padding(24.dp), color = palette.dim, fontSize = 17.sp, textAlign = TextAlign.Center)
-        } else {
-            MirrorScreen(picture, Modifier.fillMaxSize())
+    BoxWithConstraints(modifier) {
+        val gap = 6.dp
+        val hintsHeight = min(maxWidth / (MirrorPicture.HINTS_WIDTH / HINTS_PIXELS), if (LocalWindowForm.current.isLarge) 30.dp else 22.dp)
+        val rest = maxHeight - hintsHeight - gap * 2
+        // (where the page is as wide as it can be, the knobs get what it leaves)
+        val pageHeight = min(maxWidth / MirrorPicture.SIDE * PAGE_PIXELS, rest - max(rest * 0.3f, 76.dp))
+        val knobsHeight = min(rest - pageHeight, rest * 0.4f)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.fillMaxWidth().height(pageHeight), contentAlignment = Alignment.Center) {
+                if (why != null) {
+                    Text(why, Modifier.padding(24.dp), color = palette.dim, fontSize = 17.sp, textAlign = TextAlign.Center)
+                } else {
+                    Band(
+                        picture, MirrorPicture.PAGE_TOP, PAGE_PIXELS, MirrorPicture.SIDE, pageHeight,
+                        Modifier.semantics { contentDescription = "The FM-1's screen" },
+                    )
+                }
+            }
+            knobs(Modifier.fillMaxWidth().height(knobsHeight))
+            Box(Modifier.fillMaxWidth().height(hintsHeight).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
+                if (why == null) Band(picture, MirrorPicture.HINTS_TOP, HINTS_PIXELS, MirrorPicture.HINTS_WIDTH, hintsHeight)
+            }
         }
     }
 }
 
+/** What the FM-1 says for a moment ([MirrorPicture.message]), as its own header does. */
 @Composable
-private fun MirrorScreen(picture: MirrorPicture, modifier: Modifier) {
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val side = minOf(constraints.maxWidth, constraints.maxHeight)
-        val scale = side / MirrorPicture.SIDE.toFloat()
-        val font = LocalLoomFontFamily.current
-        val measurer = rememberTextMeasurer(cacheSize = 128)
-        val painter = remember(scale, font, measurer) { MirrorPainter(scale, font, measurer) }
-        Box(
-            Modifier
-                .layout { measurable, _ ->
-                    val all = measurable.measure(Constraints.fixed(side, side))
-                    layout(side, side) { all.place(0, 0) }
-                }
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color.Black)
-                .semantics { contentDescription = "The FM-1's screen" },
-        ) {
-            for (region in picture.regions) {
-                key(region.x, region.y, region.w, region.h) { Region(region, painter) }
+internal fun MirrorMessage(message: MirrorRegion, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        Band(MirrorPicture(listOf(message)), 0, message.h, message.w, min(maxWidth / message.w * message.h, 30.dp))
+    }
+}
+
+private const val PAGE_PIXELS = MirrorPicture.PAGE_BOTTOM - MirrorPicture.PAGE_TOP
+private const val HINTS_PIXELS = MirrorPicture.SIDE - MirrorPicture.HINTS_TOP
+
+/** [rows] of the FM-1's pixels from [top] on, [across] of them wide, [height] high here. */
+@Composable
+private fun Band(picture: MirrorPicture, top: Int, rows: Int, across: Int, height: Dp, modifier: Modifier = Modifier) {
+    val scale = with(LocalDensity.current) { height.toPx() } / rows
+    val font = LocalLoomFontFamily.current
+    val measurer = rememberTextMeasurer(cacheSize = 128)
+    val painter = remember(scale, font, measurer) { MirrorPainter(scale, font, measurer) }
+    Box(
+        modifier
+            .layout { measurable, _ ->
+                val all = measurable.measure(Constraints.fixed(painter.edge(across), painter.edge(top + rows) - painter.edge(top)))
+                layout(all.width, all.height) { all.place(0, 0) }
             }
+            .clipToBounds(),
+    ) {
+        for (region in picture.regions) {
+            if (region.y >= top + rows || region.y + region.h <= top) continue
+            key(region.x, region.y, region.w, region.h) { Region(region, painter, top) }
         }
     }
 }
 
 /** A part of the screen on a layer of its own, so that only the parts that changed are drawn again. */
 @Composable
-private fun Region(region: MirrorRegion, painter: MirrorPainter) {
+private fun Region(region: MirrorRegion, painter: MirrorPainter, bandTop: Int) {
     Spacer(
         Modifier
             .layout { measurable, _ ->
@@ -104,7 +144,7 @@ private fun Region(region: MirrorRegion, painter: MirrorPainter) {
                 val it = measurable.measure(
                     Constraints.fixed(painter.edge(region.x + region.w) - left, painter.edge(region.y + region.h) - top),
                 )
-                layout(it.width, it.height) { it.place(left, top) }
+                layout(it.width, it.height) { it.place(left, top - painter.edge(bandTop)) }
             }
             .graphicsLayer { clip = true }
             .drawBehind { painter.run { paint(region) } },

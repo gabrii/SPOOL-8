@@ -6,6 +6,24 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** What a picture has of the FM-1's header: only what it says for a moment. */
+class MirrorPictureTest {
+    private fun header(vararg drawing: Short) = shortArrayOf(1, (5 + drawing.size).toShort(), 0, 0, 240, 20, 0) + drawing
+    private fun page(vararg drawing: Short) = shortArrayOf(1, (5 + drawing.size).toShort(), 0, 20, 240, 124, 0) + drawing
+    private fun MirrorPicture.and(list: ShortArray) = with(list, list.size)
+
+    @Test
+    fun aMessageIsThereUntilTheHeaderIsEmptyAgain() {
+        val quiet = MirrorPicture().and(header() + page(7, 0, 0, 0, 0))
+        assertEquals(null, quiet.message)
+        val says = quiet.and(header(7, 1, 2, 3, 4))
+        assertContentEquals(shortArrayOf(7, 1, 2, 3, 4), says.message?.words)
+        // (the page goes on under it, and it stays the same one)
+        assertTrue(says.message === says.and(page(7, 5, 5, 5, 5)).message)
+        assertEquals(null, says.and(header()).message)
+    }
+}
+
 /** When the mirror asks, what it says of itself, and when it starts over: with a core that draws one region. */
 class ScreenMirrorTest {
     private class FakeCore(private val isOfThisApp: Boolean = true) : MirrorCore {

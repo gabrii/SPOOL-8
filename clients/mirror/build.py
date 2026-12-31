@@ -11,6 +11,7 @@ into clients/mirror/build/:
   web/mirror_{std,card}.wasm            a browser
   jvm/libmirror_{std,card}.dylib        this computer's Java (.so on Linux): the app's tests
   test/mirror_{std,card}.dylib          tests/mirror: with the list played back as pixels (gfx_play.h)
+  app/mirror_{std,card}.dylib           tests/mirror: the same of what the app shows of it (core/plat_mir.h MIR_APP)
   steps/mirror_{std,card}.wasm          tests/mirror: the browser's, its small signs in steps as test's are
 
 std and card: the firmware's two editions, whose pages differ.
@@ -280,9 +281,11 @@ def ios_library():
         run(["xcrun", "libtool", "-static", "-o", o, *(OUT / ed / "obj" / f"ios-{name}" / "all" for ed in EDITIONS)])
 
 
+PLAY = ["-g", "-DMIR_PLAY", *(["-mno-global-merge"] if MAC else [])]
 TARGETS = {"android": android, "ios": ios, "web": web,
            "jvm": lambda ed: native(ed, "jvm", [*jdk(), "-DMIR_JNI"], ["clients/mirror/jni.c"]),
-           "test": lambda ed: native(ed, "test", ["-g", "-DMIR_PLAY", *(["-mno-global-merge"] if platform.system() == "Darwin" else [])]),
+           "test": lambda ed: native(ed, "test", PLAY),
+           "app": lambda ed: native(ed, "app", [*PLAY, "-DMIR_APP"]),
            "steps": lambda ed: web(ed, "steps", ["-DMIR_STEPS"])}
 
 

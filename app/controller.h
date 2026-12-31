@@ -87,7 +87,8 @@ enum {
     LCP_MSG_PARAM_DESC       = 0x45,  /* rev, trk, pid, pflags, lo2, hi2, val2, nlen, name..., tlen, txt... */
     LCP_MSG_PARAM_STATE      = 0x46,  /* rev, trk, pid, pflags, val2, live2, tlen, txt... */
     LCP_MSG_SCENE_MASK       = 0x47,  /* rev, m0, m1, m2, m3, m4 (32-bit mask in 5x7b, LSB first) */
-    LCP_MSG_SCENE_STATE      = 0x48,  /* rev, active, cued (0x7F=none), policy, page, theme */
+    LCP_MSG_SCENE_STATE      = 0x48,  /* rev, active, cued (0x7F=none), policy, page, theme, battery (0: not read yet, 1..4:
+                                   * its 0..3 bars, 5: powered over USB) */
     LCP_MSG_TRANSPORT_STATE  = 0x49,  /* rev, play, rec, rmode, cin, clk, song_on, bpm_lo, bpm_hi */
     LCP_MSG_MUTE_STATE       = 0x4A,  /* rev, nlo, nhi, slo, shi, mx0, mx1, mx2, kmlo, kmhi, kxlo, kxhi */
     LCP_MSG_TRACK_METERS     = 0x4B,  /* seq7, p0..p7 (0..127 logarithmic -48..+6 dB) */

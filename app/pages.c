@@ -889,6 +889,12 @@ static uint8_t mir_lg;
 #else
 #define large_on (ui.lg)
 #endif
+#ifdef MIR_APP                                       /* the pages in the app, whose own header, knobs and lists are around
+                                                      * them (clients/mirror/core/plat_mir.h) */
+#define IN_APP 1
+#else
+#define IN_APP 0
+#endif
 enum { FT_XS, FT_S, FT_B, FT_M, FT_L, FT_LXS, FT_LS, FT_LB, FT_LM, FT_S_CAP, FT_B_LS, FT_XS_LS };
 static const felucca_font_t *ui_font(uint32_t f)
 {
@@ -1674,8 +1680,10 @@ static __attribute__((noinline)) void draw_header(void)
         (ui.page != P_THROWS || sel_trk() == AUX_PUNCH) && !fx_page(ui.page))
         mh = hdr_meter(page_trk(ui.page));
     h = hash_u(h, (uint32_t)mh);
+    if (IN_APP && !msg && pk < 0 && !((cnt || seq.rec_wait) && playing()))
+        h = 1u;                                      /* (the app's own header stands there: only messages take its place) */
 #if LOOM_CARD
-    h = cfb.on ? hash_s(hash_u(h, 0x46u), cfb.dir) : h;   /* (the card's files: the folder open, its name) */
+    h = !IN_APP && cfb.on ? hash_s(hash_u(h, 0x46u), cfb.dir) : h;   /* (the card's files: the folder open, its name) */
 #endif
     if (h == ui.sig[0])
         return;
@@ -1748,7 +1756,7 @@ static __attribute__((noinline)) void draw_header(void)
     } else if (seq.rec_wait && playing()) {      /* recording on the first note: waiting for it */
         ui_tb(1, 0, S_PLAY_A_NOTE, FCAP(FT_B, AL_L, CK_TEXT, HDR_H));
         ui_r(231, HDR_H / 2 - 4, 9, HRC(9, 4, CK_REC));
-    } else {
+    } else if (!IN_APP) {
         const int32_t ph = HDR_H - 3;                /* (its pills from the screen's top, 3 px under them) */
         int32_t r = 240, x = 0;
         const char *bn = nm_at(BTN_LABEL, PAGE_BTN[page_group(ui.page)].btn);
@@ -3889,7 +3897,7 @@ static void enc_line(char *t)
 #define BOT_PAD_E 5
 #define BOT_JOB 3
 #define BOT_GAP 10
-#define BOT_W 240
+#define BOT_W (IN_APP ? 480 : 240)                   /* (the app: one line, under knobs as wide as it is) */
 #define BOT_PARTS 8
 static const char CTL_WORDS[] = "SELECT ALGORITHM PRESETS SEL HOME REC PLAY OCT KEYS WHITE BLACK SAVE EDIT SEQ ENV FX LFO ARP GLO KNOBS ";
 static int ctl_is(const char *s, uint32_t n)
@@ -4059,8 +4067,8 @@ static __attribute__((noinline)) void draw_footer_as(void)
     if (h == ui.sig[4])
         return;
     ui.sig[4] = h;
-    if (ENC_Y == FOOT_Y && !list) {                  /* one row (large type, Steps): the page's own hints, the
-                                                      * encoders' and "hold a button" in the cards */
+    if (IN_APP || (ENC_Y == FOOT_Y && !list)) {      /* one row (large type, Steps): the page's own hints, the
+                                                      * encoders' and "hold a button" in the cards; the app: the encoders' too */
         char *c, *o;
         for (c = o = t; *c; ) {                      /* (the footer's parts without "hold a button for help") */
             char *e2 = c;
@@ -4079,13 +4087,15 @@ static __attribute__((noinline)) void draw_footer_as(void)
             job = f > 3 ? &FONT_XS : &FONT_S;
             bot_short = (uint8_t)(f & 3);
             memset(&p, 0, sizeof p);
+            if (IN_APP)
+                bot_split(&p, e, job);
             bot_split(&p, t, job);
             if (bot_w(&p, 0, p.cnt) <= BOT_W)
                 break;
         }
         while (p.cnt > 1 && bot_w(&p, 0, p.cnt) > BOT_W)
             p.cnt--;                                 /* (the rest: hold a button) */
-        cv_begin(240, BOT_LH, K_BG);
+        cv_begin(BOT_W, BOT_LH, K_BG);
         bot_line(&p, 0, p.cnt, 0, job);
         cv_blit(0, FOOT_Y);
         return;

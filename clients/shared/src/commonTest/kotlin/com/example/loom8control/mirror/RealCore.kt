@@ -53,11 +53,18 @@ internal fun checkRealCore(edition: MirrorEdition) {
     }
     assertEquals(MirrorStatus.RUNNING, mirror.status.value)
     assertEquals(false, loaded.isWaiting())
-    // the screen cleared, then its five bands one under the other: nothing is left out, nothing is kept twice
-    val (cleared, bands) = mirror.picture.value.regions.partition { it.words.isEmpty() }
-    assertEquals(listOf(MirrorPicture.SIDE), cleared.map { it.h })
-    assertEquals(MirrorPicture.SIDE, bands.fold(0) { y, band -> band.y.also { assertEquals(y, it) } + band.h })
-    assertEquals(5, bands.size)
+    // the screen cleared, its header's place, then its page and its hints: each once, and not the
+    // knobs, which are the app's
+    assertEquals(
+        listOf(
+            listOf(0, 0, MirrorPicture.SIDE, MirrorPicture.SIDE), listOf(0, 0, MirrorPicture.SIDE, MirrorPicture.PAGE_TOP),
+            listOf(0, 20, MirrorPicture.SIDE, 124), listOf(0, 144, MirrorPicture.SIDE, 14),
+            listOf(0, MirrorPicture.HINTS_TOP, MirrorPicture.HINTS_WIDTH, 16),
+        ),
+        mirror.picture.value.regions.map { listOf(it.x, it.y, it.w, it.h) }.sortedWith(compareBy({ it[1] }, { -it[3] })),
+    )
+    // (values that are all 0: a Bluetooth pairing's code, 000000, which it shows there)
+    assertNotNull(mirror.picture.value.message)
 
     // the page's values change: it's drawn again, once
     val before = mirror.picture.value

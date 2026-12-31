@@ -124,6 +124,9 @@ data class MenuUi(
     val path: List<String> = emptyList(),
 )
 
+/** [LoomDashboardState.batteryBars]: it's powered over USB. */
+const val BATTERY_USB = 4
+
 data class LoomDashboardState(
     val themeIx: Int = 2,
     val linkStatus: LinkStatus = LinkStatus.OFFLINE,
@@ -131,6 +134,8 @@ data class LoomDashboardState(
     val rxCount: Long = 0L,
     val headerTrackText: String = "T1",
     val headerTrackBgRgb: Rgb8 = LcpConstants.FM_THEMES[2].ink[0],
+    /** What the track plays now, 0 to 1, as the meter beside its number shows it. */
+    val headerMeter: Float = 0f,
     val headerSectionText: String = "ENV",
     val headerPageText: String = "Amp Env",
     /** The kit sound the page edits ("CGA"), in its pad's color; null off a kit and on a whole kit's pages. */
@@ -141,9 +146,12 @@ data class LoomDashboardState(
     val susPill: HeaderPillUi = HeaderPillUi("SUS", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
     val recPill: HeaderPillUi = HeaderPillUi("REC", LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
     val playPill: HeaderPillUi = HeaderPillUi(PLAY, LcpConstants.FM_THEMES[2].panel, LcpConstants.FM_THEMES[2].faint),
-    val sceneText: String = "Scene —",
+    val sceneText: String = "S—",
     val sceneActiveHighlight: Boolean = false,
     val bpmText: String = "120.0",
+    val isRecording: Boolean = false,
+    /** The FM-1's battery: 0 to 3 bars, [BATTERY_USB], or null while that isn't known. */
+    val batteryBars: Int? = null,
     val linkDotRgb: Rgb8 = LcpConstants.STATUS_WARN,
     val tracks: List<TrackRowUi> = defaultTracks(),
     val auxTracks: List<AuxTrackButtonUi> = defaultAuxTracks(),

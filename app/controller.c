@@ -76,7 +76,7 @@ static struct {                                  /* (the bytes first, then the h
     uint16_t tw_h, dw_h, step_t, last_ph, menu_h, usb_q_last, c_pat_h, c_apat_h;
     uint16_t mst_knob, mst_pos;                  /* (the MASTER knob as last taken; the volume as told: 0..4096) */
     uint32_t usb_sess, usb_stall_t, meter_send_t, ext_notes[4];
-    uint8_t c_sel[4], c_smask[5], c_scene[5], c_trans[8], c_mute[11];
+    uint8_t c_sel[4], c_smask[5], c_scene[6], c_trans[8], c_mute[11];
     uint8_t mpeak[NTRK], msent[NTRK];
     uint8_t c_pdesc[LCP_NPARAM], c_pval[LCP_NPARAM], c_plive[LCP_NPARAM], c_pflags[LCP_NPARAM];
     uint8_t hello_req;
@@ -848,9 +848,9 @@ static void ctl_sync_scenes(uint32_t to, int force)
     ctl_diff_emit(to, LCP_MSG_SCENE_MASK, mb, ctl.c_smask, 5u, force);
     int sw = scene_when();
     uint8_t pol = sw == SCENE_END ? 1u : sw == SCENE_BARS2 ? 2u : sw == SCENE_BARS4 ? 3u : 0u;
-    uint8_t cur[5] = {(uint8_t)cur_scene(), seq.cue < NSCENE ? seq.cue : LCP_NONE_7,
-                      pol, ui.scene_pg & 1u, (uint8_t)theme_ix()};
-    ctl_diff_emit(to, LCP_MSG_SCENE_STATE, cur, ctl.c_scene, 5u, force);
+    uint8_t cur[6] = {(uint8_t)cur_scene(), seq.cue < NSCENE ? seq.cue : LCP_NONE_7,
+                      pol, ui.scene_pg & 1u, (uint8_t)theme_ix(), (uint8_t)(plat_battery() + 1)};
+    ctl_diff_emit(to, LCP_MSG_SCENE_STATE, cur, ctl.c_scene, 6u, force);
 }
 
 static void ctl_sync_trans(uint32_t to, int force)

@@ -11,6 +11,10 @@
 #ifndef APP_VERSION
 #define APP_VERSION "MIRROR"
 #endif
+#if !defined MIR_PLAY && !defined MIR_STEPS && !defined MIR_APP   /* (the tests' draw all of the FM-1's screen, to compare it) */
+#define MIR_APP                                      /* the app's: only the page itself, its messages and its hints, in one line
+                                                      * of 480. The header, the knobs and the lists are the app's own */
+#endif
 #define section(x) unused                            /* (the FM-1's memory regions) */
 static uint32_t mir_ms;                              /* the FM-1's clock, now */
 uint32_t plat_ms(void) { return mir_ms; }

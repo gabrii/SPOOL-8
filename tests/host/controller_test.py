@@ -264,6 +264,7 @@ def test_t01_handshake_and_reconnect():
     assert smasks[0]["mask"] & 1 == 1
     sstates = [m for m in msgs if m.get("msg") == MSG_SCENE_STATE]
     assert sstates[0]["active"] == 0 and sstates[0]["cued"] == 0x7F and sstates[0]["raw"][5] == 2  # default b/w theme
+    assert sstates[0]["raw"][6] == 4  # the battery: the simulator's is full (3 bars, 1 more: 0 is "not read yet")
     print("  ok   T01 startup handshake, full snapshot, untouched project, reconnect")
 
 

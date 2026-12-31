@@ -22,6 +22,8 @@ import com.example.loom8control.mirror.MirrorStatus
 import com.example.loom8control.session.LoomSession
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Which of the screens is open. Kept by the platform's side, so that it outlives the screens' own life. */
 class LoomAppState {
@@ -102,6 +104,12 @@ private fun LoomScreens(
     val isDevicesOpen = app.activeOverlayTab == ControlCenterTab.DEVICES && hasBtPermissions
     LaunchedEffect(svc, isDevicesOpen) { svc?.setDevicesOpen(isDevicesOpen) }
 
+    // (only what it says: the picture itself changes many times a second)
+    val messages = remember(svc, app.showMirror) {
+        (svc?.mirrorPicture ?: noMirror).map { if (app.showMirror) it.message else null }.distinctUntilChanged()
+    }
+    val mirrorMessage = messages.collectAsState(null).value
+
     val isOverlaid = app.showGuide || app.activeOverlayTab != null
     val keyboard = if (!isLarge && LocalBrowserLinks.current == null) Modifier else Modifier.shortcuts(
         isOverlaid = isOverlaid,
@@ -155,16 +163,16 @@ private fun LoomScreens(
             ),
             mirror = MirrorPlace(
                 onShow = { app.showMirror = it },
-                screen = if (!app.showMirror) null else { place ->
+                message = if (mirrorMessage == null) null else { place -> MirrorMessage(mirrorMessage, place) },
+                screen = if (!app.showMirror) null else { place, knobs ->
                     val picture by (svc?.mirrorPicture ?: noMirror).collectAsState()
                     val status by (svc?.mirrorStatus ?: noMirrorStatus).collectAsState()
-                    MirrorView(picture, status, palette, place)
+                    MirrorView(picture, status, palette, place, knobs)
                 },
             ),
         )
 
-        // (the FM-1's screen has its list too)
-        dashboard.menu?.takeIf { !app.showMirror }?.let { menu ->
+        dashboard.menu?.let { menu ->
             BackHandler(enabled = !app.showGuide && app.activeOverlayTab == null) { svc?.withEngine { menuBack() } }
             MenuPanel(palette, onDismiss = { svc?.withEngine { menuClose() } }) {
                 MenuScreen(
