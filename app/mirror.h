@@ -23,6 +23,7 @@
 #else
 #define MIR_PEAK ui_peak
 #define MIR_GHOST ui_ghost
+static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) */
 #endif
 
 /* R(name, where, bytes) */
@@ -58,6 +59,7 @@
     R(ASK, ui.ask_q, sizeof ui.ask_q) \
     R(KM, ui.kmode, sizeof ui.kmode + sizeof ui.knote) \
     R(BPM, &seq.bpm, 4) \
+    R(VER, (void *)mir_ver, sizeof mir_ver) \
     R(TICK, &seq.step_tick, 4) \
     R(BAR, &seq.bar16, 3) \
     R(MODP, &seq.mod_pat, 2) \
@@ -212,4 +214,4 @@ static uint32_t mir_at(uint32_t i, uint8_t **p)
  * run's place and size, the project, the texts' pool */
 #define MIR_IDR(id, p, n) + (MC_##id + 1u) * (uint32_t)(n) * 7u
 #define MIR_ID (((0u MIR_RUNS(MIR_IDR)) + ((MIR_N * 31u + (uint32_t)sizeof proj) * 31u + PROJ_FORMAT) * 31u + \
-                 (uint32_t)sizeof BPE_TEXT * 5u + NPAGES * 64u + (DEBUG_PAGE ? 9u : 0u) + NEF * 8u + NENGINE) % 16381u)
+                 (uint32_t)sizeof BPE_TEXT * 5u + NPAGES * 64u + NEF * 8u + NENGINE) % 16381u)

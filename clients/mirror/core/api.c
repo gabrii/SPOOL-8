@@ -452,6 +452,14 @@ API void mir_play(void) { gl_play(gl, gl_n); }
 API void mir_peaks(const uint16_t *p) { memcpy((void *)eng_peak, p, NTRK * 2); }   /* (the meters as they are, not rounded) */
 #endif
 API int mir_waits(void) { return state != MIR_RUNNING ? 31 : band_open; }
+#if defined(MIR_JNI) || defined(MIR_TABLE)            /* (this edition's table) */
+#if LOOM_CARD
+__attribute__((used, visibility("default"))) const mir_core_t mir_card =
+#else
+__attribute__((used, visibility("default"))) const mir_core_t mir_std =
+#endif
+    {mir_reset, mir_feed, mir_frame, mir_list, mir_ask, mir_waits};
+#endif
 #ifdef MIR_DBG                                       /* (to look at which values a page reads) */
 API uint32_t mir_dbg(int w, int i) { return w == 0 ? got[i] | slot_of[i] << 8 : w == 1 ? reads[i] : w == 2 ? reads_n : 0; }
 API const char *mir_name(int i)

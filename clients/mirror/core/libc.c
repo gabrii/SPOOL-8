@@ -34,3 +34,36 @@ FN int memcmp(const void *a, const void *b, size_t n)
             return *p - *q;
     return 0;
 }
+#if defined(__arm__)                                 /* (what 32-bit ARM's compiler calls instead: its run-time ABI) */
+#define SAME(name, of) __typeof__(of) name __attribute__((used, visibility("hidden"), alias(#of)))
+FN void __aeabi_memset(void *d, size_t n, int c) { memset(d, c, n); }
+FN void __aeabi_memclr(void *d, size_t n) { memset(d, 0, n); }
+SAME(__aeabi_memcpy, memcpy);
+SAME(__aeabi_memcpy4, memcpy);
+SAME(__aeabi_memcpy8, memcpy);
+SAME(__aeabi_memmove, memmove);
+SAME(__aeabi_memmove4, memmove);
+SAME(__aeabi_memmove8, memmove);
+SAME(__aeabi_memset4, __aeabi_memset);
+SAME(__aeabi_memset8, __aeabi_memset);
+SAME(__aeabi_memclr4, __aeabi_memclr);
+SAME(__aeabi_memclr8, __aeabi_memclr);
+/* 64 bits shifted, in halves */
+#define PAIR(lo, hi) ((uint64_t)(uint32_t)(hi) << 32 | (uint32_t)(lo))
+FN uint64_t __aeabi_llsl(uint64_t v, int s)
+{
+    const uint32_t lo = (uint32_t)v, hi = ((const uint32_t *)&v)[1];
+    return s >= 32 ? PAIR(0, lo << (s - 32)) : s ? PAIR(lo << s, hi << s | lo >> (32 - s)) : v;
+}
+FN uint64_t __aeabi_llsr(uint64_t v, int s)
+{
+    const uint32_t lo = (uint32_t)v, hi = ((const uint32_t *)&v)[1];
+    return s >= 32 ? PAIR(hi >> (s - 32), 0) : s ? PAIR(lo >> s | hi << (32 - s), hi >> s) : v;
+}
+FN int64_t __aeabi_lasr(int64_t v, int s)
+{
+    const uint32_t lo = (uint32_t)v;
+    const int32_t hi = ((const int32_t *)&v)[1];
+    return (int64_t)(s >= 32 ? PAIR(hi >> (s - 32), hi >> 31) : s ? PAIR(lo >> s | (uint32_t)hi << (32 - s), hi >> s) : (uint64_t)v);
+}
+#endif

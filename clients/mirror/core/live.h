@@ -20,7 +20,9 @@ static int mir_bt_name(int i, int n, char *t)       /* (into its own place: it i
 }
 int plat_bta_known(int i, char *t) { return mir_bt_name(i, mir_lv.sys.bta_known, t); }
 int plat_bta_found(int i, char *t) { return mir_bt_name(mir_lv.sys.bta_known + i, mir_lv.sys.bta_known + mir_lv.sys.bta_found, t); }
+char mir_ver[12];
 int plat_cpu_396(void) { return mir_lv.sys.has >> 3 & 1; }
+int mir_debugpg(void) { return mir_lv.sys.has >> 4 & 1; }
 #undef CYMBALS_OK
 #define CYMBALS_OK() (mir_lv.sys.has >> 2 & 1)
 static int mir_room(int bit) { return (int)(mir_lv.sys.room >> bit & 1u); }

@@ -193,7 +193,8 @@ static union {
         uint8_t bta_st, bta_known, bta_found;   /* Bluetooth audio: its state, its devices (their names: MC_BTNM) */
         uint8_t nsmp, nwt;             /* the player's samples, wavetables */
         uint16_t smp_gen;              /* moves when any may have changed */
-        uint8_t has;                   /* there: 1 the big letters, 2 the wavetables, 4 the 909 cymbals; 8 the CPU at 396 MHz */
+        uint8_t has;                   /* there: 1 the big letters, 2 the wavetables, 4 the 909 cymbals; 8 the CPU at 396 MHz;
+                                        * 16 the Debug page */
         uint16_t away;                 /* the projects out of reach (project_away), a bit a slot */
         uint32_t room;                 /* a bit each effect that has its memory: the tracks' slots, FX 1, FX 2, the master */
         int32_t passkey;

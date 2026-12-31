@@ -4954,7 +4954,13 @@ static void list_settings(int sm)
         list_pick(A_USB_AUDIO, nm_at(USBA_NAME, proj.usb_full < 3u ? proj.usb_full : 0u));
         for (int i = 0; i < (DEBUG_BUILD ? 4 : 3); i++)
             list_menu(nm_at(SM_NAME, SMS[i]), 0, SMS[i]);
+#ifdef MIR_CORE
+        static char v[24];
+        s_cat2(v, "VERSION ", mir_ver);
+        list_add(v, 0, LK_NOTE, 0);
+#else
         list_add("VERSION " APP_VERSION, 0, LK_NOTE, 0);
+#endif
         break;
     }
     case SM_BT:                                      /* (two pairs: on / off, then where devices are chosen) */
@@ -9360,7 +9366,7 @@ static void draw_status(void)
         num_s(xr, t);
         setup_row_b(66, S_DROPOUTS, t);
     }
-    setup_row_b(LY(82, 53), S_VERSION, APP_VERSION);
+    setup_row_b(LY(82, 53), S_VERSION, APP_VER);
     setup_row_b(LY(98, 66), S_N_909_CYMBALS, CYMBALS_OK() ? T(installed) : T(missing));
     setup_f = 0;   /* (the resource region: the
                                                                                      * installer writes them) */

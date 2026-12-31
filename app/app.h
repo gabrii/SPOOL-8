@@ -284,8 +284,17 @@ void loom_lights(uint32_t buttons, uint32_t keys, int glow, uint32_t dim_keys, i
 #define USB_HOST_ON 2u                           /* proj.rsv[9]: USB PORT host (CARD on the m-card: MIDI devices on the
                                                   * port). DRIVE_USB alone (saved before 0.31): host too */
 void app_usb_port(void);                         /* USB PORT or CARD changed (app.c) */
-#define DEBUG_BUILD (APP_VERSION[0] == 'D' && APP_VERSION[1] == 'E' && APP_VERSION[2] == 'V' && \
-                     (!APP_VERSION[3] || APP_VERSION[3] == 'T'))   /* DEV, or the load test's DEVTEST */
+#ifdef MIR_CORE                                  /* (the app's build of the pages: the FM-1's version, its Debug page) */
+extern char mir_ver[12];
+#define APP_VER mir_ver
+#undef LOOM_DEBUGPG
+#define LOOM_DEBUGPG mir_debugpg()
+int mir_debugpg(void);
+#else
+#define APP_VER APP_VERSION
+#endif
+#define DEBUG_BUILD (APP_VER[0] == 'D' && APP_VER[1] == 'E' && APP_VER[2] == 'V' && \
+                     (!APP_VER[3] || APP_VER[3] == 'T'))   /* DEV, or the load test's DEVTEST */
 #define PROJ_MAGIC 0x384D4F4Cu          /* "LOM8" (was "XXY1": XY-1's projects start fresh) */
 #define PROJ_FORMAT 40u                 /* (10, 0.5-beta's, to 12 load too: project.c migrate_old; older ones do not)
                                          * 40: the tricks' chances (patterns_t tcond, comp's top bits: pattern.h TC_OF;

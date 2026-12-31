@@ -1717,7 +1717,8 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
             mir_lv.sys.bta_found++;
         mir_lv.sys.nsmp = (uint8_t)smp_user_slots(), mir_lv.sys.nwt = (uint8_t)smp_wt_count();
         mir_lv.sys.smp_gen = smp_gen;
-        mir_lv.sys.has = (uint8_t)((loom_l != 0) | !wt_missing(0) << 1 | (CYMBALS_OK() != 0) << 2 | (plat_cpu_396() != 0) << 3);
+        mir_lv.sys.has = (uint8_t)((loom_l != 0) | !wt_missing(0) << 1 | (CYMBALS_OK() != 0) << 2 | (plat_cpu_396() != 0) << 3 |
+                                     LOOM_DEBUGPG << 4);
         mir_lv.sys.away = 0;
         for (int k = 0; k < NPROJ; k++)
             mir_lv.sys.away |= (uint16_t)((project_away(k) != 0) << k);
