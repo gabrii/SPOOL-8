@@ -216,7 +216,7 @@ private class MirrorPainter(private val scale: Float, private val font: FontFami
             translate(left, at(w[i + 3]) - laid.firstBaseline)
             scale(stretch, 1f, Offset.Zero)
         }) {
-            drawText(laid, color)
+            drawText(laid, color, drawStyle = Fill) // (said: Android's would go on with the last one's)
             // (the FM-1 draws it twice, a pixel apart)
             if (face and BOLD != 0) drawText(laid, color, drawStyle = Stroke(scale * 0.6f, join = StrokeJoin.Round))
         }

@@ -213,7 +213,7 @@ static int32_t gl_text(int32_t x, int32_t y, const loom_font_t *f, const char *s
     gl_put(w, (n + 1) / 2);
     return x1;
 }
-#ifndef MIR_PLAY                                     /* (the tests compare pixels: the FM-1's own) */
+#if !defined MIR_PLAY && !defined MIR_STEPS           /* (the tests compare pixels: the FM-1's own) */
 #define GL_SHARP
 /* a small sign that the FM-1 draws in steps, as the shape it means: its points from x, y in half pixels, w as GL_POLY's */
 static void gl_shape(int32_t x, int32_t y, uint16_t c, float w, const int8_t *p, int n)
