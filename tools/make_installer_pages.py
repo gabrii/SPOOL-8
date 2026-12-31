@@ -50,14 +50,22 @@ APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
 LINKEDIN = "https://www.linkedin.com/in/gabriel-gavilan/"
 
 # the app's pages in the stores, once it has them. Until then Android's button downloads the release's APK, and iPhone's
-# goes to how to put the release's .ipa on one
+# is the public invite to the beta on TestFlight, with how to join in a dialog (testflight.svg is the invite's QR code)
 GOOGLE_PLAY = None
 APP_STORE = None
-IPHONE_HOW = "/tree/loom-control/clients/ios#install-it-without-building"
+TESTFLIGHT = "https://testflight.apple.com/join/mPmZH6jE"
+TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
 
 
 def store(href, logo, small, name):
     return f'<a class="store" href="{href}">{logo}<span>{small}<b>{name}</b></span></a>'
+
+
+def invite_qr():
+    svg = (PAGE / "testflight.svg").read_text(encoding="utf-8").strip()
+    if f'"QR code of {TESTFLIGHT}"' not in svg:
+        raise SystemExit("tools/installer_page/testflight.svg: it isn't the QR code of TESTFLIGHT")
+    return svg
 
 
 def icon():
@@ -230,10 +238,10 @@ def page(version, release, base, builds, conf, day, backup):
         "ART_ANDROID": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206), "ART_IPHONE": draw.alone(draw.phone, draw.PHONE_W, draw.PHONE_H, 206, island=True),
         "ART_TABLET": draw.alone(draw.tablet, draw.TABLET_W, draw.TABLET_H, 280),
         "ART_IPAD": draw.alone(draw.ipad, draw.IPAD_W, draw.IPAD_H, 250), "ART_LAPTOP": draw.alone(draw.laptop, draw.LAPTOP_W, draw.LAPTOP_H, 290),
-        "LARGE_LATER": " This screen comes with the next release." if release == "0.45" else "",  # (its app is for phones alone)
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
         "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
-        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(repo + IPHONE_HOW, draw.APPLE, "Build for your", "iPhone or iPad"),
+        "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(TESTFLIGHT, draw.APPLE, "Beta on TestFlight", "iPhone or iPad"),
+        "TESTFLIGHT": TESTFLIGHT, "TESTFLIGHT_SHORT": TESTFLIGHT.removeprefix("https://"), "TESTFLIGHT_APP": TESTFLIGHT_APP, "TESTFLIGHT_QR": invite_qr(),
         "BROWSER": store("app/", draw.BROWSER, "Open on a computer", "Browser"),
         "VERSION": version, "RELEASE": release, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
