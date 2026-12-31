@@ -3356,7 +3356,7 @@ static __attribute__((noinline)) void draw_knobs(void)
     for (i = 0; i < 4; i++) {
         h = hash_s(h, k[i].val);
         h = hash_s(h, k[i].name);
-        h = hash_u(h, (uint32_t)k[i].num << 8 | (uint32_t)(k[i].name != 0) | (uint32_t)(k[i].live + 1) << 20);
+        h = hash_u(h, ((uint32_t)k[i].num << 8 | (uint32_t)(k[i].name != 0) | (uint32_t)(k[i].live + 1) << 20) ^ (uint32_t)k[i].max << 13);
         if (k[i].mod)
             h = hash_u(h, (uint32_t)k[i].mod);
     }
@@ -4343,7 +4343,7 @@ static const char *list_title(void)               /* the header's name for the l
         return page_name_of(lst.sub - SM_PAGE, sel_trk());
     if (lst.sub)
         return nm_at(SM_NAME, lst.sub);
-    return page_name_of(ui.page, sel_trk());
+    return page_title();                             /* (a held step's, as the header before it) */
 }
 static void proj_slot_text(int slot, char *t)     /* "Project 2", "Project 3 (open)", "Project 1 (empty)": a project is its slot
                                                    * (no names) */

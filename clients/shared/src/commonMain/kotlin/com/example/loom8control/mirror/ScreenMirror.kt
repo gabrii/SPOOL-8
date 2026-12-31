@@ -50,7 +50,6 @@ class ScreenMirror(
     private var core: MirrorCore? = null
     private var askedMs = Long.MIN_VALUE
     private var waitingSinceMs = 0L
-    private var clockMs = 0L
 
     /** Shown on a screen, or not any more: then the FM-1 stops sending. */
     fun show(shown: Boolean) {
@@ -74,7 +73,7 @@ class ScreenMirror(
 
     /** The FM-1 said hello again on a link that was silent: it may have dropped its side meanwhile, the mirror with it. */
     fun onHelloAgain() {
-        if (core != null) send(LcpConstants.CMD_WATCH, intArrayOf(2))
+        if (core != null) send(LcpConstants.CMD_WATCH, intArrayOf(STILL_ON))
     }
 
     private fun restart() {
@@ -130,7 +129,6 @@ class ScreenMirror(
         core = found.takeIf { it.feed(LcpConstants.MSG_MIRROR_INFO, body) == MirrorCore.Fed.RUNNING }
         if (core == null) _status.value = MirrorStatus.OTHER_FIRMWARE
         waitingSinceMs = nowMs
-        clockMs = nowMs
     }
 
     /** Every frame: draws what changed, and asks for what the page needs besides. */
@@ -154,11 +152,6 @@ class ScreenMirror(
             val args = running.ask() ?: break
             send(LcpConstants.CMD_WATCH, IntArray(args.size) { args[it].toInt() and 0x7F })
         }
-        // Two clocks never go exactly as fast: the FM-1's again, now and then
-        if (nowMs - clockMs >= CLOCK_AGAIN_MS) {
-            clockMs = nowMs
-            send(LcpConstants.CMD_WATCH, intArrayOf(2))
-        }
         // (nothing comes for so long: the FM-1 forgot, after a restart say)
         if (!running.isWaiting()) {
             waitingSinceMs = nowMs
@@ -168,10 +161,10 @@ class ScreenMirror(
     }
 
     private companion object {
+        const val STILL_ON = 10 // (2 to 9 are the core's own questions)
         const val INFO_BYTES = 8
         const val INFO_SD_CARD = 0x10
         const val ASK_AGAIN_MS = 500L // (its answer is lost when much else is on its way: just after the hello)
         const val START_OVER_MS = 5000L
-        const val CLOCK_AGAIN_MS = 5 * 60_000L
     }
 }

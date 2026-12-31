@@ -197,14 +197,16 @@ class ScreenMirrorTest {
     }
 
     @Test
-    fun itsClockIsAskedForAgainWithoutStartingOver() {
+    fun theCoresOwnQuestionIsPassedOnAndItsAnswerDoesNotStartItOver() {
         val core = FakeCore()
         start(core)
         core.words = 8
-        repeat(299) { tick(1000) }
+        // (the clock and what a lost message left wrong: the core asks for those by itself, not this class)
+        repeat(600) { tick(1000) }
         assertEquals(emptyList(), sent())
-        repeat(2) { tick(1000) }
-        assertEquals(listOf(listOf(2)), sent())
+        core.asks.add(byteArrayOf(5))
+        tick()
+        assertEquals(listOf(listOf(5)), sent())
         info()
         tick()
         assertEquals(1, core.resets)
@@ -231,9 +233,9 @@ class ScreenMirrorTest {
         start(core)
         core.words = 8
         tick()
-        // still on there: only its clock
+        // still on there: nothing else happens
         mirror.onHelloAgain()
-        assertEquals(listOf(listOf(2)), sent())
+        assertEquals(listOf(listOf(10)), sent())
         info()
         tick()
         assertEquals(1, core.resets)
@@ -244,7 +246,7 @@ class ScreenMirrorTest {
         assertEquals(MirrorStatus.WAITING, mirror.status.value)
         assertTrue(mirror.picture.value.regions.isNotEmpty(), "the last picture stays meanwhile")
         tick()
-        assertEquals(listOf(listOf(2), listOf(1)), sent())
+        assertEquals(listOf(listOf(10), listOf(1)), sent())
         info()
         tick()
         assertEquals(2, core.resets)

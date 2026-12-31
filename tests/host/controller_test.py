@@ -1892,6 +1892,19 @@ def chunks_of(m):
     return out
 
 
+def slot_sums(slots, ask):
+    """MIRROR_INFO's sums for each eight slots: slots {slot: (chunk, its bytes as they came)}, ask WATCH's argument"""
+    out = [0] * 12
+    for s in range(96):
+        c, b = slots.get(s, (0x1FFF, None))
+        sent = 0
+        for k in range(0, 28, 2) if b is not None else ():
+            sent = (sent * 5535 + int.from_bytes(b[k:k + 2], "little")) % 0x7FFFF
+        sent = 0x7FFFF if b is None else sent        # (nothing sent for it)
+        out[s // 8] += c + sent >> (ask & 7)
+    return bytes(x & 0x7F for x in out) + bytes([ask])
+
+
 def test_screen_mirror():
     """The screen mirror's link (that the app's picture is the screen: tests/mirror/run.py)"""
     hello = sx(CMD_HELLO, 1, 0, 0)
@@ -1916,11 +1929,18 @@ def test_screen_mirror():
     assert sorted(c for m in first for c in m)[:2] == [0, 1] and all(set(m) <= {0, 1} for m in first + then), (first, then)
     assert any(0 in m and m[0] != first[0][0] for m in then), "the page turned: its chunk again (2 left the slots alone)"
     assert not [m for m in got[at[2]:] if m["msg"] == MSG_CHUNK], "ended: no more of it"
+    # what was asked for and sent, a sum for each eight slots: the app sees by it that a message was lost
+    now = {c: b for m in first for c, b in m.items()}
+    assert info[0][8:] == slot_sums({}, 1), info
+    assert info[1][8:] == slot_sums({5: (0, now[0]), 6: (1, now[1])}, 2), info
+    assert info[2][8:] == slot_sums({}, 0), info
     # a slot past the last, more chunks than there are slots, a count of 0: nothing breaks, nothing comes twice
     _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), sx(CMD_WATCH, 3, 95, 127, 0, 0), sx(CMD_WATCH, 4, 127, 3, 0, 0),
-                            sx(CMD_WATCH, 5, 0, 0, 0, 0), "wait 200", sx(CMD_WATCH, 6, 2), "wait 40"])
+                            sx(CMD_WATCH, 5, 0, 0, 0, 0), "wait 200", sx(CMD_WATCH, 6, 9), "wait 40"])
     got = [c for m in msgs if m["msg"] == MSG_CHUNK for c in chunks_of(m)]
     assert set(got) == {0} and [m["raw"][2] for m in msgs if m["msg"] == MSG_MIRROR_INFO] == [96, 96], got
+    last = [m for m in msgs if m["msg"] == MSG_CHUNK][-1]
+    assert [m["raw"] for m in msgs if m["msg"] == MSG_MIRROR_INFO][1][8:] == slot_sums({95: (0, chunks_of(last)[0])}, 9)
     # everything watched at once and the link gone in the middle of it: started again, nothing is watched
     _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), sx(CMD_WATCH, 3, 0, 96, 0, 0), "wait 20", "usb unplug", "wait 60", "usb plug",
                             "wait 40", sx(CMD_HELLO, 9, 0, 0), "wait 200", "tap EDIT", "wait 200"])

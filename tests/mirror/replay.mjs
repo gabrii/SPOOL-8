@@ -17,7 +17,7 @@ function frame(core, ms) {
 }
 let left = 0;
 
-const SENT = [0x4B, 0x4C, 0x57, 0x58];               // meters, drum hits, chunks, the mirror's info
+const SENT = [0x42, 0x4B, 0x4C, 0x57, 0x58];         // a snapshot's start, meters, drum hits, chunks, the mirror's info
 const module = new WebAssembly.Module(fs.readFileSync(process.argv[2]));
 let frames = 0, lists = 0, asks = 0, time = 0;
 for (const file of process.argv.slice(3)) {

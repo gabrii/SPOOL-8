@@ -121,7 +121,7 @@ int ui_dirty(void) { return ui.dirty; }
 int ui_asking(void) { return ui.ask; }
 
 #if defined(PLAT_HOST) && !defined(PLAT_WEB) && !defined(MIR_CORE)
-static void host_mirror(void);                      /* (host_mirror.h) */
+static void host_mirror(void), host_mirror_room(void);   /* (host_mirror.h) */
 #endif
 static uint8_t accel_off;
 #ifdef PLAT_HOST
@@ -8550,9 +8550,12 @@ void ui_frame(void)
     leds();
     speak();
     ann_tick(plat_ms());
-    ctl_frame();
 #if defined PLAT_HOST && !defined PLAT_WEB && !defined MIR_CORE
+    host_mirror_room();
+    ctl_frame();
     host_mirror();
+#else
+    ctl_frame();
 #endif
     ui.frame++;
 }

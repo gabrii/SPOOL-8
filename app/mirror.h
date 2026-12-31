@@ -189,6 +189,8 @@ static const struct { void *p; uint16_t step; uint8_t h, k, n; uint16_t at; } MI
 #undef MIR_GROW
 #define MIR_NG (sizeof MIR_G / sizeof MIR_G[0])
 #define MIR_GATHERED(i) ((i) >= MIR_G0 && (i) < MIR_PROJ)
+/* the locks go with each bit turned: "no lock" is 0xFF, most of them, and only a zero costs nothing on the link */
+#define MIR_TURNED(i) ((i) - (uint32_t)MIR_LOCKS < (uint32_t)(MIR_SMPS - MIR_LOCKS))
 /* a gathered chunk from the live values (put 0) or into them */
 static void mir_gather(uint32_t i, uint8_t *b, int put)
 {

@@ -22,7 +22,7 @@ fork's code. Line numbers are of that commit. None has been reported yet. One fi
 | 15 | WEAVE track: the pattern's number stays when another empty one is chosen | tried on upstream, works | fixed |
 | 16 | Notes: the line about the voices stays when the engine changes | tried on upstream, works | fixed |
 | 17 | ARP's Weave page: a step written on it isn't shown | tried on upstream, works | fixed |
-| 18 | Slices: a knob's bar stays after an undo | tried on upstream, works | open |
+| 18 | Slices: a knob's bar stays after an undo | tried on upstream, works | fixed |
 | 19 | Steps: only looking at a step's chord takes 64 steps of pattern memory | tried on upstream, works | fixed |
 | 20 | LFO on "pump": opened again just after a hit, the curve has a dip that wasn't so long | tried on upstream, works | fixed |
 
@@ -37,8 +37,8 @@ values share the same bits of it, or one is missing. The picture stays wrong unt
 - Arrange, KNOB 4 at "-" went on showing "P1": already fixed upstream (`pat_none` is in the number there).
 - Weave after a step is changed from the companion app: only this fork can change it from outside; an undo on the FM-1
   itself is drawn right.
-- A step's list goes on saying "Step 5" in the header after the step is let go, and "Steps" once drawn again: not clear
-  which of the two is meant.
+- A held step's list: the header says "Step 4", then "Steps" as soon as something has it drawn again (PLAY), with the
+  same list open. Not clear which of the two is meant; in this fork it stays "Step 4" (`list_title`).
 - Large type: tulle's position mark touches the line above it, and in the SD card edition the mark of a lock touches a
   "no sample" in two lines. A pixel or two; the layout check of the tests names them.
 

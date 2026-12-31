@@ -9,6 +9,7 @@ moves (app/host_mirror.h, hm_walk).
   python3 tests/mirror/walk.py --seeds 7 --keep DIR   one, its script and what it said left in DIR
   python3 tests/mirror/walk.py --card ...             the SD card edition (./build.sh --card --host)
   python3 tests/mirror/walk.py --rate 96 --lag 2 ...  values that come late, as over Bluetooth
+  python3 tests/mirror/walk.py --drop 20 ...          and one message in 20 lost, both ways: it has to heal
   python3 tests/mirror/walk.py --shrink FILE.xy       that script, cut down to the lines its failure needs
   python3 tests/mirror/walk.py --seeds 0:9 --shrink   each kind of failure found, cut down (into --keep's DIR)
   python3 tests/mirror/walk.py --views ...            which pages and lists were never open, of those that could be
@@ -676,6 +677,8 @@ class Sim:
                "LOOM_MIRROR_WALK": str(out / "walk"), "LOOM_MIRROR_SEEN": str(out / "seen")}
         if self.a.rate:
             env |= {"LOOM_MIRROR_RATE": str(self.a.rate), "LOOM_MIRROR_LAG": str(self.a.lag)}
+        if self.a.drop:
+            env["LOOM_MIRROR_DROP"] = self.a.drop
         if shot:
             env["LOOM_MIRROR_SHOT"] = str(shot)
         r = subprocess.run([self.exe, out / "s.xy", out], cwd=cwd, env=env, capture_output=True, text=True, errors="replace", timeout=300)
@@ -762,6 +765,7 @@ def main():
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--rate", type=int, default=0)
     ap.add_argument("--lag", type=int, default=1)
+    ap.add_argument("--drop", help="N or N:SEED: one message in N is lost, each way")
     ap.add_argument("--keep", type=Path, help="a folder for the scripts that failed, and their pictures")
     ap.add_argument("--shrink", nargs="?", const=True, help="a script to cut down; alone: each kind of failure found")
     ap.add_argument("--views", action="store_true", help="the pages and lists that were not open")

@@ -11,6 +11,12 @@ the app doesn't get (app/mirror.h), or the core did not draw again.
   python3 tests/mirror/run.py lfoview beat       these scenarios only
   python3 tests/mirror/run.py --card             the SD card edition (./build.sh --card --host), tests/card's too
 
+  python3 tests/mirror/run.py --rate 96 --lag 1  over a link as slow as Bluetooth's (and --rate 48 --lag 2: half as fast):
+                                                 how long the pages wait for their values, and how long after a page is
+                                                 turned it is there; no picture may stay wrong
+  python3 tests/mirror/run.py --rate 96 --drop 20:3
+                                                 and one message in 20 lost, both ways (3: which ones): it has to heal
+
 What a page reads that the FM-1 never sends is named too, even where both screens happen to look the same. In a scenario
 `usb unplug` and `usb plug` close the app and open it anew: it starts from nothing. The mirror's own (mirror*.xy) also fail
 by what they expect: one that ends up on another page would compare nothing of what it is for.
@@ -44,7 +50,10 @@ WORK = int(os.environ.get("MIRROR_JOBS", 9))           # simulators at once
 WALKS = 60                                           # random players (~15 s)
 WAIT_MS = 400                                        # the longest a page may lack a value (its link has no delay here)
 TYPE_MS = 300                                        # as long may the FM-1's two types be drawn apart (a change on its way)
+SLOW_B, LOST_MS = 5000, 1000                         # the fullest page's bytes (Steps with 256 of them, mirrorseqbig); how long
+                                                     # one lost message takes to be noticed and to come again
 LIST_PX = 40                                         # the list's 1/64 pixels, played back
+HEAL_MS = 3000                                       # a message lost: noticed within two seconds, or three (host_mirror.h STUCK_MS)
 FAR_MS = 1600                                        # the longest a pixel may be one that the FM-1 did not show there within seven
                                                      # frames: a dial that runs on its own does, one at another place of its turn
                                                      # does not (the header's meter falls for up to 1.5 s from what it was as the
@@ -89,6 +98,7 @@ def main():
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--built", action="store_true", help="the core is built already (two editions at once: each would build it)")
     ap.add_argument("--rate", type=int, help="a link of so many bytes a frame (Bluetooth: 48 to 96), --lag frames late: how long it waits")
+    ap.add_argument("--drop", help="N or N:SEED: one message in N is lost, each way; what that left wrong has to heal")
     ap.add_argument("--lag", type=int, default=1)
     a = ap.parse_args()
     ed = "card" if a.card else "std"
@@ -104,7 +114,7 @@ def main():
     if a.card:                                       # (tests/card's: each with a fresh card of its own, tests/card/run.sh)
         files += sorted((ROOT / "tests/card").glob("*.xy"))
     files = [f for f in files if not a.scenario or f.stem in a.scenario]
-    waits, late, app, app_stuck, lost = [], [0, 0], [0] * 4, [], set()
+    waits, turns, late, app, app_stuck, lost = [], ([], []), [0, 0], [0] * 4, [], set()
     tot, pages, failed = [0] * 13, collections.defaultdict(lambda: [0, 0, 0, [], 0, 0, []]), []
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -132,6 +142,8 @@ def main():
                 env["LOOM_MIRROR"] = str(of_app)
             if a.rate or rec is True:                # (recorded: with values that come late, as over Bluetooth)
                 env |= {"LOOM_MIRROR_RATE": str(a.rate or 96), "LOOM_MIRROR_LAG": str(a.lag)}
+            if a.drop:
+                env["LOOM_MIRROR_DROP"] = a.drop
             if rec in ("0", "1"):
                 env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_PIC": str(out / "pic")}
                 lines = [x for x in f.read_text().splitlines(True) if not x.startswith("large ")]
@@ -159,7 +171,7 @@ def main():
                 if rec == "app":                     # (frames compared, not the same, with a message; left halfway)
                     n = list(map(int, got[0].split()))
                     app = [x + y for x, y in zip(app, (n[1], n[2], n[13], n[11]))]
-                    app_stuck += [f"{p % 64}:{f.stem}" for p, _, _, _, stuck, *_ in (map(int, x.split()) for x in got[2:] if x) if stuck]
+                    app_stuck += [f"{p % 64}:{f.stem}" for p, _, _, _, stuck, *_ in (map(int, x.split()) for x in got[4:] if x) if stuck]
                     continue
                 if rec:
                     if got[0].split()[10] == "9999" and int(got[0].split()[0]) > 60:    # (never answered, or the last link's picture given for this one's)
@@ -169,13 +181,15 @@ def main():
                 n = list(map(int, got[0].split()))[:13]
                 tot = [max(x, y) if i in (3, 5, 10, 12) else x + y for i, (x, y) in enumerate(zip(tot, n))]
                 waits += [(*map(int, w.split(":")), f.stem) for w in got[1].split()]
-                for line in filter(None, got[2:]):
+                for k in range(2):
+                    turns[k].extend((*map(int, w.split(":")), f.stem) for w in got[2 + k].split())
+                for line in filter(None, got[4:]):
                     p, bad, _, worst, stuck, far, far_ms = map(int, line.split())
                     q = pages[p]
                     q[0], q[1], q[2] = q[0] + bad, q[1] + stuck, max(q[2], worst)
                     q[3] += [f.stem] * (stuck > 0)
                     q[4], q[5] = max(q[4], far), max(q[5], far_ms)
-                    q[6] += [f.stem] * (far_ms > FAR_MS)
+                    q[6] += [f.stem] * (far_ms > FAR_MS + HEAL_MS * bool(a.drop))
         kept, typed, names = collections.defaultdict(dict), 0, page_names()
         if not a.rate:                               # the app has the small type whatever the FM-1 has: the same picture
             def types(f):                            # (not the menus': they start at the FM-1's row)
@@ -200,21 +214,31 @@ def main():
         print(f"{len(files)} scenarios, {frames} frames ({waited} waiting for a value, {wait} ms at most), {settled} compared: {bad} not as the FM-1's; "
               f"the list played back at most {lworst} pixels off")
         print(f"  the FM-1 sent {tx} B in {msgs} messages, the app {rx} B")
-        if halfway:                                  # (guard.h: a read outside of the core, or no end)
+        if halfway:                                  # (guard.h: a read outside of the core, or no end. Over a slow link a page has
+                                                     # values of two moments for a while: it is drawn again when the rest is there)
             print(f"  LEFT HALFWAY: {halfway} frames")
         names = page_names()
         if a.rate:
-            waits.sort()
-            at = [waits[int(len(waits) * q)][0] for q in (.5, .9, .99)] if waits else [0] * 3
-            print(f"  {a.rate * 62.5 / 1000:.1f} KB/s, {a.lag * 16} ms each way: {len(waits)} waits for a value, half of them up to {at[0]} ms, "
-                  f"nine of ten {at[1]}, 99 of 100 {at[2]}, the longest:")
-            print("   ", ", ".join(f"{ms} ms {'list over ' if p >= 64 else ''}{page_names()[p % 64]} ({s})" for ms, p, s in waits[:-13:-1]))
+            print(f"  {a.rate * 62.5 / 1000:.1f} KB/s, {a.lag * 16} ms each way:")
+            first = [x for x in turns[1] if x[1] >= 128]
+            turns = [[x for x in t if x[1] < 128] for t in turns]
+            for what, w in (("waits for a value", waits), ("pages turned until they were drawn", turns[0]),
+                            ("and until all of it was as it is now", turns[1]), ("first pictures of all", first)):
+                w.sort()
+                at = [w[int(len(w) * q)][0] for q in (.5, .9, .99)] if w else [0] * 3
+                print(f"  {len(w)} {what}: half of them up to {at[0]} ms, nine of ten {at[1]}, 99 of 100 {at[2]}, the longest:")
+                print("   ", ", ".join(f"{ms} ms {'list over ' if p >= 64 else ''}{names[p % 64]} ({s})" for ms, p, s in w[:-9:-1]))
         for ms, p, by in sorted(waits, reverse=True):
             if not a.rate and ms > WAIT_MS:
                 print(f"  A WAIT OF {ms} ms: {'list over ' if p >= 64 else ''}{names[p % 64]} ({by})")
         if level_ms > LEVEL_MS and not a.rate:
             print(f"  A LEVEL OR A PAD'S HIT NOT AS THE FM-1'S for {level_ms} ms")
-        ok = lworst <= LIST_PX and (level_ms <= LEVEL_MS or bool(a.rate)) and wait <= WAIT_MS and not halfway and not (set(failed) - NO_FILES)
+        # (on a slow link: and as long as the bytes of a full page, SLOW_B, take on it; each message lost of its about
+        # twenty, LOST_MS to be noticed and to come again, and one of them lost once more)
+        most = WAIT_MS + (SLOW_B * 16 // a.rate + 64 * a.lag if a.rate else 0) + (LOST_MS * (2 + 20 // int(a.drop.split(":")[0])) if a.drop else 0)
+        if wait > most:
+            print(f"  A WAIT OF {wait} ms, more than {most}")
+        ok = lworst <= LIST_PX and (level_ms <= LEVEL_MS or bool(a.rate)) and wait <= most and (not halfway or bool(a.rate)) and not (set(failed) - NO_FILES)
         for p, (b, stuck, w, where, far, far_ms, off) in sorted(pages.items(), key=lambda x: -x[1][0]):
             name = names[p % 64] if p % 64 < len(names) else str(p % 64)
             print(f"  {'list over ' if p >= 64 else ''}{name} ({p}): {b} frames, at most {w} pixels" +

@@ -73,8 +73,8 @@ enum {
     LCP_CMD_WATCH            = 0x20   /* req, slot, up to 3 x (count, chunk_lo, chunk_hi): the screen mirror's slots from
                                        * slot on watch these chunks (mirror.h; past the last: nothing), each sent now and whenever it changes.
                                        * With the slot alone: 0 ends the mirror, 1 starts it (no chunk watched yet), 2
-                                       * asks for its clock (nothing else changes); each answered with MIRROR_INFO,
-                                       * whose slots are 0 while the mirror is off */
+                                       * and more ask for its clock and sums (nothing else changes); each answered with
+                                       * MIRROR_INFO, whose slots are 0 while the mirror is off */
 };
 
 /* Firmware -> Controller replies & state notifications (0x40..0x7F) */
@@ -110,7 +110,11 @@ enum {
                                        * with a byte of top bits. A group: a mask of its bytes that are not 0 (the first in
                                        * bit 0), those bytes' low 7 bits, [their top bits, placed as the mask's] */
     LCP_MSG_MIRROR_INFO      = 0x58   /* id_lo, id_hi (mirror.h MIR_ID), slots (0: ended), ms (the FM-1's clock, 32 bits
-                                       * in 5 x 7, low first; the last one's bit 4: the SD card edition) */
+                                       * in 5 x 7, low first; the last one's bit 4: the SD card edition), sums (one for
+                                       * each 8 slots, 7 bits of it: of each slot's chunk, 0x1FFF none, plus the hash of
+                                       * what was sent of it, 0x7FFFF nothing yet, the two shifted right by the ask's
+                                       * slot & 7: controller.c mir_sum, mir_hash), then the ask's slot.
+                                       * Where the app's own differ, a message was lost: it asks again */
 };
 
 /* ACK / ERROR status codes */
