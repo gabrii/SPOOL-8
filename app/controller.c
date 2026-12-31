@@ -734,6 +734,8 @@ static void ctl_knob(int pg, int j, ctl_opts_t *o)
         o->id = PQ_DIV;
 }
 
+static const knob_t *ctl_kb;                         /* the page's four knobs while all are looked at (ctl_frame): worked out
+                                                      * once, their texts take longer than all the rest */
 static void ctl_param_resolve(int trk, int pid, ctl_pdesc_t *o)
 {
     memset(o, 0, sizeof *o);
@@ -774,8 +776,9 @@ static void ctl_param_resolve(int trk, int pid, ctl_pdesc_t *o)
     if ((lst.open && !ui.card) || ui.ask)
         return;
     knob_t kb[4];
-    page_knobs(kb);
-    const knob_t *kn = &kb[pid - 4];
+    if (!ctl_kb)
+        page_knobs(kb);
+    const knob_t *kn = (ctl_kb ? ctl_kb : kb) + (pid - 4);
     if (!kn->name || txt0(kn->name) == '-')
         return;
     o->flags = (uint8_t)(LCP_PF_AVAIL | (kn->ctr ? LCP_PF_BIPOLAR : 0u) |
@@ -2521,8 +2524,12 @@ __attribute__((noinline)) static void ctl_frame(void)
         ctl_sync_sel(to, 0);
         for (int t = 0; t < NTRK; t++) ctl_sync_track(to, t, 0);
         for (int i = 1; i < ((ctl.caps & LCP_CAP_PATSONG) ? 5 : 4); i++) CTL_SYNC_FN[i](to, 0);
+        knob_t kb[4];
+        page_knobs(kb);
+        ctl_kb = kb;
         for (int p = 0; p < LCP_NPARAM && pb > 0; p++)
             if (ctl_sync_param(to, it, p, 0)) pb--;
+        ctl_kb = 0;
         if (ctl.dw_trk > 0) {
             int dt = ctl.dw_trk - 1;
             if (dt < NTRK && is_drum(dt)) {
