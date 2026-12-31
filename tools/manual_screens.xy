@@ -222,3 +222,17 @@ wait 150
 expect sel 5
 shot slices.png
 key w2 up
+# ---- the Chords page: pop 1 on T3, its second chord in hand
+projnew
+wait 100
+track 3
+knob 3 engine knit
+tap ARP
+turn SELECT 2
+expect page Chords
+turn K1 1
+key 1 down
+wait 60
+key 1 up
+wait 2500
+shot chords.png

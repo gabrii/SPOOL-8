@@ -542,7 +542,7 @@ Tartan plays a four-note chord from every key, so one finger gives you stabs and
 
 The last three chords in the list aren't fixed. With "in key", each key plays the chord that belongs there in the scale. With "cond", every key plays the conductor's chord of the moment, starting from the note you press. With "notes", you make the chord: the keys you hold, a step's notes or a [chord key](#chords) sound together as one tartan chord. A single note plays in octaves.
 
-If the track [follows the conductor](#how-a-track-follows) in "chord", it plays the conductor's chord whatever CHORD is set to.
+If the track [follows the conductor](#how-a-track-follows) in "chord", it plays the conductor's chord whatever CHORD is set to. CHORD then shows "cond", and turning it does nothing. Your own setting comes back when the track follows in another way.
 
 Tartan has four voices. From a bigger chord it takes the two lowest notes and the two highest.
 
@@ -953,18 +953,24 @@ To choose its notes, go to Steps, hold a step and press **SEQ**. The keys then s
 
 A set of chords puts eight that go together on the first 8 keys, F to C, five white and three black. One finger then plays a whole chord, and the keys after them play notes as usual.
 
-Press **ARP** and turn **SELECT** to Chords, the page after Players. Turn **KNOB 1** (SET) or **PRESETS** to choose a set. There are 24, three each of pop, ballad, soul, lofi, jazz, cinema, house and dark. At "off", where every track starts, all the keys play notes. The chords are in the scene's key, so a new key moves them all. This is pop 1 in C:
+You can use a set in two ways. On a track, its keys play that track's own chords. [On COND](#chords-on-cond), one key moves every track that follows, so the whole band changes chord together.
+
+Press **ARP** and turn **SELECT** to Chords, the page after Players. Turn **KNOB 1** (SET) or **PRESETS** to choose a set. There are 24, three each of pop, ballad, soul, lofi, jazz, cinema, house and dark. At "off", where every track starts, all the keys play notes. The chords are in the scene's key, so a new key moves them all. A new scale doesn't change them: in a pentatonic scale, most chords have notes from outside it. This is pop 1 in C:
 
 ```notes
 key    1 (F)     | 2 (F#)    | 3 (G)     | 4 (Ab)    | 5 (A)     | 6 (Bb)    | 7 (B)        | 8 (C)
 chord  C4 E4 G4  | G3 B3 D4  | A3 C4 E4  | F3 A3 C4  | D4 F4 A4  | E4 G4 B4  | F3 A3 C4 G4  | G3 C4 D4
 ```
 
-Each synth track has its own set, and so has COND. The set works on every page where the keys play the track, not only on Chords: on **EDIT** while you change the sound, for example. The keys that play chords glow, and those that go well after the last one glow brighter. While a chord sounds, its key stays lit and the others show the notes as they play, so you can watch an arp run through them. On a page that uses the keys for something else, such as Steps, Arrange or Weave, they do that as before.
+<img src="img/screen-chords.png" width="240" alt="The Chords page: eight chords laid out as the keys, G framed, C, Dm and Em dark on light, and the knobs set, root, type and inversion" title="Chords">
+
+Each synth track has its own set, and so has COND. The set works on every page where the keys play the track, not only on Chords: on **EDIT** while you change the sound, for example. The keys that play chords glow, and those that go well after the last one glow brighter. While a chord sounds, its key stays lit and the others show the notes as they play, so you can watch an arp run through them. On a page that uses the keys for something else, such as Steps, Arrange or Weave, they do that as before. A MIDI keyboard always plays notes.
 
 The page shows the chords as the keys lie, with the last one you pressed framed. Up to three others have their colors swapped, dark on light: they go well after it. An underlined name is a chord borrowed from another key: its root isn't in the set's own major or minor key, like C# in C minor. The first line under them is its notes. The next is what the track is holding, or what a MIDI track sent. A sound with one voice holds only one of them, but a step still takes the whole chord. **OCT−** and **OCT+** move the chords as they move the keys. One chord plays at a time.
 
 A [player](#players) takes the chord as it takes held keys. Set Players to arp and choose a set, and one key arpeggiates its chord.
+
+On a [tartan](#tartan) track, set CHORD to "notes" to play a set. At any other CHORD, each note of the chord plays a chord of its own.
 
 To write chords, hold **SEQ**, press one of the first 8 keys, let go, and tap a step. To change the chord on a step, hold the step, tap **SEQ** and press a key. Tap **SEQ** again when you're done. You can record chords too, live or step by step.
 
@@ -988,7 +994,18 @@ Your chords move with the key too, and they are saved with the project.
 
 ### Chords on COND
 
-Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. A key sets the chord for every track that follows. Choose a track with **KNOB 4** (HEAR) to hear it.
+Turn **ALGORITHM** to COND and press **ARP**: Chords is the first page there. Choose a set with **KNOB 1**. Each of the first 8 keys now sets the chord for every track that follows, and it stays until you press another or COND's own steps play one.
+
+COND has no sound of its own. Start a pattern to hear the tracks move, or choose a track with **KNOB 4** (HEAR) to hear each chord as you press it.
+
+What a track makes of the chord is up to its [FOLLOWS COND](#how-a-track-follows):
+
+- For a bass or a melody, leave it at "diatonic", where every track starts. What you wrote moves with the chord.
+- For a pad or a stab, choose "chord". One key, or a step with one note, then plays the whole chord.
+- For an arp, choose "chord" too, and the arp runs through the chord from one key.
+- For tartan, choose "chord", and leave CHORD as it is.
+
+To write the progression, press **SEQ** for COND's steps. Hold **SEQ**, press one of the first 8 keys, let go, and press a step. Each step lasts a beat, so steps 1, 5, 9 and 13 give you a chord a bar.
 
 Choosing a set here also changes the scene's scale to major or minor, whichever fits the set, so that the tracks that follow move to its chords. Your other scenes keep their scale. You can still change it on **EDIT**.
 
@@ -1038,7 +1055,7 @@ chord       C4 E4 G4  | C4 E4 A4   | C4 F4 A4   | D4 G4 B4
 
 In chord, only the lowest note of a step counts, and a key you press takes over from the one before. The arp runs through the chord. The random player plays single notes of it.
 
-In harmony, two notes can land on the same one, as the E and G do on F. Drum tracks never follow.
+In harmony, two notes can land on the same one, as the E and G do on F. Drum tracks never follow. A track with a [chord set](#chords) of its own stops following when you choose the set.
 
 Two settings help with the details. SNAP, on **KNOB 4** of the conductor's page, moves notes outside the scale into it before diatonic moves them. On a single step, the [tonality trick](#tricks) can ignore the conductor, or follow it in another way.
 
@@ -1054,7 +1071,7 @@ The leading track plays what you wrote. While it leads, the conductor's own step
 
 ### Play chords on a tartan or strum track
 
-[Tartan](#tartan) and the [strum](#strum) player build chords in the conductor's key, so one finger always plays a chord that fits. Set strum's **KNOB 4** to "cond" and it plays the conductor's own chords, sevenths and all.
+[Tartan](#tartan) and the [strum](#strum) player build chords in the conductor's key, so one finger always plays a chord that fits. On tartan, choose "in key" with CHORD, or set FOLLOWS COND to "chord" to play the conductor's own chords. Set strum's **KNOB 4** to "cond" and it plays the conductor's own chords, sevenths and all.
 
 ## Weave
 
@@ -1551,6 +1568,7 @@ The backup page saves projects 1 to 3, your presets and your kits. Projects 4 to
 | load my own samples | Open [the samples page](https://charlesvestal.github.io/fm1-loom/samples/) with the FM-1 connected by USB. |
 | add an effect | Press **FX** and turn **PRESETS**. <!-- hint: press FX; turn PRESETS --> |
 | play ready-made chords | Press **ARP**, turn **SELECT** to Chords, choose a set with **KNOB 1** and press the first 8 keys. <!-- hint: press ARP; turn SELECT; turn KNOB 1; white 1-5; black 1-3 --> |
+| change the whole band's chord with one key | Turn **ALGORITHM** to COND, press **ARP**, choose a set with **KNOB 1** and press the first 8 keys. <!-- hint: turn ALGORITHM; press ARP; turn KNOB 1; white 1-5; black 1-3 --> |
 | change one of the ready-made chords | On Chords, press the chord's key, then turn **KNOB 2** (ROOT), **KNOB 3** (TYPE) or **KNOB 4** (INVERSION). <!-- hint: turn KNOB 2, KNOB 3, KNOB 4; white 1-5; black 1-3 --> |
 | turn on the arp | Press **ARP** and turn **KNOB 1**. <!-- hint: press ARP; turn KNOB 1 --> |
 | play a throw | Press **FX**, turn **SELECT** to Throws and hold a key. <!-- hint: press FX; turn SELECT; white 1-7; black 1-5 --> |
