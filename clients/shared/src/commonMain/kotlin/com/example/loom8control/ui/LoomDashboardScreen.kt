@@ -38,7 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -612,6 +612,13 @@ private fun HeaderBar(
 private val HEADER_HEIGHT = 36.dp
 private val BADGE_HEIGHT = 26.dp
 
+/** The mark of a track that sounds: the header's fills with its level, a row's of the tracks is full. */
+private val SOUND_MARK = DpSize(7.dp, BADGE_HEIGHT)
+private val SOUND_MARK_ROUND = 3.dp
+
+private fun DrawScope.drawSoundMark(ink: Color, topLeft: Offset, height: Float) =
+    drawRoundRect(ink, topLeft, Size(SOUND_MARK.width.toPx(), height), CornerRadius(SOUND_MARK_ROUND.toPx()))
+
 /** The FM-1's battery as its own header has it (draw_batt()): three bars from the foot, a bolt while USB powers it. */
 @Composable
 private fun Battery(bars: Int, palette: LoomUiPalette) {
@@ -654,10 +661,10 @@ internal fun TrackAndSectionBadges(state: LoomDashboardState, palette: LoomUiPal
         // What the track plays now, from the foot
         val ink = state.headerTrackBgRgb.toComposeColor()
         val level = animateFloatAsState(state.headerMeter, METER_GLIDE, label = "header level")
-        Canvas(Modifier.size(width = 7.dp, height = BADGE_HEIGHT).clip(RoundedCornerShape(3.dp))) {
+        Canvas(Modifier.size(SOUND_MARK).clip(RoundedCornerShape(SOUND_MARK_ROUND))) {
             drawRect(palette.panel)
             val high = level.value * size.height
-            if (high > 0f) drawRoundRect(ink, Offset(0f, size.height - high), Size(size.width, high), CornerRadius(3.dp.toPx()))
+            if (high > 0f) drawSoundMark(ink, Offset(0f, size.height - high), high)
         }
 
         Spacer(modifier = Modifier.width(5.dp))
@@ -916,12 +923,16 @@ private fun TrackRowItem(
 
     Row(
         modifier = modifier
+            // Lit while it sounds. (Over the row, not in it: the first one's corner is as round as the phone's, and would cut it)
+            .drawWithContent {
+                drawContent()
+                val high = SOUND_MARK.height.toPx()
+                if (level.value > 0f) drawSoundMark(ink, Offset(SOUND_MARK_LEFT.toPx(), (size.height - high) / 2f), high)
+            }
             .clip(shape)
             .background(if (row.isSelected) palette.panel else Color.Transparent)
-            // Lit while it sounds: the row's own left edge, with its round corners
-            .drawBehind { if (level.value > 0f) drawRect(ink, size = Size(SOUND_EDGE.toPx(), size.height)) }
             .clickable { onSelectTrack(row.trackNumber) }
-            .padding(start = SOUND_EDGE + 6.dp, end = BUTTON_ROOM),
+            .padding(start = SOUND_MARK_LEFT + SOUND_MARK.width + 3.dp, end = BUTTON_ROOM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Track number (1..8)
@@ -1023,7 +1034,7 @@ private fun TrackRowItem(
 }
 
 private const val PATTERN_SP = 19
-private val SOUND_EDGE = 5.dp
+private val SOUND_MARK_LEFT = 4.dp
 
 /** The FM-1 tells the levels about 15 times a second: a bar takes that long to the next one, so it never stands still. */
 private val METER_GLIDE = tween<Float>(80, easing = LinearEasing)
