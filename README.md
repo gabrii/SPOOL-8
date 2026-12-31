@@ -80,7 +80,7 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 
 ### Around the Firmware
 - **Links**: `app/fm1.toml`, `firmware.json` and `.gitmodules` point to this fork's site and repositories.
-- **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual, presets, export, m-bootloader and M-VAVE's firmware are on upstream's site.
+- **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual (`docs/MANUAL.md`) and what's new (the releases' notes) are pages of their own there; presets, export, m-bootloader and M-VAVE's firmware are on upstream's site.
 - **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
 - **Tools and notes**: `clients/`, `tools/perf/`, `tools/loom_control/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `LOOM-Control-Specification-v0.1.md` and `docs/superpowers/2026-12-26-flash-size-handoff.md`.
 
