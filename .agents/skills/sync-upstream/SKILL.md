@@ -105,6 +105,15 @@ git submodule update --init --recursive
 - Apply any needed adaptations in `app/controller.c` — including bumping `fw_maj, fw_min` in `ctl_emit_hello_reply()` to match the new upstream version and updating `fw == (0, <min>)` assertions in `tests/host/controller_test.py`.
 - Keep `clients/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `LoomControlEngineTest.kt` to match.
 
+### The screen mirror (`app/mirror.h`)
+
+The app draws the FM-1's pages itself, from the values that `MIR_RUNS` sends: pieces of `ui`, `lst`, `seq` and others, by place and size. When upstream adds or moves a field in one of them:
+
+1. Make the run reach what the pages read again (0.47 put `sel_steps` before `ui.solo` and `step_sel` before `lst.sub`). `tests/mirror/run.py` names what is read and never sent; menus or whole pages that are "stuck" with no wrong bytes mean the same.
+2. If fields only changed places inside a run, raise `MIR_REV`. A new size changes `MIR_ID` by itself.
+3. Fit the core's stand-ins in `clients/mirror/core/live.h` to functions with new arguments.
+4. Run `tests/mirror/run.py` and `tests/mirror/walk.py --seeds 0:200`, both also with `--card`. Upstream's new scenarios are compared too.
+
 ## 4. Verification Sequence
 
 Run in this order so fast checks catch issues before device compiles:

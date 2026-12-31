@@ -23,13 +23,22 @@ static struct {
 static char bt_nm[BT_ROWS][21];                      /* the list's devices' names (its rows point here) */
 static uint8_t bt_ix[BT_ROWS];                       /* each one's index: found, or 0x80 | remembered */
 
-#if FM1B_BT_AUDIO
+#if FM1B_BT_AUDIO || defined MIR_CORE
 #define BTA(f) plat_bta_##f
 #else
 /* no Bluetooth audio in this build (the simulator, the browser): a stand-in. The simulator finds "Speaker" half a
  * second into a scan (10 s long) and streams to it 0.3 s after a connect; the browser finds nothing */
 #define BTA(f) sim_bta_##f
 static struct { uint8_t on, st, found, nk; uint32_t t; char k[4][17]; } sb;
+#ifdef PLAT_WEB
+#define sb_name(i) T(Speaker)
+#define SB_NEAR 1
+#else
+static char sb_more[7][17];                          /* (a script's: more devices near than that one, host.c "btnear") */
+static uint8_t sb_nmore;
+#define sb_name(i) ((i) ? sb_more[(i) - 1] : T(Speaker))
+#define SB_NEAR (1 + sb_nmore)
+#endif
 static void sim_bta_on(int on)
 {
     if (!on == !sb.on)
@@ -64,10 +73,10 @@ static int sim_bta_state(void)
 static int sim_bta_found(int i, char *name)
 {
     (void)sim_bta_state();
-    if (i != 0 || !sb.found)
+    if (i < 0 || i >= SB_NEAR || !sb.found)
         return 0;
     if (name)
-        s_cat(name, T(Speaker));
+        s_cat(name, sb_name(i));
     return 1;
 }
 static int sim_bta_known(int i, char *name)
@@ -82,11 +91,11 @@ static void sim_bta_pick(int i)
 {
     if (!sb.on || !sim_bta_found(i, 0))
         return;
-    if (!sb.nk || !s_eq(sb.k[0], T(Speaker))) {
+    if (!sb.nk || !s_eq(sb.k[0], sb_name(i))) {
         for (int j = sb.nk < 4 ? sb.nk++ : 3; j > 0; j--)
             memcpy(sb.k[j], sb.k[j - 1], sizeof sb.k[0]);
         memset(sb.k[0], 0, sizeof sb.k[0]);
-        s_cat(sb.k[0], T(Speaker));
+        s_cat(sb.k[0], sb_name(i));
     }
     sb.st = PLAT_BTA_PAGING;
     sb.t = plat_ms();

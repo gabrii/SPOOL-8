@@ -1,0 +1,153 @@
+# the app's mirror (tests/mirror/run.py) on a random track's Steps and its pool (a step held, SEQ), a chord step as the
+# conductor's harmony goes on, a conductor's and a throw's step held; a time signature other than 4/4, a clock and a
+# transport from outside, the song's questions
+wait 300
+forget
+bpm 120
+notes 2 1 3 1 100 C5
+notes 2 1 5 1 100 G4
+track 2
+knob 2 player random
+tap EDIT
+tap SEQ
+expect page Steps
+wait 800
+tapkey w0
+wait 800
+key w4 down
+tap SEQ
+key w4 up
+wait 800
+tapkey w4
+wait 800
+tapkey b3
+wait 800
+tapkey w4
+wait 800
+tap OCT+
+wait 800
+tap SEQ
+knob 2 brain diatonic
+key w4 down
+tap SEQ
+key w4 up
+wait 800
+brainkey 62 on
+brainkey 65 on
+brainkey 69 on
+wait 800
+tap SEQ
+knob 2 brain harmony
+key w4 down
+tap SEQ
+key w4 up
+wait 800
+brainkey 62 off
+brainkey 65 off
+brainkey 69 off
+wait 800
+tap PLAY
+wait 2000
+tap SEL
+wait 800
+tap HOME
+wait 800
+tap PLAY
+wait 800
+tap SEQ
+wait 800
+knob 2 player off
+wait 800
+# a chord on a step of it; the conductor's as it plays
+key w8 down
+tap SEQ
+key w8 up
+wait 800
+play 2 60 on 100
+wait 300
+play 2 60 off
+key w0 down
+key w2 down
+key w4 down
+wait 800
+key w4 up
+key w2 up
+key w0 up
+wait 800
+tap OCT-
+wait 800
+undo
+wait 800
+tap SEQ
+wait 800
+track 9
+tap SEQ
+expect page Steps
+notes 9 1 1 8 100 C4 E4 G4
+notes 9 1 9 8 100 F4 A4 C5
+wait 800
+key w0 down
+wait 800
+turn K4 2
+wait 800
+tap SEQ
+key w0 up
+wait 800
+tap SEQ
+wait 400
+track 10
+tap SEQ
+expect page Steps
+step 10 1 1 3 100
+step 10 1 5 17 100
+trick 10 1 5 pulse 2
+wait 800
+key w0 down
+wait 800
+tapkey b2
+wait 800
+tapkey b4
+wait 800
+turn K4 1
+wait 800
+key w0 up
+wait 800
+# three quarters, on Arrange, Steps and Song; the clock from outside, with its start and stop
+track 2
+tap HOME
+expect page Arrange
+tap SEL
+row TIME SIGNATURE
+turn ALGO 1
+wait 800
+tap HOME
+wait 800
+midi FA
+clock 60 21
+wait 200
+tap SEQ
+clock 100 21
+wait 100
+midi FC
+wait 1500
+tap SEQ
+tap HOME
+turn SELECT 1
+expect page Song
+wait 800
+tapkey w0
+wait 800
+tapkey w0
+wait 800
+tap PLAY
+wait 4000
+tap PLAY
+tap SEL
+row CLEAR SONG
+wait 800
+tap SEL
+wait 1500
+tap SEL
+wait 1000
+tap HOME
+wait 800

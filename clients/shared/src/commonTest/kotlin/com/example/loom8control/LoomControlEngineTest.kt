@@ -1,5 +1,6 @@
 package com.example.loom8control
 
+import com.example.loom8control.engine.BATTERY_USB
 import com.example.loom8control.engine.LinkStatus
 import com.example.loom8control.engine.LoomConfig
 import com.example.loom8control.engine.HeaderPillUi
@@ -19,7 +20,7 @@ class LoomControlEngineTest {
         val ui = engine.buildUiState()
         assertEquals(LinkStatus.LINKED, ui.linkStatus)
         assertEquals("T1", ui.headerTrackText)
-        assertEquals("Scene 1", ui.sceneText)
+        assertEquals("S1", ui.sceneText)
         assertEquals("SCNS 1", ui.modePill.text)
         assertEquals("120.0", ui.bpmText)
 
@@ -354,6 +355,12 @@ class LoomControlEngineTest {
         // Release Kick -> sequencer remains open showing ALL DRUMS
         engine.onApcControlMessage(byteArrayOf(0x80.toByte(), kickPad.toByte(), 0), 1300L)
         assertEquals("Drum Seq", engine.buildUiState().headerPageText)
+        // With the FM-1's own screen under it, the header names that one's page
+        engine.isFm1ScreenShown = true
+        val page = engine.buildUiState().run { "$headerSectionText $headerPageText" }
+        assertTrue(page, "Drum" !in page)
+        engine.isFm1ScreenShown = false
+        assertEquals("Drum Seq", engine.buildUiState().headerPageText)
         assertTrue(engine.buildUiState().footerText.contains("ALL DRUMS"))
 
         // Report 32-step drum pattern and playing state, then PLAYHEAD at step 18 (page 1)
@@ -594,6 +601,23 @@ class LoomControlEngineTest {
         legacyReply[3] = 0x43 // deprecated 'C'
         engine.onFm1MidiMessage(legacyReply, 1010L)
         assertEquals(LinkStatus.LINKING, engine.buildUiState().linkStatus)
+    }
+
+    @Test
+    fun anFm1ThatHasDroppedTheAppIsAskedAgainThoughItAnswersTheMirror() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        engine.tick(2000L)
+        transport.drainLcpCommands()
+
+        // It has started again: nothing of its own accord, but the mirror's request every 5 s is still answered
+        for (t in 3000L..12_000L step 250L) {
+            if (t % 5000L == 0L) engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_MIRROR_INFO, 1, 2, 0, 0, 0, 0, 0), t)
+            engine.tick(t)
+        }
+        val asked = transport.drainLcpCommands().count { (it[5].toInt() and 0xFF) == LcpConstants.CMD_HELLO }
+        assertTrue("asked who is there: $asked", asked > 0)
     }
 
     @Test
@@ -1374,7 +1398,7 @@ class LoomControlEngineTest {
         assertEquals("T1", seqUi.headerTrackText)
         assertEquals("SEQ", seqUi.headerSectionText)
         assertEquals("Steps", seqUi.headerPageText)
-        assertEquals("Scene 1", seqUi.sceneText)
+        assertEquals("S1", seqUi.sceneText)
 
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 3, 1, 1, 0, 4), 1110L) // P_ENGINE
         assertEquals("EDIT" to "Engine", engine.buildUiState().let { it.headerSectionText to it.headerPageText })
@@ -1385,9 +1409,24 @@ class LoomControlEngineTest {
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 5, 1, 1, 0, 34), 1130L) // P_SETUP
         assertEquals("GLO" to "Setup", engine.buildUiState().let { it.headerSectionText to it.headerPageText })
 
-        // Cued scene displays clearly as "Scene 1→4"
+        // Cued scene displays clearly as "S1→4"
         engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_SCENE_STATE, 6, 0, 3, 0, 0, 2), 1140L)
-        assertEquals("Scene 1→4", engine.buildUiState().sceneText)
+        assertEquals("S1→4", engine.buildUiState().sceneText)
+
+        // The battery: unknown to an earlier firmware and before its first reading, then its bars, or USB
+        assertEquals(null, engine.buildUiState().batteryBars)
+        for ((sent, shown) in listOf(0 to null, 1 to 0, 4 to 3, 5 to BATTERY_USB, 6 to null)) {
+            engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_SCENE_STATE, 6, 0, 3, 0, 0, 2, sent), 1145L)
+            assertEquals("$sent", shown, engine.buildUiState().batteryBars)
+        }
+
+        // The header's meter is the selected track's (-45 to -9 dB); an aux track makes no sound
+        engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_METERS, 1, 127, 64, 0, 0, 0, 0, 0, 0), 1150L)
+        assertEquals(67, (engine.buildUiState().headerMeter * 100).toInt())
+        engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 6, 0, 0, 0, 2), 1155L)
+        assertEquals(1f, engine.buildUiState().headerMeter)
+        engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_TRACK_SELECTED, 7, 8, 0, 0, 2), 1160L)
+        assertEquals(0f, engine.buildUiState().headerMeter)
 
         // 2. Clicking a track row in the sidebar sends CMD_SELECT_TRACK(trk - 1)
         transport.drainLcpCommands()

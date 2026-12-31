@@ -226,7 +226,6 @@ static struct {
     uint8_t pick_kit, pick_kslot;                    /* a kit track's KIT and SAVE KIT */
     uint8_t scene_pg;                                /* Arrange, Song: the white keys are scenes 1-16 (0) or 17-32 (1) */
     uint8_t len_key;                                 /* a later step held with the first alone, + 1: a tap sets length */
-    uint8_t mdr;
     uint8_t any_btn;
     uint8_t msg_kind, msg_no;
     uint8_t bar_want, bar_cut;                       /* the bar chosen, which a shorter track shows its last bar for */
@@ -251,6 +250,7 @@ static struct {
                                                       * on, and what the press wrote (KM_PLAY, KM_STEPCHORD) */
     uint8_t pad_n;                                   /* its notes as they went out, pad_nt[]: its release is theirs, whatever
                                                       * the octave, the set, the key or the page are by then */
+    uint8_t mdr;                                     /* main_drawn (after the mirror's: mirror.h UI2) */
     uint16_t wv_last, srec_span, solo_lat;
     uint16_t preset_i, pick_preset;                  /* (more than 255 presets and user slots) */
     uint16_t mod_tap;
@@ -540,7 +540,11 @@ NAMES(WEAVE_NAME, NWV, "bars", "steps", "rhythm", "pitch");
 #define FB_MAX 256                                   /* a folder's rows, at most (".." included) */
 #define FB_NAME 64                                   /* a row's name kept for drawing (the screen shows ~30: its end kept) */
 #define FB_FULL_H (2 * LIST_RH)                      /* (the picked row's whole name: two lines under the rows) */
+#ifdef MIR_CORE                                      /* (the rows whose names the FM-1 has read: by its type, not the app's) */
+#define FB_ROWS (large_type() ? 5 : 8)
+#else
 #define FB_ROWS ((LIST_SHOWN * 20 - FB_FULL_H) / LIST_RH)   /* (LIST_VIS: in large type, fewer) */
+#endif
 static struct {
     uint8_t on, trk, up;                             /* up: a ".." row first (a folder inside /samples) */
     uint8_t sfz;                                     /* 1: a multisample's instruments (the card's .sfz files), not WAVs */
@@ -680,7 +684,12 @@ static __attribute__((noinline)) char *s_cat2(char *b, const char *a, const char
 static __attribute__((noinline)) char *s_num(char *b, const char *p, uint32_t v) { return num_s(v, s_cat(b, p)); }
 static __attribute__((noinline)) char *s_num_s(char *b, uint32_t v, const char *s) { return s_cat(num_s(v, b), s); }
 static __attribute__((noinline)) char *bpe_cat_num(char *b, int16_t off, uint32_t v) { return num_s(v, bpe_cat(b, off)); }
+#ifndef MIR_CORE
 static uint32_t hash_u(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
+#else                                                /* (two top bits changing in one frame leave the one above as it was:
+                                                      * on the FM-1 till the next change, here never) */
+static uint32_t hash_u(uint32_t h, uint32_t v) { return h = (h ^ v) * 16777619u, h ^ h >> 15; }
+#endif
 static __attribute__((noinline)) uint32_t hash_tag(uint32_t tag) { return hash_u(2166136261u, tag); }
 static __attribute__((noinline)) uint32_t hash_tag2(uint32_t tag, uint32_t v) { return hash_u(hash_tag(tag), v); }
 static __attribute__((noinline)) uint32_t hash_bytes(uint32_t h, const uint8_t *p, int n)
@@ -734,6 +743,7 @@ static const int8_t SIN32[32] = {0, 20, 38, 56, 71, 83, 92, 98, 100, 98, 92, 83,
 static int32_t sin100(uint32_t k) { return SIN32[k & 31u]; }
 static int32_t cos100(uint32_t k) { return SIN32[(k + 8u) & 31u]; }
 
+#ifndef GFX_LIST                                     /* (the app's build has its own: clients/mirror gfx_list.h) */
 /* a rounded box; the corners anti-aliased (each corner pixel by its distance from the corner's centre) */
 static void cv_round(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint16_t c)
 {
@@ -767,6 +777,7 @@ static void cv_frame(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint
     cv_round(x, y, w, h, r, c);
     cv_round(x + 1, y + 1, w - 2, h - 2, r > 0 ? r - 1 : 0, in);
 }
+#endif
 static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
     cv_text(cx - text_w(f, s) / 2, y, f, s, c);
@@ -888,6 +899,18 @@ static uint16_t ui_col(uint32_t c)
         return (&theme->bg)[c];
     return c == CK_NOW ? k_now : c == CK_TINT ? k_tint : c == CK_AUX ? theme->aux : k_mid;
 }
+#ifdef MIR_CORE                                      /* (the app's own: ui.lg comes from the FM-1 with ui's other bytes) */
+static uint8_t mir_lg;
+#define large_on mir_lg
+#else
+#define large_on (ui.lg)
+#endif
+#ifdef MIR_APP                                       /* the pages in the app, whose own header, knobs and lists are around
+                                                      * them (clients/mirror/core/plat_mir.h) */
+#define IN_APP 1
+#else
+#define IN_APP 0
+#endif
 enum { FT_XS, FT_S, FT_B, FT_M, FT_L, FT_LXS, FT_LS, FT_LB, FT_LM, FT_S_CAP, FT_B_LS, FT_XS_LS };
 static const felucca_font_t *ui_font(uint32_t f)
 {
@@ -900,7 +923,7 @@ static const felucca_font_t *ui_font(uint32_t f)
     if (f == FT_B_LS)
         return lt_on ? &LFONT_S : lt_f[2];
     if (f == FT_XS_LS)                               /* (the setting, not lt_on: Steps draws with that off) */
-        return ui.lg ? &LFONT_S : &LFONT_XS;
+        return large_on ? &LFONT_S : &LFONT_XS;
     return FX[f < 9u ? f - 4u : 1u];
 }
 #define S16(x) (__builtin_constant_p(x) ? (int32_t)(int16_t)(x) : (int32_t)(x))
@@ -1004,8 +1027,12 @@ static int32_t segs(int32_t x, int32_t y, const felucca_font_t *f, const char *s
             if (!*s)
                 return x;
             if (*s == '>')
+#ifdef GL_SHARP
+                GL_SHAPE(x, y, ui_col(CK_FAINT), 1.7f, 10,13, 16,19, 10,25);
+#else
                 for (int j = 0; j < 7; j++)
                     ui_r(x + 4 + (j < 4 ? j : 6 - j), y + 6 + j, 2, HRC(1, 0, CK_FAINT));
+#endif
             else
                 cv_box(x + 5, y + 8, WHR(3, 3, 1), c);
             x += SEP_W;
@@ -1023,7 +1050,6 @@ static const bands_t BANDS[3] = {{20, 20, 124, 144, 14, 158, 50, 208, 224},
                                  {27, 27, 89, 116, 24, 140, 68, 208, 224},
                                  {27, 27, 105, 132, 24, 156, 68, 224, 224}};   /* (large, Steps: one hint row) */
 #define band (ui.bd)
-#define large_on (ui.lg)
 #define HDR_H (band->hdr_h)
 #define MAIN_Y (band->main_y)
 #define MAIN_H (band->main_h)
@@ -1618,6 +1644,10 @@ typedef struct { float x, y, px, py; int down, steep; } pen_t;   /* (px, py: the
 static void pen_up(pen_t *p) { p->down = 0; }
 static void pen_to(pen_t *p, float x, float y, uint16_t c)
 {
+#ifdef GFX_LIST
+    gl_pen_to(p->down, p->x, p->y, x, y, c);
+#endif
+#if !defined GFX_LIST || defined MIR_PLAY
     if (p->down) {
         int st = f_abs(y - p->y) > f_abs(x - p->x);
         if (p->steep >= 0 && st != p->steep)     /* the curve turns to the other axis: the last segment's end column too */
@@ -1626,6 +1656,7 @@ static void pen_to(pen_t *p, float x, float y, uint16_t c)
         p->px = p->x, p->py = p->y;
     } else
         p->steep = -1;
+#endif
     p->x = x, p->y = y, p->down = 1;
 }
 static __attribute__((noinline)) void pen_oval_n(float cx, float cy, float rx, float ry, uint32_t nc)
@@ -1770,7 +1801,11 @@ static __attribute__((noinline)) void draw_header(void)
     h = hash_u(h, (uint32_t)cnt | (uint32_t)playing() << 8 | (uint32_t)is_drum(sel_trk()) << 9 |
                       (uint32_t)page_trk(ui.page) << 10 | (uint32_t)trk_ink(page_trk(ui.page)) << 16);
     h = hash_u(h, (uint32_t)cur_scene() | (uint32_t)seq.rec_wait << 8 | (uint32_t)ui.held << 16);   /* (held: page_title) */
-    h = hash_u(h, ui.bar);
+    {                                                /* (page_name_of: the engine's, the player's, a slice's own name) */
+        const int trk = sel_trk();
+        h = hash_u(h, ui.bar | (uint32_t)proj.trk[trk].par[TP_ENGINE] << 8 | (uint32_t)slices_on(trk) << 15 |
+                          (uint32_t)proj.trk[trk].par[TP_PLAYER] << 16);
+    }
     if (msg)
         h = hash_u(h, ui.msg_until ^ (uint32_t)ui.msg_no << 31);
     if (ask)
@@ -1780,8 +1815,10 @@ static __attribute__((noinline)) void draw_header(void)
         (ui.page != P_THROWS || sel_trk() == AUX_PUNCH) && !fx_page(ui.page))
         mh = hdr_meter(page_trk(ui.page));
     h = hash_u(h, (uint32_t)mh);
+    if (IN_APP && !msg && pk < 0 && !((cnt || seq.rec_wait) && playing()))
+        h = 1u;                                      /* (the app's own header stands there: only messages take its place) */
 #if LOOM_CARD
-    h = cfb.on ? hash_s(hash_u(h, 0x46u), cfb.dir) : h;   /* (the card's files: the folder open, its name) */
+    h = !IN_APP && cfb.on ? hash_s(hash_u(h, 0x46u), cfb.dir) : h;   /* (the card's files: the folder open, its name) */
 #endif
     if (h == ui.sig[0])
         return;
@@ -1854,7 +1891,7 @@ static __attribute__((noinline)) void draw_header(void)
     } else if (seq.rec_wait && playing()) {      /* recording on the first note: waiting for it */
         ui_tb(1, 0, S_PLAY_A_NOTE, FCAP(FT_B, AL_L, CK_TEXT, HDR_H));
         ui_r(231, HDR_H / 2 - 4, 9, HRC(9, 4, CK_REC));
-    } else {
+    } else if (!IN_APP) {
         const int32_t ph = HDR_H - 3;                /* (its pills from the screen's top, 3 px under them) */
         int32_t r = 240, x = 0;
         const char *bn = nm_at(BTN_LABEL, PAGE_BTN[page_group(ui.page)].btn);
@@ -2534,7 +2571,7 @@ static void hit_get(int trk, int pt, int s, int snd, hit_t *h)
 {
     const hit_t *o = step_hit(&pats, trk, pt, s, snd);
     if (o)
-        *h = *o;
+        memcpy(h, o, sizeof *h);                 /* (not *h = *o: the mirror sees what is read, clients/mirror trace.h) */
     else
         hit_of_step(pst(&pats.pat[trk][pt], s), h);
 }
@@ -3512,6 +3549,7 @@ static __attribute__((noinline)) void draw_knobs(void)
         h = hash_s(h, k[i].val);
         h = hash_s(h, k[i].name);
         h = hash_u(h, (uint32_t)k[i].num << 8 | (uint32_t)(k[i].name != 0) | (uint32_t)(k[i].live + 1) << 20);
+        h = hash_u(h, (uint32_t)k[i].max);
         if (k[i].mod)
             h = hash_u(h, (uint32_t)k[i].mod);
     }
@@ -4062,7 +4100,7 @@ static void enc_line(char *t)
 #define BOT_PAD_E 5
 #define BOT_JOB 3
 #define BOT_GAP 10
-#define BOT_W 240
+#define BOT_W (IN_APP ? 480 : 240)                   /* (the app: one line, under knobs as wide as it is) */
 #define BOT_PARTS 8
 static const char CTL_WORDS[] = "SELECT ALGORITHM PRESETS SEL HOME REC PLAY OCT KEYS WHITE BLACK SAVE EDIT SEQ ENV FX LFO ARP GLO KNOBS ";
 static int ctl_is(const char *s, uint32_t n)
@@ -4232,8 +4270,8 @@ static __attribute__((noinline)) void draw_footer_as(void)
     if (h == ui.sig[4])
         return;
     ui.sig[4] = h;
-    if (ENC_Y == FOOT_Y && !list) {                  /* one row (large type, Steps): the page's own hints, the
-                                                      * encoders' and "hold a button" in the cards */
+    if (IN_APP || (ENC_Y == FOOT_Y && !list)) {      /* one row (large type, Steps): the page's own hints, the
+                                                      * encoders' and "hold a button" in the cards; the app: the encoders' too */
         char *c, *o;
         for (c = o = t; *c; ) {                      /* (the footer's parts without "hold a button for help") */
             char *e2 = c;
@@ -4252,13 +4290,15 @@ static __attribute__((noinline)) void draw_footer_as(void)
             job = f > 3 ? &FONT_XS : &FONT_S;
             bot_short = (uint8_t)(f & 3);
             memset(&p, 0, sizeof p);
+            if (IN_APP)
+                bot_split(&p, e, job);
             bot_split(&p, t, job);
             if (bot_w(&p, 0, p.cnt) <= BOT_W)
                 break;
         }
         while (p.cnt > 1 && bot_w(&p, 0, p.cnt) > BOT_W)
             p.cnt--;                                 /* (the rest: hold a button) */
-        cv_begin(240, BOT_LH, K_BG);
+        cv_begin(BOT_W, BOT_LH, K_BG);
         bot_line(&p, 0, p.cnt, 0, job);
         cv_blit(0, FOOT_Y);
         return;
@@ -4507,7 +4547,7 @@ static const char *list_title(void)               /* the header's name for the l
         return page_name_of(lst.sub - SM_PAGE, sel_trk());
     if (lst.sub)
         return nm_at(SM_NAME, lst.sub);
-    return page_name_of(ui.page, sel_trk());
+    return page_title();                             /* (a held step's, as the header before it) */
 }
 static void proj_slot_text(int slot, char *t)     /* "Project 2", "Project 3 (open)", "Project 1 (empty)": a project is its slot
                                                    * (no names) */
@@ -4648,25 +4688,29 @@ static void list_note(const char *t)
     s_cat(bt_note, t);
     list_add(bt_note, 0, LK_NOTE, 0);
 }
-static void list_bt_audio(void)
+static int bt_names(int *known)                    /* the audio devices into bt_nm, the remembered first: how many (the
+                                                    * mirror's too: controller.c mir_get) */
 {
-    int st = BTA(state)(), n = 0, i, k, look = st == PLAT_BTA_SCANNING;
-    list_note("");
-    for (i = 0; n < BT_ROWS && BTA(known)(i, bt_nm[n]); i++, n++) {
-        bt_ix[n] = (uint8_t)(0x80 | i);
-        list_add(bt_nm[n], i == bt.cur && st != PLAT_BTA_OFF && st != PLAT_BTA_SCANNING && st != PLAT_BTA_NONE &&
-                           st != PLAT_BTA_FOUND ? bt_state_word(st) : T(paired), LK_ACTION, A_BT_DEV);
-    }
-    k = n;
-    for (i = 0; n < BT_ROWS && BTA(found)(i, bt_nm[n]); i++) {
+    int n = 0, k;
+    for (; n < BT_ROWS && BTA(known)(n, bt_nm[n]); n++)
+        bt_ix[n] = (uint8_t)(0x80 | n);
+    *known = k = n;
+    for (int i = 0; n < BT_ROWS && BTA(found)(i, bt_nm[n]); i++) {
         int seen = 0;
         for (int j = 0; j < k; j++)                  /* (a remembered one found again: its row already) */
             seen |= s_eq(bt_nm[j], bt_nm[n]);
-        if (seen)
-            continue;
-        bt_ix[n] = (uint8_t)i;
-        list_add(bt_nm[n++], T(new), LK_ACTION, A_BT_DEV);
+        if (!seen)
+            bt_ix[n++] = (uint8_t)i;
     }
+    return n;
+}
+static void list_bt_audio(void)
+{
+    int k, st = BTA(state)(), n = bt_names(&k), look = st == PLAT_BTA_SCANNING;
+    list_note("");
+    for (int i = 0; i < n; i++)
+        list_add(bt_nm[i], i >= k ? T(new) : i == bt.cur && st != PLAT_BTA_OFF && st != PLAT_BTA_SCANNING && st != PLAT_BTA_NONE &&
+                           st != PLAT_BTA_FOUND ? bt_state_word(st) : T(paired), LK_ACTION, A_BT_DEV);
     bpe_cat(bt_note, look ? (n ? S_CHOOSE_ONE_AND_PRESS_SEL : S_LOOKING_FOR_DEVICES) : n ? S_CHOOSE_ONE_AND_PRESS_SEL : S_NONE_FOUND_TURN_ON_PAIRING);
     list_act(A_BT_LOOK, look ? T(looking) : "");
     if (k) {
@@ -5034,8 +5078,10 @@ static void list_sound(int trk)
             list_off();
         }
         list_head(T(kit));
+#ifndef MIR_CORE                                     /* (as the FM-1's list has it) */
         if (!kaud.on && !kaud.soon)                  /* (a visit's start: on the stored kit the track has, or custom) */
             ui.pick_kit = kit_stored(trk);
+#endif
         if (ui.pick_kit >= NKITS)
             s_cat(t, T(custom));
         else
@@ -5104,6 +5150,9 @@ static void list_slot_row(const uint8_t *par, int pr, char *nm, int act)
  * PRESETS and the list offer only these) */
 static int slot_fits(int pg, int ef, int md)
 {
+#ifdef MIR_CORE
+    return (int)(mir_lv.slot.fits >> ef & 1u);
+#endif
     int st, q = slot_page(pg, &st);
     const int send = st < 0 ? 2 : is_fx(st);
     if (ef == EF_DELAY)                          /* (a delay: what its default time needs at the tempo now) */
@@ -5199,7 +5248,13 @@ static void list_settings(int sm)
         list_pick(A_USB_AUDIO, nm_at(USBA_NAME, proj.usb_full < 3u ? proj.usb_full : 0u));
         for (int i = 0; i < (DEBUG_BUILD ? 4 : 3); i++)
             list_menu(nm_at(SM_NAME, SMS[i]), 0, SMS[i]);
+#ifdef MIR_CORE
+        static char v[24];
+        s_cat2(v, "VERSION ", mir_ver);
+        list_add(v, 0, LK_NOTE, 0);
+#else
         list_add("VERSION " APP_VERSION, 0, LK_NOTE, 0);
+#endif
         break;
     }
     case SM_BT:                                      /* (two pairs: on / off, then where devices are chosen) */
@@ -5416,6 +5471,18 @@ static void list_tidy(void)
     if (lst.sel >= lst.n)
         lst.sel = (uint8_t)(lst.n ? lst.n - 1 : 0);
 }
+#ifdef GL_SHARP                                      /* (the app's build, at any size: the same arrows without their steps) */
+static void glyph_enter(int32_t x, int32_t y, uint16_t c)
+{
+    GL_SHAPE(x, y, c, 0, 16,0, 20,0, 20,14, 6,14, 6,18, 0,12, 6,6, 6,10, 16,10);
+}
+static void glyph_menu(int32_t x, int32_t y, uint16_t c) { GL_SHAPE(x, y, c, 0, 0,8, 16,8, 16,2, 24,10, 16,18, 16,12, 0,12); }
+static void glyph_pick(int32_t x, int32_t y, uint16_t c)
+{
+    GL_SHAPE(x, y, c, 0, 8,0, 0,7, 8,14);
+    GL_SHAPE(x, y, c, 0, 16,0, 24,7, 16,14);
+}
+#else
 static void glyph_enter(int32_t x, int32_t y, uint16_t c)
 {
     cv_box(x + 8, y, WHR(2, 7, 0), c);
@@ -5437,6 +5504,7 @@ static void glyph_pick(int32_t x, int32_t y, uint16_t c)   /* a setting: a trian
         cv_rect(x + 8 + j, y + j, 1, 7 - 2 * j, c);
     }
 }
+#endif
 /* a switch (on or off: SEL or ALGORITHM changes it), 14 by 9: outlined with its dot on the left for off, filled with
  * it on the right for on; c its colour, b the row's (CK_*) */
 static void glyph_switch(int32_t x, int32_t y, int on, int c, int b)
@@ -5560,6 +5628,9 @@ static void fb_row_name(int r, char *o, uint32_t max)
 }
 static void fb_names(void)                           /* the rows shown and the picked one's name, when they changed */
 {
+#ifdef MIR_CORE                                      /* (the FM-1 has read them) */
+    return;
+#endif
     if (cfb.ctop != cfb.top) {
         for (int i = 0; i < FB_ROWS; i++)
             if (cfb.top + i < cfb.n)
@@ -5593,10 +5664,12 @@ static int fb_in_use(int r)                          /* row r: the file the knob
     if (r < cfb.up || cfb.fold[r])
         return 0;
     const int v = proj.trk[cfb.trk].par[cfb.p];
+#ifndef MIR_CORE
     if (v != cfb.usev) {                             /* (its place looked up once a value: a search on the card) */
         cfb.usev = (int16_t)v;
         cfb.use = cfb.sfz ? (int32_t)ms_pos(v) - 1 : v >= smp_factory() ? clib_pos(v - smp_factory()) : -1;
     }
+#endif
     return cfb.use >= 0 && (uint32_t)cfb.use == cfb.pos[r];
 }
 /* s in w pixels: whole, or its start and its end with ".." between (sample names differ at their ends) */
@@ -5717,6 +5790,9 @@ static __attribute__((noinline)) void draw_list(void)
     uint32_t h = hash_tag2(0x4Cu, lst.sel | (uint32_t)lst.top << 8), i;
     const int was = lst.sel < lst.n && !lst.bt, kind = lst.row[lst.sel].kind, id = lst.row[lst.sel].id;
     list_build();
+#ifdef MIR_CORE
+    (void)was, (void)kind, (void)id;                 /* (the FM-1's list has moved it) */
+#else
     if (was && lst.sel < lst.n && (lst.row[lst.sel].kind != kind || lst.row[lst.sel].id != id))
         for (i = 0; i < lst.n; i++)                  /* a row came or went above it (KIT's audition loaded a kit
                                                       * with a sample on the drum shown): the same row again
@@ -5725,6 +5801,7 @@ static __attribute__((noinline)) void draw_list(void)
                 lst.sel = (uint8_t)i;
                 break;
             }
+#endif
     h = hash_u(h, lst.n);
     for (i = 0; i < lst.n; i++) {
         h = hash_u(h, lst.row[i].kind | (uint32_t)lst.row[i].id << 4);
@@ -5856,10 +5933,10 @@ static void draw_arrange(int trk)
         h = hash_u(h, (uint32_t)amh[a] << 4 | (uint32_t)a);
     }
     char t[16];
-    for (int tr = 0; tr < NSEQT; tr++)                 /* "-" can leave the sequencer's pattern index at P1 */
-        h = hash_u(h, (uint32_t)seq.ppat[tr] | (uint32_t)pat_none(tr) << 7 | (uint32_t)eng_step[tr] << 8 |
-                          (uint32_t)(seq.mute >> tr & 1u) << 16 |
-                          (uint32_t)tp_len(tpat(tr)) << 20 | (uint32_t)tpat(tr)->lstart << 24 | (uint32_t)tpat(tr)->lend << 16);
+    for (int tr = 0; tr < NSEQT; tr++)
+        h = hash_u(hash_u(h, (uint32_t)seq.ppat[tr] | (uint32_t)pat_none(tr) << 7 | (uint32_t)eng_step[tr] << 8 |
+                                 (uint32_t)(seq.mute >> tr & 1u) << 16),
+                   (uint32_t)tp_len(tpat(tr)) | (uint32_t)tpat(tr)->lstart << 16 | (uint32_t)tpat(tr)->lend << 24);
     for (int i = 0; i < NSCENE; i++)
         h = hash_u(h, pats.scene[i].used);
     h = hash_u(h, (uint32_t)pats.scene_mod[sc] | (uint32_t)seq.mod_pos << 8 | (uint32_t)seq.mod_pat << 16 |
@@ -6220,7 +6297,7 @@ static void draw_weave_steps(void)
     const wvpat_t *wp = &pats.weave[pats.scene[cur_scene()].weave % NPATT];
     int len = wp->len < 1 ? 16 : wp->len, pos = playing() ? (int)((seq.step_tick + (uint32_t)len - 1u) % (uint32_t)len) : -1;
     uint32_t h = hash_tag2(0x5Bu, (uint32_t)ui.bar | (uint32_t)(pos + 1) << 4 | (uint32_t)ui.wv_step << 12 |
-                                          (uint32_t)len << 20);
+                                          (uint32_t)len << 20 | (uint32_t)pats.scene[cur_scene()].weave << 27);
     char t[24];
     for (int i = 0; i < WV_NSTEP; i++)
         h = hash_u(h, wv_mask(&wp->st[i]) | (uint32_t)wp->st[i].len << 16);
@@ -6566,6 +6643,11 @@ static float weft_pic_v(float ph, float d, float kd, float kd2, float mo, float 
 /* the engine pictures move while the track sounds and rest when it is quiet: their clock (pic_f) runs only then, and
  * pic_lvl is the track's level (eng_peak, held and falling: a plucked string rings and settles with its note) */
 static uint32_t pic_f;
+#ifdef MIR_CORE
+static uint32_t pic_at;                             /* (the FM-1's, ten times a second) */
+#else
+#define pic_at pic_f
+#endif
 static float pic_lvl;
 static void pic_wave(const uint8_t *p)
 {
@@ -6729,12 +6811,17 @@ static void pic_multi(const uint8_t *p, int trk)
         if (!in || g->inst != in)
             continue;
         n++;
+#ifndef MIR_CORE
         got += g->e != 0;
+#endif
         lo = g->lokey < lo ? g->lokey : lo;
         hi = g->hikey > hi ? g->hikey : hi;
         if (g->root < 128)
             root[g->root >> 5] |= 1u << (g->root & 31);
     }
+#ifdef MIR_CORE
+    got = mir_lv.card.got;
+#endif
     if (!in || !n) {
         ui_tb(x0 + w / 2, y0 + h / 2 - 6, in ? S_READING : S_NO_INSTRUMENT, FSPEC(FT_S, AL_C, CK_DIM));
         return;
@@ -6901,15 +6988,20 @@ static void pic_voile(const uint8_t *p)
 }
 /* the sample engine: the sample's waveform (each column its lowest and highest), the region that plays bright,
  * the rest faint, the loop's ends marked; its name, root and the mode above */
-#if FM1B_SD
+#ifdef MIR_CORE                                      /* (as the FM-1 says) */
+static int smp_preparing(int idx) { (void)idx; return mir_lv.slot.prep; }
+#elif FM1B_SD
 #include "cards/cards.h"                             /* (a card sample's entry, its outline, its copies to come) */
 static int smp_preparing(int idx) { return idx >= smp_factory() ? cse_preparing(idx - smp_factory()) : 0; }   /* (1 + percent) */
-static void prep_s(char *b, int prep) { s_cat(num_s((uint32_t)(prep - 1), bpe_cat(b, S_PREPARING)), "%"); }
 #else
 static int smp_preparing(int idx) { (void)idx; return 0; }
-static void prep_s(char *b, int prep) { (void)b; (void)prep; }
 #endif
 #if FM1B_SD
+static void prep_s(char *b, int prep) { s_cat(num_s((uint32_t)(prep - 1), bpe_cat(b, S_PREPARING)), "%"); }
+#else
+static void prep_s(char *b, int prep) { (void)b; (void)prep; }
+#endif
+#if FM1B_SD && !defined MIR_CORE
 static int lc_num(int v);                            /* (lcard.c: a sample's card number, a factory sound's too) */
 static int smp_has_outline(int idx)                  /* a card sample's outline there (its picture past its start) */
 {
@@ -6929,6 +7021,14 @@ static int smp_has_outline(int idx) { (void)idx; return 0; }
 static int8_t smp_col_lo[SLV_W], smp_col_hi[SLV_W];
 static int smp_col_for = -1;
 static uint32_t smp_col_bank;
+#ifdef MIR_CORE
+static void smp_columns(int idx, const smp_t *sm, int vw, int vx)   /* (the FM-1's own columns: when they are these) */
+{
+    (void)sm;
+    if (smp_col_for != (idx | vw << 7 | vx << 19))
+        mir_wait();
+}
+#else
 static void smp_columns(int idx, const smp_t *sm, int vw, int vx)   /* SLV_W columns from vx, of vw for the whole sample
                                                   * (3,584 at most: in 32 bits), kept till others are asked for */
 {
@@ -6990,29 +7090,46 @@ static void smp_columns(int idx, const smp_t *sm, int vw, int vx)   /* SLV_W col
         smp_col_hi[x] = (int8_t)(hi * 127.0f);
     }
 }
+#endif
 /* what an empty sample's picture says: a moved factory sample (a break since 0.7, the rest on the FM-1 since 0.8:
  * the installer puts them in the bank) is installed from the samples page */
 #if LOOM_CARD
-static void prep_s(char *b, int prep);
 static int lc_num(int v);
 #endif
+enum { MISS_LOADING, MISS_CARD, MISS_FILE, MISS_PREP };   /* why it is not there; from MISS_PREP on + the percent done */
+static int smp_miss(int idx)
+{
+#ifdef MIR_CORE
+    (void)idx;
+    return mir_lv.slot.miss;
+#elif LOOM_CARD
+    if (idx >= smp_factory() && cse_loading(idx - smp_factory()))
+        return MISS_LOADING;
+    const int j = lc_num(idx);                       /* (its packed copy being made: it plays once that is in use) */
+    if (j >= 0 && j < CS_NSLOT && cse_ent(j) && !cse_ready(j) && plat_sd_state() == 1) {
+        const int pr = cse_preparing(j);
+        return MISS_PREP + (pr ? pr - 1 : 0);
+    }
+    if (lcard_fact_loading(idx))                     /* (its file on the card, loading in the background) */
+        return MISS_LOADING;
+    return plat_sd_state() != 1 ? MISS_CARD : MISS_FILE;
+#else
+    (void)idx;
+    return MISS_FILE;
+#endif
+}
 static const char *smp_missing(int idx, char *b)
 {
 #if LOOM_CARD
-    if (idx >= smp_factory() && cse_loading(idx - smp_factory()))
+    const int m = smp_miss(idx);
+    if (m == MISS_LOADING)
         return "loading";
-    {                                            /* (its packed copy being made: it plays once that is in use) */
-        const int j = lc_num(idx);
-        if (j >= 0 && j < CS_NSLOT && cse_ent(j) && !cse_ready(j) && plat_sd_state() == 1) {
-            const int pr = cse_preparing(j);
-            b[0] = 0;
-            prep_s(b, pr ? pr : 1);
-            return b;
-        }
+    if (m >= MISS_PREP) {
+        b[0] = 0;
+        prep_s(b, m - MISS_PREP + 1);
+        return b;
     }
-    if (lcard_fact_loading(idx))                 /* (its file on the card, loading in the background) */
-        return "loading";
-    if (plat_sd_state() != 1)
+    if (m == MISS_CARD)
         return TXT(S_NO_CARD_IN_THE_FM_1);
     return idx >= smp_factory() ? TXT(S_PUT_WAVS_IN_SAMPLES_ON_THE_CARD)
                                 : GET_SOUNDS;   /* (our installer copies them to the card) */
@@ -7280,6 +7397,9 @@ static void pic_lace(const uint8_t *p)
  * rest in silence), more by sway; the chord's name above */
 static void tt_curtain(float cx, float half, float foot0, float level, uint16_t ink, float t, float seed, int32_t ytop)
 {
+#ifdef GFX_LIST
+    int n = 0;
+#endif
     if (level <= 0.01f)
         return;
     for (int32_t x = ((int32_t)(cx - half) + 1) & ~1; x <= (int32_t)(cx + half); x += 2) {   /* (two pixels a column) */
@@ -7294,13 +7414,18 @@ static void tt_curtain(float cx, float half, float foot0, float level, uint16_t 
         if (foot - hgt < ytop)
             hgt = foot - ytop;
         a0 = (int32_t)(255.0f * fm_minf(1.2f * env, 1.0f) * (0.6f + 0.4f * level));
+#ifdef GFX_LIST
+        gl_curtain(n++, x, foot, hgt, ink, a0, K_TEXT, (int32_t)(80.0f * env * level));
+#endif
+#if !defined GFX_LIST || defined MIR_PLAY            /* (in brackets: the pixels, also where the list has it) */
         for (int32_t y = 0; y <= hgt; y++) {     /* bright at the foot, fading upward (the square of the way up) */
             int32_t k = hgt - y, a = a0 * k / (hgt + 1) * k / (hgt + 1);
-            cv_blend(x, foot - y, ink, (uint32_t)a);
-            cv_blend(x + 1, foot - y, ink, (uint32_t)a);
+            (cv_blend)(x, foot - y, ink, (uint32_t)a);
+            (cv_blend)(x + 1, foot - y, ink, (uint32_t)a);
         }
-        cv_blend(x, foot, K_TEXT, (uint32_t)(80.0f * env * level));   /* (the bright hem) */
-        cv_blend(x + 1, foot, K_TEXT, (uint32_t)(80.0f * env * level));
+        (cv_blend)(x, foot, K_TEXT, (uint32_t)(80.0f * env * level));   /* (the bright hem) */
+        (cv_blend)(x + 1, foot, K_TEXT, (uint32_t)(80.0f * env * level));
+#endif
     }
 }
 static void pic_tartan(int trk, const uint8_t *p)
@@ -7399,9 +7524,10 @@ static int32_t slv_col(const slv_t *v, int32_t at)   /* sample at's column: a cu
 static uint32_t slv_make(slv_t *v, const uint8_t *p, int trk)   /* what the picture shows: all of it is in the hash */
 {
     const int page = ui.page == P_SUB, e2 = page ? SL_CUSTOM : p[TP_E2];
-    uint32_t h = 0;
+    uint32_t h;
     synth_slice_t q;
-    v->idx = smp_index(page ? proj.trk[trk].par : p);   /* (the page's: the knob's, as its edits are for) */
+    h = (uint32_t)(v->idx = smp_index(page ? proj.trk[trk].par : p));   /* (the page's: the knob's, as its edits are for;
+                                                  * one that is missing has a name too) */
     v->sm = smp_get(v->idx);
     if (!v->sm)
         return h;
@@ -7604,7 +7730,15 @@ static void pic_clock(int trk)                       /* (the clock eases out: it
     ft += spd * (float)(ui.frame - last);
     if (ft >= 16777216.0f)                           /* (a float counts whole frames exactly to 2^24) */
         ft -= 16777216.0f;
-    pic_f = (uint32_t)ft;
+#ifndef MIR_CORE                                     /* (even: they are drawn every second frame) */
+    pic_f = (uint32_t)ft & ~1u;
+#else                                                /* the companion app's goes where the FM-1's is, or its pictures would
+                                                      * rest elsewhere: gliding there, in the app */
+    static float at;
+    const float d = (float)pic_at - at;
+    at = !IN_APP || d < 1.0f || d > 40.0f ? (float)pic_at : at + d * fm_minf(0.2f * (float)(ui.frame - last), 1.0f);
+    pic_f = (uint32_t)at & ~1u;
+#endif
     last = ui.frame;
 }
 /* a track's parameters as they sound now: its own, a lock's or a motion's value over each (engine_live): what the
@@ -7624,6 +7758,14 @@ static const uint8_t *par_now(int trk)
         }
     return now;
 }
+/* the sample (or multisample) the track's picture shows: the one that sounds (a lock's, a motion's), Slices' the knob's,
+ * as its edits are for it (what the companion app's mirror is told about: controller.c mir_get) */
+static int e1_shown(int trk)
+{
+    const int lv = sl_page() ? -1 : engine_live(trk, TP_E1);
+    return lv >= 0 ? lv : proj.trk[trk].par[TP_E1];
+}
+static int smp_shown(int trk) { return clampi(e1_shown(trk), 0, smp_slots() - 1); }
 /* the MIDI engine: a MIDI port in the middle, lit as a note goes out; its eight knobs' values as thin bars either
  * side, four and four, each with its CC under it, the page's four bright */
 static void pic_midi(const uint8_t *p, int second, int hit)
@@ -7714,8 +7856,10 @@ static void draw_engine(int trk)
             h = hash_u(h, p[TP_DRUM(k, DP_MODEL)] | pad_a(k) << 8);
         h = hash_u(h, eng_kit_silent >> trk & 1u);
         break;
-    case EG_TARTAN:                                  /* (its Morph page and second page are drawn too) */
+    case EG_JACQUARD: h = hash_u(h, smp_gen); break;  /* (a user table's bank) */
+    case EG_TARTAN:                                  /* (its Morph page and second page are drawn too; the conductor's chord) */
         h = hash_bytes(hash_u(h, (uint32_t)tt_chord(trk, p)), p + TP_KSYNC, 4);
+        h = hash_u(hash_u(h, seq.brain_chord), (uint32_t)seq.brain_key | (uint32_t)seq.brain_scale << 8);
         /* fall through */
     case EG_LACE:
         h = hash_bytes(h, p + TP_X1, 4);
@@ -7997,7 +8141,7 @@ static void draw_punch(void)
 static void draw_play(int trk)
 {
     const uint8_t *p = par_now(trk);
-    uint32_t h = hash_tag2(0x9Au, (uint32_t)trk | (uint32_t)p[TP_VMODE] << 4 | (uint32_t)eng_voices << 24);
+    uint32_t h = hash_tag2(0x9Au, (uint32_t)trk | (uint32_t)p[TP_VMODE] << 4 | (uint32_t)p[TP_ENGINE] << 16 | (uint32_t)eng_voices << 24);
     char t[40];
     if (!begin_main(h))
         return;
@@ -8847,23 +8991,23 @@ static void draw_sends(void)                         /* the instrument's two sen
 /* a pump's record (the track LFO's and the shared LFO's pages): how far it ducked (0..1) over the last 240 frame
  * pairs, the newest at the right, a line hanging from the top (no duck) and a dot at now; key: whose (a track, NTRK the
  * shared LFO), a new one starting flat */
+static uint32_t duck_at;                            /* (its last frame pair: while one is shown the companion app's mirror is told
+                                                     * each frame what changes, a dip is over in 50 ms) */
 static void duck_trace(int key, float v, int32_t x0, int32_t top, int32_t w, int32_t span)
 {
     static uint8_t rec[240];
-    static uint32_t at;
     static int16_t who = -1;
     const uint32_t now = ui.frame / 2u;
-    uint32_t n = now - at;
+    uint32_t n = now - duck_at;
     uint8_t q = (uint8_t)(v <= 0.0f ? 0 : v >= 1.0f ? 255 : (int)(v * 255.0f));
     pen_t pn = {0};
-    if (key != who) {
+    if (key != who || n > 8u) {                      /* (another's, or the page was not there: nothing is known of that
+                                                      * time, and the duck of the moment is not what it was) */
         who = (int16_t)key;
         memset(rec, 0, sizeof rec);
         n = 1;
     }
-    at = now;
-    if (n > (uint32_t)w)
-        n = (uint32_t)w;
+    duck_at = now;
     if (n) {
         for (int32_t x = 0; x < w; x++)
             rec[x] = x + (int32_t)n < w ? rec[x + n] : q;
@@ -8885,7 +9029,13 @@ static float lfo_shape_v(int shape, float ph)
     default: return fm_sin_turns(ph);
     }
 }
-static float lfo_scroll;                            /* (the host's checks: the LFO page's curve, cycles gone by) */
+/* the LFO page's curve: it was ph cycles in at the time at and has gone on by r a millisecond since. Moved only when
+ * the rate is another (and every 1,024 cycles), so that the companion app's mirror, which draws it from these, is where
+ * the FM-1's is (mirror.h) */
+static struct { float ph, r; uint32_t at; } lfo_run;
+#ifdef PLAT_HOST
+static float lfo_scroll;                            /* (the host's checks: cycles gone by) */
+#endif
 static void draw_lfo(int trk)
 {
     const uint8_t *p = par_now(trk);
@@ -8907,16 +9057,17 @@ static void draw_lfo(int trk)
         pen_t pn = {0};
         /* the curve slides left as fast as the LFO runs (RATE, TEMPO): a cycle is 128 px wide (drift, a new value a
          * cycle: 24), narrower from 2 Hz on, never under 24 nor faster than 256 px a second (it would flicker) */
-        static float ph0;
-        static uint32_t at;
         const float hz = efx_lfo_hz(p[TP_LSPEED], seq.bpm), wmax = lt == LT_DRIFT ? 24.0f : 128.0f,
-                    cyc = fm_clampf(256.0f / hz, 24.0f, wmax);
-        const uint32_t ms = plat_ms(), dt = ms - at;
-        at = ms;
-        ph0 += fm_minf(hz, 256.0f / cyc) * (float)(dt < 100u ? dt : 100u) * 0.001f;
-        if (ph0 >= 1024.0f)
-            ph0 -= 1024.0f;
+                    cyc = fm_clampf(256.0f / hz, 24.0f, wmax), r = fm_minf(hz, 256.0f / cyc) * 0.001f;
+        const uint32_t ms = plat_ms();
+        float ph0 = lfo_run.ph + (float)(ms - lfo_run.at) * lfo_run.r;
+        if (r != lfo_run.r || ph0 >= 1024.0f) {
+            ph0 -= 1024.0f * fm_floorf(ph0 * (1.0f / 1024.0f));
+            lfo_run.ph = ph0, lfo_run.r = r, lfo_run.at = ms;
+        }
+#ifdef PLAT_HOST
         lfo_scroll = ph0;
+#endif
         for (int32_t x = 0; lt && x <= w; x++) {
             const float u = ph0 + (float)x / cyc;        /* in cycles */
             const uint32_t k = (uint32_t)u, h0 = (k * 2654435761u) >> 8, h1 = ((k + 1u) * 2654435761u) >> 8;
@@ -9084,7 +9235,7 @@ static void draw_players(int trk)
     h = hash_bytes(h, pr->chord, SNOTES);
     for (int i = 0; i < 4; i++) {
         h = hash_u(h, pr->phys[i]);
-        h = hash_u(h, play_m[i]);
+        h = hash_u(h, play_m[i] << 16 | play_m[i] >> 16);   /* (turned: note 63's top bit twice left h as it was) */
     }
     h = hash_u(h, (uint32_t)ui.oct + 8u | (uint32_t)proj.trk[trk].par[TP_P3] << 8 | (uint32_t)LARGE << 16);   /* (strum's chord knob: its line) */
     if (!begin_main(h))
@@ -9313,7 +9464,7 @@ static void draw_step_chord(int trk)
     uint32_t h;
     int s;
     s = (ui.chord_anchor & ~15) + first;
-    st = chord_step(trk, first);
+    st = pst(&pats.pat[is_seqt(trk) ? trk : 0][ui.chord_pat % NPATT], s);   /* (only read: chord_step takes a page) */
     h = step_chord_hash(hash_bytes(hash_tag2(0xC2u, (uint32_t)trk | (uint32_t)s << 5 | (uint32_t)ui.oct << 13),
                                    st->note, SN));
     char t[64];
@@ -9625,16 +9776,18 @@ static void draw_voices(void)
     ui_t(1, ty + 2 * rh, t, FSPEC(FT_XS, AL_L, CK_DIM));
 }
 #endif
+static uint32_t status_load[3];                       /* the load, its peak (since it was asked), the dropouts, as last
+                                                      * shown (mirror.h LOAD) */
 static uint32_t status_peak;                          /* the highest peak shown since the screen reader said it (ui.c) */
 static void draw_status(void)
 {
     char t[24], *e;
     if (!LOOM_DEBUGPG)                               /* (a release has no Debug page: diag.h) */
         return;
-    uint32_t cpu = plat_cpu_pct(), peak = plat_cpu_peak_pct(), xr = plat_xruns();
+    const uint32_t cpu = status_load[0] = plat_cpu_pct(), peak = status_load[1] = plat_cpu_peak_pct(), xr = status_load[2] = plat_xruns();
     if (peak > status_peak)
         status_peak = peak;
-    uint32_t h = hash_tag(0x57A00u | cpu | peak << 8 | (uint32_t)eng_voices << 16 | (uint32_t)eng_voices_max << 24);
+    uint32_t h = hash_tag2(0x57Au, cpu | peak << 8 | (uint32_t)eng_voices << 16 | (uint32_t)eng_voices_max << 24);
     h = hash_u(h, xr ^ eng_guard_count << 8 ^ (uint32_t)engine_core2_state() << 28 ^ (uint32_t)CYMBALS_OK() << 31);
     if (!begin_main(h))
         return;
@@ -9659,7 +9812,7 @@ static void draw_status(void)
         num_s(xr, t);
         setup_row_b(66, S_DROPOUTS, t);
     }
-    setup_row_b(LY(82, 53), S_VERSION, APP_VERSION);
+    setup_row_b(LY(82, 53), S_VERSION, APP_VER);
     setup_row_b(LY(98, 66), S_N_909_CYMBALS, CYMBALS_OK() ? T(installed) : T(missing));
     setup_f = 0;   /* (the resource region: the
                                                                                      * installer writes them) */
@@ -9668,10 +9821,13 @@ static void draw_status(void)
 /* the page's ink: that of the track its header names; the project's own color (theme->aux, as COND, THROW and MOD) on a
  * page of the whole project (Song, Throws, GLO's but Mix, whose knobs are the track's): the same on every track (#114) */
 static uint16_t page_ink(void) { return page_proj() ? theme->aux : trk_ink(page_trk(ui.page)); }
+#ifndef MIR_CORE
+#define TYPE_DRAWN large_type                        /* (the app's mirror has the room: the small type's layout, always) */
+#endif
 static void ink_follow(void)                         /* another track: its ink, every band drawn again */
 {
     int trk = sel_trk();
-    const bands_t *b = &BANDS[!loom_type(large_type()) ? 0     /* (gfx_loom.c) */
+    const bands_t *b = &BANDS[!loom_type(TYPE_DRAWN()) ? 0     /* (gfx_loom.c) */
                               : steps_page(ui.page) && is_seqt(trk) && trk != AUX_WEAVE ? 2 : 1];
     theme = THEME_OF_PROJ();
     if (k_th == theme && k_now == page_ink() && band == b)
@@ -9718,8 +9874,12 @@ static void draw_weave(int trk)
                                           (uint32_t)((seq.wv_live | seq.wv_rec) >> trk & 1u) << 24 |
                                           (uint32_t)wv_cued(trk) << 25 | (uint32_t)ui.bar << 26);
     char t[56], an[12], bn[12], *e;
-    if (f)
-        h = hash_pat(hash_pat(h, tpat(trk)), &pats.pat[f - 1][wv_pat(trk)]);
+    if (f) {
+        const tpat_t *a = tpat(trk), *b = &pats.pat[f - 1][wv_pat(trk)];
+        h = hash_pat(hash_pat(h, a), b);
+        for (int i = 0; i < tp_len(a) || i < tp_len(b); i++)   /* (and their steps: one written here, an undo) */
+            h = hash_bytes(hash_bytes(h, (const uint8_t *)pst(a, i), sizeof(step_t)), (const uint8_t *)pst(b, i), sizeof(step_t));
+    }
     if (!begin_main(h))
         return;
     if (!f) {
@@ -9872,8 +10032,8 @@ static __attribute__((noinline)) void draw_mod(void)
     const lane_t *L = l >= 0 ? &pats.lane[l] : 0;
     const int tg = L ? lane_mod_tgt(L) : 0, v0 = L ? mod_val(tg, L->param) : 0;
     const int32_t gx = 0, gw = 240, gy = LY(20, 18), fy = MAIN_H - F_CAP->h - 1, gh = fy - gy - 7;
-    uint32_t h = hash_tag2(0x4Du, (uint32_t)pt | (uint32_t)(l + 1) << 4 | (uint32_t)len << 12 |
-                                          (uint32_t)(pos + 1) << 20 | (uint32_t)ui.bar << 28);
+    uint32_t h = hash_u(hash_tag2(0x4Du, (uint32_t)pt | (uint32_t)(l + 1) << 4 | (uint32_t)ui.bar << 12),
+                        (uint32_t)len | (uint32_t)(pos + 1) << 16);
     int16_t cv[MOD_STEPS];
     uint8_t mv[MOD_STEPS];                           /* (the lane's values, its pages' lanes together) */
     char t[40];

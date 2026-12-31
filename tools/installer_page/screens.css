@@ -1,0 +1,26 @@
+  /* the FM-1's screen, as sharp as this one (screens.js). The font: ASCII from the app's own file (clients/shared, SIL OFL 1.1: fonts/OFL.txt) */
+  @font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap; src: url(BarlowSemiCondensed-500.woff2) format("woff2"); }
+  .demo { min-width: 0; }
+  .glass { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid var(--rule); border-radius: 16px; background: #000; cursor: grab;
+           touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .glass.moving { cursor: grabbing; }
+  .glass canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .split { position: absolute; top: 0; bottom: 0; left: 50%; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; }
+  .split::before { content: ""; position: absolute; inset: 0 21px; background: #ebebee; }
+  .split::after { content: "◂ ▸"; position: absolute; left: 0; bottom: 3.6rem; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center;
+                  background: #ebebee; color: #101014; font: 600 1rem/1 "Barlow", Arial, sans-serif; letter-spacing: -.05em; }
+  .split:focus-visible { outline: none; }
+  .split:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .side-a, .side-b { position: absolute; bottom: .8rem; padding: .25rem .75rem; border-radius: 1rem; background: rgb(0 0 0 / .78); font-size: .95rem; line-height: 1.4; pointer-events: none; }
+  .side-a { left: .8rem; }
+  .side-b { right: .8rem; }
+  .under { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin-top: .9rem; }
+  .under label { display: flex; flex: 1 1 8rem; min-width: 0; align-items: center; gap: .8rem; }
+  .zoom { flex: 1; min-width: 3rem; height: 1.5rem; margin: 0; accent-color: #ff5caa; cursor: pointer; }
+  .under output { min-width: 3em; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .under button, .tabs button { padding: .5rem 1rem; font-size: 1rem; }
+  .pause { min-width: 5.2rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: .9rem; }
+  .tabs [aria-pressed=false] { background: none; color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); }
+  .tabs [aria-pressed=false]:hover { color: var(--ink); }
+  @media (max-width: 44rem) { .glass { aspect-ratio: 1; } .side-a, .side-b { font-size: .85rem; } }

@@ -1,0 +1,4 @@
+package = com.example.loom8control.mirror.native
+headers = api.h
+headerFilter = api.h
+staticLibraries = libmirror.a

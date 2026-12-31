@@ -126,7 +126,8 @@ the two windows.
 
 ## A development build with mirroring
 
-Releases have no screen mirroring (since 0.19: its RAM went to tulle's grains). To work with the screen on a computer,
+Releases have no mirroring of the screen's pixels (since 0.19: its RAM went to tulle's grains; LOOM-8 Control's app draws the
+screen itself, README.md "The Screen Mirror"). To work with the screen on a computer,
 build without Bluetooth, which leaves room for it: `FM1B_MIRROR=1 ./build.sh --no-ble` makes `app/build/loom-usb.fwsc`.
 
 ## Publishing a release

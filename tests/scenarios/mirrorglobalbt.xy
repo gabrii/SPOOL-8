@@ -1,0 +1,113 @@
+# the screen mirror on the Bluetooth lists: MIDI and audio on and off, looking, nothing found, devices found, connecting,
+# playing, a remembered one found again among as many new ones as the list has rows, one forgotten; a MIDI device, a
+# computer connected; a pairing's code in the header
+wait 1500
+tap GLO
+tap SEL
+wait 800
+row BT MIDI
+wait 900
+row AUDIO DEVICE
+wait 900
+tap SEL
+wait 1600
+tap SEL
+wait 10200
+tap SEL
+wait 900
+# more near, eight with the remembered one: as many as there are rows
+btnear Kitchen
+btnear Headphones_WH1000
+btnear JBL_Flip
+btnear A5
+btnear A6
+btnear A7
+btnear A8
+tap HOME
+tap HOME
+tap HOME
+tap GLO
+tap SEL
+row AUDIO DEVICE
+wait 900
+tap SEL
+wait 1500
+turn SELECT 3 200
+wait 900
+listgo Speaker
+tap SEL
+wait 1500
+tap SEL
+row BT AUDIO
+wait 900
+tap SEL
+wait 900
+row AUDIO DEVICE
+tap SEL
+wait 1500
+turn SELECT 7 200
+wait 900
+tap SEL
+wait 1500
+tap SEL
+row AUDIO DEVICE
+tap SEL
+wait 900
+row FORGET
+wait 900
+turn ALGO 1 200
+wait 900
+tap SEL
+wait 900
+tap SEL
+wait 900
+tap HOME
+tap HOME
+tap HOME
+tap GLO
+tap SEL
+row MIDI DEVICE
+wait 900
+tap SEL
+wait 1500
+tap SEL
+wait 1500
+tap SEL
+row MIDI DEVICE
+wait 900
+tap SEL
+wait 900
+tap SEL
+wait 900
+ble connect
+wait 900
+tap SEL
+row MIDI DEVICE
+wait 900
+tap SEL
+wait 900
+ble disconnect
+wait 1500
+row BT MIDI
+tap SEL
+wait 900
+passkey 42613
+wait 1500
+tap HOME
+wait 900
+tap SEQ
+wait 900
+passkey 7
+wait 900
+passkey -1
+wait 900
+tap GLO
+tap SEL
+row BT MIDI
+tap SEL
+wait 1500
+row MIDI DEVICE
+tap SEL
+wait 9500
+tap HOME
+wait 900

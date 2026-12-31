@@ -1,0 +1,45 @@
+# the pages in large type (SETTINGS > SCREEN), each long enough to be compared (tests/mirror/run.py: the app draws its own
+# small type whatever the FM-1's)
+wait 300
+large 1
+wait 700
+tap HOME
+wait 700
+tap SEL
+wait 700
+tap HOME
+tap SEQ
+wait 700
+turn SELECT 1 200
+wait 700
+tap EDIT
+wait 700
+tap ENV
+wait 700
+tap LFO
+wait 700
+tap FX
+wait 700
+turn PRESET 3 200
+wait 3000
+tap GLO
+expect page Mix
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT 1 200
+wait 700
+turn SELECT -7 200
+expect page Mix
+tap SEL
+wait 900

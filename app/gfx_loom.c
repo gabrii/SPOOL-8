@@ -469,3 +469,6 @@ static int loom_type(int large)                      /* -> large type on */
 #define cv_text loom_text
 #define text_w loom_text_w
 #define draw_text_box loom_text_box
+#ifdef GFX_LIST
+#include "gfx_list.h"                                /* clients/mirror: what is drawn, as a list, instead of its pixels */
+#endif

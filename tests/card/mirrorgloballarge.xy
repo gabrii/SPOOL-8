@@ -1,0 +1,32 @@
+# the screen mirror on the card's files in large type: five rows and not eight, on the FM-1 (the layout audit names a few of
+# them here, a pixel over their row: the FM-1's own)
+sd build/gen/card.img
+cardcheck boot
+wait 300
+projnew
+large 1
+wait 300
+spin ALGO 2
+expect trk 3
+param 3 0 7
+param 3 1 17
+tap EDIT
+wait 800
+tap SEL
+listgo sample
+tap SEL
+expect fbdir /
+wait 900
+turn SELECT 1 200
+expect fbsel Drums
+wait 900
+tap SEL
+wait 900
+expect fbdir Drums/
+wait 900
+turn SELECT 9 200
+wait 900
+turn SELECT -3 200
+wait 900
+tap HOME
+wait 900

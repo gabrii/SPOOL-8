@@ -23,6 +23,8 @@ REVIEWED = {
                    "song_cmd": 3,                                 # (rawlane's free place, lanefill)
                    "expect_more": 1},                             # (expect euc: lane_val of LANE_EUC on a track 1..10's
                                                                   # pattern, never a cut's; euclid.xy)
+    "app/mirror.h": {"": 1},                                      # (the app's mirror: each lane's first bytes copied as they
+                                                                  # are, a cut's too; tests/mirror plays customslice.xy)
     "app/pages.c": {"mv_take": 1, "hits_gc": 1,
                     "eu_get": 1},                                 # (Euclid's lane by trk and LANE_EUC: never a cut's; euclid.xy)
     "app/project.c": {"patterns_clamp": 1, "project_load": 4},

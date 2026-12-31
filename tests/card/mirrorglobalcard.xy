@@ -1,0 +1,205 @@
+# the screen mirror and the card: its files (every row, folders, long names and lists, a file taken, heard, played), the card
+# pulled while they are open, none in, back; Voices as it plays and the card is pulled; the projects on the
+# card and out of reach; the CARD setting, a USB drive; the FM-1 restarted without the card, its cable out and in
+# the card's files browser in each of its states, each open for 700 ms or more
+sd build/gen/card.img
+cardcheck boot
+wait 300
+projnew
+wait 300
+wav x.wav
+wait 200
+wavstop
+fmkdir /samples/House_Samples/Zero-G_Deep_House/single_hits/track_87
+fput ../x.wav /samples/House_Samples/Zero-G_Deep_House/single_hits/track_87/Zero-G_Deep_House_Kick_1_long_and_low_tail.wav
+fput ../x.wav /samples/House_Samples/Zero-G_Deep_House/single_hits/track_87/a_very_long_name_that_has_no_end_and_goes_on_and_on_until_it_is_cut_because_it_is_so_long_1.wav
+fmkdir /samples/Nothing
+wait 1600
+cardload 1 /samples/pad.wav
+wait 300
+spin ALGO 2
+expect trk 3
+param 3 0 7
+param 3 1 17
+tap EDIT
+wait 800
+tap SEL
+wait 800
+listgo sample
+wait 800
+tap SEL
+wait 900
+expect fbdir /
+# every row of /samples
+turn SELECT 1 200
+wait 800
+turn SELECT 1 200
+wait 800
+turn SELECT 1 200
+wait 800
+expect fbsel hit.wav
+turn SELECT 1 200
+wait 800
+expect fbsel House_Samples
+tap SEL
+wait 900
+turn SELECT -1 200
+wait 900
+expect fbsel ..
+turn SELECT 1 200
+tap SEL
+wait 900
+tap SEL
+wait 900
+tap SEL
+wait 900
+turn SELECT 1 200
+wait 900
+turn SELECT 1 200
+wait 900
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+wait 900
+expect fbdir /
+listgo Drums
+turn SELECT -3 200
+wait 900
+expect fbsel Drums
+tap SEL
+wait 900
+expect fbdir Drums/
+# a long folder: line by line past the end of the screen, a screen at a time, its end, back
+turn SELECT 9 200
+wait 900
+turn SELECT 9 200
+wait 900
+turn ALGO 3 200
+wait 900
+spin ALGO 40
+wait 900
+turn SELECT -3 200
+wait 900
+turn SELECT -9 200
+wait 900
+# one taken: the dot, loading, audition
+tap SEL
+wait 1600
+turn SELECT 2 200
+wait 900
+tap SEL
+wait 1500
+# played by the keys while the browser is open
+key w0 down
+wait 700
+key w0 up
+wait 500
+press PLAY
+release PLAY
+wait 900
+tap PLAY
+# the card pulled while it is open
+sd out
+wait 2400
+tap SEL
+wait 900
+tap HOME
+wait 900
+tap SEL
+wait 900
+listgo sample
+wait 900
+tap SEL
+wait 1500
+sd build/gen/card.img
+wait 3000
+cardin
+wait 2000
+tap HOME
+wait 900
+tap SEL
+wait 900
+listgo sample
+tap SEL
+wait 1500
+tap HOME
+tap HOME
+# Voices, a card's sample playing
+param 3 10 127
+param 3 11 127
+tap GLO
+expect page Mix
+turn SELECT 8 200
+expect page Voices
+wait 900
+key w0 down
+key w2 down
+key w4 down
+wait 900
+cardout
+wait 2500
+key w0 up
+key w2 up
+key w4 up
+wait 900
+cardin
+wait 2500
+key w1 down
+wait 900
+key w1 up
+turn SELECT -8 200
+expect page Mix
+# the projects on the card
+bpm 101
+projsave 1
+projnew
+bpm 102
+projsave 2
+wait 900
+tap SEL
+row PROJECT 1
+wait 900
+cardout
+wait 2000
+row PROJECT 1
+tap SEL
+wait 900
+tap SEL
+wait 1500
+cardin
+wait 2500
+row PROJECT 1
+tap SEL
+wait 900
+tap SEL
+wait 2000
+# the CARD setting
+tap GLO
+tap SEL
+row CARD
+wait 900
+drive usb
+wait 1500
+turn ALGO 1 200
+wait 900
+drive mcard
+wait 2500
+tap HOME
+tap HOME
+tap HOME
+cardout
+wait 500
+reboot
+wait 3000
+tap GLO
+wait 900
+tap SEL
+row PROJECT 2
+wait 900
+cardin
+wait 3000
+usb unplug
+wait 1500
+usb plug
+wait 1500

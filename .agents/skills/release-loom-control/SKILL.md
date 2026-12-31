@@ -137,6 +137,11 @@ clients/web/build.sh
 Between releases the same two commands, with the last release's `VER`, publish a changed page or browser app alone. The packages in
 `app/build/` have to be that release's own: compare them with its `SHA256SUMS` first.
 
+Its Features page (`tools/installer_page/features.html`) lists what this fork adds to LOOM-8: bring it up to date with the README's
+"Differences From Upstream" and with this release's changes, and take out of "Fixes" what upstream has fixed since. When the look of
+the FM-1's screens has changed, record the ones that both pages play again: `node tools/installer_page/make_screens.mjs` (its first
+lines say what to build before).
+
 It goes to the folder `loom/` of [gabrii/gabrii.github.io](https://github.com/gabrii/gabrii.github.io), which GitHub Pages serves as gabrii.com. This repository's own `gh-pages` branch only sends the address the page had until 0.45, <https://gabrii.github.io/fm1-loom-control/>, on to it: leave it as it is.
 
 The page, <https://gabrii.com/loom/>, connects, backs up (step 2, with the backup page's own code) and installs: it writes `loom-$VER.fwsc` or `loom-card-$VER.fwsc` (the person picks) over any firmware, checks the resource region (`loom-$VER-res.bin`, `loom-card-$VER-res.bin`, beside the packages in `app/build/`) and adds LOOM-8's sounds with upstream's own steps (`app/web/install_app.js`, `install_card.js`). Beside it, `manual/` is this tree's `docs/MANUAL.md` as a page (publish again after changing it), `changes/` is every release's notes without their Install and Files sections (publish again after editing them), and `samples/`, `samples/card/` and `backup/` are upstream's pages from this tree under our header, so publish from a tree whose backup format (`APP_BACKUP_VERSION`) and `PROJ_FORMAT` are the release's. It says "Updated to `$VER` on" the day the release was published. Once the app is in a store, put its address in `GOOGLE_PLAY` or `APP_STORE` in `tools/make_installer_pages.py`: the page's Android and iPhone buttons follow. Its source is `tools/installer_page/`; test it with `node tests/host/installer_page_test.mjs`. Both packages must carry their resource region (every `--release` build does).

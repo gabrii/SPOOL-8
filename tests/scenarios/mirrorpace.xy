@@ -1,0 +1,66 @@
+# a person at the companion app, for its mirror over a slow link (tests/mirror/run.py --rate): a song plays, and about each
+# second another page or track is looked at, some of them seen before
+load 0
+wait 300
+projnew
+patnoise 41
+track 1
+wait 2500
+tap SEQ
+wait 1000
+tap PLAY
+wait 1000
+spin ALGO 1
+wait 800
+spin ALGO 1
+wait 800
+spin ALGO -1
+wait 800
+tap EDIT
+wait 1200
+turn SELECT 1
+wait 1000
+turn SELECT 1
+wait 1000
+tap ENV
+wait 1000
+tap FX
+wait 1000
+tap LFO
+wait 1000
+tap ARP
+wait 1000
+tap EDIT
+wait 1000
+spin ALGO 1
+wait 900
+spin ALGO 1
+wait 900
+spin ALGO -1
+wait 700
+spin ALGO -1
+wait 700
+spin ALGO -1
+wait 700
+tap HOME
+wait 1500
+turn SELECT 1
+wait 1200
+tap GLO
+wait 1500
+tap SEQ
+wait 1000
+spin ALGO 4
+wait 1000
+spin ALGO 1
+wait 1000
+tap FX
+wait 1000
+tap EDIT
+wait 1000
+tap ENV
+wait 1000
+tap SEQ
+wait 1000
+tap PLAY
+wait 500

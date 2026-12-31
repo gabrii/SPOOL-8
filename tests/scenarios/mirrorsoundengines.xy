@@ -1,0 +1,3023 @@
+# EDIT's pages of every synth engine in each of its modes, in silence and sounding, for the companion app's mirror
+# (tests/mirror/run.py compares the two screens): knit's osc 2 waves, sync and sub; rayon's operators; jacquard's tables;
+# bellows, cane and voile; the MIDI engine; acid; lace's materials under each exciter; tartan's chords. In an engine's first
+# mode every page, its knobs turned and an undo, and the app opened on it (usb unplug closes it: host_mirror.h)
+wait 300
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+load 0
+knob 2 engine knit
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 6
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+turn SELECT 1
+expect page Osc_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+turn SELECT 1
+expect page Mod
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+turn SELECT 1
+expect page Levels
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 o2wave 0
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 0
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 0
+param 2 e3 1
+param 2 e4 0
+param 2 o2wave 1
+param 2 ksub 1
+param 2 ksync 60
+param 2 x2 60
+param 2 ksweep 24
+param 2 kcross 0
+param 2 e1 25
+param 2 e3 3
+param 2 e4 70
+tap LFO
+forget
+tap EDIT
+expect pages 6
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Osc_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Mod
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Levels
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 o2wave 2
+param 2 ksub 2
+param 2 ksync 0
+param 2 x2 127
+param 2 ksweep 0
+param 2 kcross 50
+param 2 e1 50
+param 2 e3 7
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 6
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Osc_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Mod
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Levels
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 o2wave 3
+param 2 ksub 3
+param 2 ksync 60
+param 2 x2 0
+param 2 ksweep 24
+param 2 kcross 0
+param 2 e1 75
+param 2 e3 1
+param 2 e4 70
+tap LFO
+forget
+tap EDIT
+expect pages 6
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Osc_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Mod
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Levels
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 o2wave 4
+param 2 ksub 0
+param 2 ksync 0
+param 2 x2 60
+param 2 ksweep 0
+param 2 kcross 0
+param 2 e1 100
+param 2 e3 3
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 6
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Osc_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Mod
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Levels
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 o2wave 5
+param 2 ksub 1
+param 2 ksync 60
+param 2 x2 127
+param 2 ksweep 24
+param 2 kcross 50
+param 2 e1 125
+param 2 e3 7
+param 2 e4 70
+tap LFO
+forget
+tap EDIT
+expect pages 6
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Osc_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Mod
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Levels
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine rayon
+param 2 rops 0
+param 2 rfb 0
+param 2 rratio 0
+param 2 x1 0
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 rops 0
+param 2 rfb 0
+param 2 rratio 0
+param 2 x1 0
+turn SELECT 1
+expect page Sub
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 rops 0
+param 2 rfb 0
+param 2 rratio 0
+param 2 x1 0
+turn SELECT 1
+expect page Ops
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 rops 0
+param 2 rfb 0
+param 2 rratio 0
+param 2 x1 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 rops 0
+param 2 rfb 0
+param 2 rratio 0
+param 2 x1 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 rops 0
+param 2 rfb 0
+param 2 rratio 0
+param 2 x1 0
+param 2 rops 1
+param 2 rfb 0
+param 2 rratio 5
+param 2 x1 60
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Sub
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Ops
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 rops 1
+param 2 rfb 80
+param 2 rratio 9
+param 2 x1 127
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Sub
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Ops
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 rops 2
+param 2 rfb 60
+param 2 rratio 23
+param 2 x1 30
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Sub
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Ops
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine jacquard
+param 2 e1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 0
+param 2 e1 1
+param 2 e2 13
+param 2 e3 9
+param 2 e4 90
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 2
+param 2 e2 26
+param 2 e3 18
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 3
+param 2 e2 39
+param 2 e3 27
+param 2 e4 90
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 4
+param 2 e2 52
+param 2 e3 36
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 5
+param 2 e2 65
+param 2 e3 45
+param 2 e4 90
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 6
+param 2 e2 78
+param 2 e3 54
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 7
+param 2 e2 91
+param 2 e3 63
+param 2 e4 90
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 8
+param 2 e2 104
+param 2 e3 72
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine bellows
+param 2 e1 0
+param 2 e3 1
+param 2 e4 1
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e3 1
+param 2 e4 1
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e3 1
+param 2 e4 1
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e3 1
+param 2 e4 1
+param 2 e1 1
+param 2 e3 4
+param 2 e4 2
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 2
+param 2 e3 8
+param 2 e4 3
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 3
+param 2 e3 1
+param 2 e4 4
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine cane
+param 2 e1 0
+param 2 e2 0
+param 2 e3 127
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 127
+param 2 e4 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 127
+param 2 e4 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 127
+param 2 e4 0
+param 2 e1 1
+param 2 e2 20
+param 2 e3 107
+param 2 e4 100
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 2
+param 2 e2 40
+param 2 e3 87
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 3
+param 2 e2 60
+param 2 e3 67
+param 2 e4 100
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 4
+param 2 e2 80
+param 2 e3 47
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 5
+param 2 e2 100
+param 2 e3 27
+param 2 e4 100
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine voile
+param 2 e1 0
+param 2 e2 0
+param 2 e3 120
+param 2 e4 0
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 120
+param 2 e4 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 120
+param 2 e4 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 e2 0
+param 2 e3 120
+param 2 e4 0
+param 2 e1 1
+param 2 e2 30
+param 2 e3 90
+param 2 e4 40
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 2
+param 2 e2 60
+param 2 e3 60
+param 2 e4 80
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 3
+param 2 e2 90
+param 2 e3 30
+param 2 e4 120
+tap LFO
+forget
+tap EDIT
+expect pages 3
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine midi
+param 2 e1 0
+param 2 x1 100
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 100
+turn SELECT 1
+expect page Engine_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 100
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 100
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 100
+param 2 e1 60
+param 2 x1 100
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Engine_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine acid
+param 2 e1 0
+param 2 x1 0
+param 2 x2 0
+param 2 cut 40
+param 2 res 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 x2 0
+param 2 cut 40
+param 2 res 0
+turn SELECT 1
+expect page Sub
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 x2 0
+param 2 cut 40
+param 2 res 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 x2 0
+param 2 cut 40
+param 2 res 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 x2 0
+param 2 cut 40
+param 2 res 0
+param 2 e1 1
+param 2 x1 90
+param 2 x2 1
+param 2 cut 90
+param 2 res 127
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Sub
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 0
+param 2 x1 127
+param 2 x2 2
+param 2 cut 64
+param 2 res 64
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Sub
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine lace
+param 2 e1 0
+param 2 x1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 20
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 20
+param 2 x4 0
+turn SELECT 1
+expect page Exciter
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 20
+param 2 x4 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 20
+param 2 x4 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 e2 0
+param 2 e3 0
+param 2 e4 20
+param 2 x4 0
+param 2 e1 1
+param 2 x1 1
+param 2 e2 14
+param 2 e3 90
+param 2 e4 31
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 2
+param 2 x1 2
+param 2 e2 28
+param 2 e3 0
+param 2 e4 42
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 3
+param 2 x1 0
+param 2 e2 42
+param 2 e3 90
+param 2 e4 53
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 4
+param 2 x1 1
+param 2 e2 56
+param 2 e3 0
+param 2 e4 64
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 5
+param 2 x1 2
+param 2 e2 70
+param 2 e3 90
+param 2 e4 75
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 6
+param 2 x1 0
+param 2 e2 84
+param 2 e3 0
+param 2 e4 86
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 7
+param 2 x1 1
+param 2 e2 98
+param 2 e3 90
+param 2 e4 97
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 8
+param 2 x1 2
+param 2 e2 112
+param 2 e3 0
+param 2 e4 108
+param 2 x4 0
+tap LFO
+forget
+tap EDIT
+expect pages 4
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Exciter
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+knob 2 engine tartan
+param 2 e1 0
+param 2 x1 0
+param 2 ksync 0
+param 2 ksweep 100
+param 2 kcross 0
+param 2 ksub 0
+param 2 e3 0
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 ksync 0
+param 2 ksweep 100
+param 2 kcross 0
+param 2 ksub 0
+param 2 e3 0
+turn SELECT 1
+expect page Voices
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 ksync 0
+param 2 ksweep 100
+param 2 kcross 0
+param 2 ksub 0
+param 2 e3 0
+turn SELECT 1
+expect page Morph
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 ksync 0
+param 2 ksweep 100
+param 2 kcross 0
+param 2 ksub 0
+param 2 e3 0
+turn SELECT 1
+expect page Notes
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 ksync 0
+param 2 ksweep 100
+param 2 kcross 0
+param 2 ksub 0
+param 2 e3 0
+turn SELECT 1
+expect page Output
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 2
+turn K2 2
+wait 500
+turn K3 -2
+turn K4 -2
+wait 500
+undo
+wait 500
+param 2 e1 0
+param 2 x1 0
+param 2 ksync 0
+param 2 ksweep 100
+param 2 kcross 0
+param 2 ksub 0
+param 2 e3 0
+param 2 e1 1
+param 2 x1 1
+param 2 ksync 7
+param 2 ksweep 100
+param 2 kcross 7
+param 2 ksub 7
+param 2 e3 1
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 2
+param 2 x1 2
+param 2 ksync 14
+param 2 ksweep 100
+param 2 kcross 14
+param 2 ksub 14
+param 2 e3 2
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 3
+param 2 x1 3
+param 2 ksync 21
+param 2 ksweep 100
+param 2 kcross 21
+param 2 ksub 21
+param 2 e3 3
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 4
+param 2 x1 4
+param 2 ksync 28
+param 2 ksweep 100
+param 2 kcross 28
+param 2 ksub 28
+param 2 e3 0
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 5
+param 2 x1 5
+param 2 ksync 35
+param 2 ksweep 100
+param 2 kcross 35
+param 2 ksub 35
+param 2 e3 1
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 6
+param 2 x1 6
+param 2 ksync 42
+param 2 ksweep 100
+param 2 kcross 42
+param 2 ksub 42
+param 2 e3 2
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 7
+param 2 x1 7
+param 2 ksync 49
+param 2 ksweep 100
+param 2 kcross 49
+param 2 ksub 49
+param 2 e3 3
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 8
+param 2 x1 8
+param 2 ksync 56
+param 2 ksweep 100
+param 2 kcross 56
+param 2 ksub 56
+param 2 e3 0
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 9
+param 2 x1 9
+param 2 ksync 63
+param 2 ksweep 100
+param 2 kcross 63
+param 2 ksub 63
+param 2 e3 1
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 10
+param 2 x1 10
+param 2 ksync 70
+param 2 ksweep 100
+param 2 kcross 70
+param 2 ksub 70
+param 2 e3 2
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 11
+param 2 x1 11
+param 2 ksync 77
+param 2 ksweep 100
+param 2 kcross 77
+param 2 ksub 77
+param 2 e3 3
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 12
+param 2 x1 0
+param 2 ksync 84
+param 2 ksweep 100
+param 2 kcross 84
+param 2 ksub 84
+param 2 e3 0
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 13
+param 2 x1 1
+param 2 ksync 91
+param 2 ksweep 100
+param 2 kcross 91
+param 2 ksub 91
+param 2 e3 1
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 14
+param 2 x1 2
+param 2 ksync 98
+param 2 ksweep 100
+param 2 kcross 98
+param 2 ksub 98
+param 2 e3 2
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 15
+param 2 x1 3
+param 2 ksync 105
+param 2 ksweep 100
+param 2 kcross 105
+param 2 ksub 105
+param 2 e3 3
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 16
+param 2 x1 4
+param 2 ksync 112
+param 2 ksweep 100
+param 2 kcross 112
+param 2 ksub 112
+param 2 e3 0
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+param 2 e1 17
+param 2 x1 5
+param 2 ksync 119
+param 2 ksweep 100
+param 2 kcross 119
+param 2 ksub 119
+param 2 e3 1
+tap LFO
+forget
+tap EDIT
+expect pages 5
+expect page Engine
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Voices
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Morph
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750

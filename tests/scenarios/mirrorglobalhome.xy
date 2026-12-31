@@ -1,0 +1,306 @@
+# the screen mirror on HOME's lists, on Arrange and on Song: each row at each of its values and each question, for 700 ms or
+# more; scenes cued as it plays at each SWITCH SCENES AT (T1's end: "in N beats", with the bar it counts), a song with each
+# ending, length and riser tail, playing; undo and redo
+wait 300
+load 1
+wait 1500
+tap HOME
+expect page Arrange
+wait 800
+tap SEL
+wait 800
+row SWITCH SCENES AT
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO -9 200
+wait 800
+tap HOME
+wait 800
+tap SEL
+wait 800
+row TIME SIGNATURE
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO -9 200
+wait 800
+tap HOME
+wait 800
+tap SEL
+wait 800
+row LOOP LEAD-IN
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO -9 200
+wait 800
+tap HOME
+wait 800
+tap SEL
+wait 800
+row COPY SCENE
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tapkey w3
+wait 800
+tapkey w3
+wait 800
+tap SEL
+wait 800
+row PASTE SCENE
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tap SEL
+wait 800
+row PASTE SCENE
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tap SEL
+wait 800
+row CLEAR SCENE
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tap SEL
+wait 800
+row PLAY SONG
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tap PLAY
+wait 800
+tap SEL
+wait 800
+row CLEAR SONG
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tap SEL
+wait 800
+row RANDOMIZE T2 TO T8
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+tap SEL
+wait 800
+row ALL NOTES OFF
+wait 800
+tap SEL
+wait 800
+tap SEL
+wait 2300
+tap HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800
+tap PLAY
+wait 800
+tapkey w1
+wait 1000
+tapkey w2
+wait 5000
+tap SEL
+wait 800
+row SWITCH SCENES AT
+turn ALGO 1 200
+tap HOME
+tapkey w1
+wait 1000
+tapkey w2
+wait 5000
+tap SEL
+wait 800
+row SWITCH SCENES AT
+turn ALGO 1 200
+tap HOME
+tapkey w1
+wait 1000
+tapkey w2
+wait 5000
+tap SEL
+wait 800
+row SWITCH SCENES AT
+turn ALGO 1 200
+tap HOME
+tapkey w1
+wait 1000
+tapkey w2
+wait 5000
+tap SEL
+wait 800
+row SWITCH SCENES AT
+turn ALGO 1 200
+tap HOME
+tap PLAY
+wait 800
+load 1
+wait 800
+tap HOME
+expect page Arrange
+turn SELECT 1 200
+expect page Song
+wait 800
+tapkey w1
+wait 800
+tapkey w2
+wait 800
+tapkey w3
+wait 800
+turn K1 -9 200
+wait 800
+tap SEL
+wait 800
+row ENDING
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+row LENGTH
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+row RISER TAIL
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+turn ALGO 1 200
+wait 800
+tap HOME
+wait 800
+tap PLAY
+wait 9000
+tap PLAY
+wait 800
+tap SEL
+row INSERT SLOT
+wait 800
+tap SEL
+wait 800
+tap SEL
+row DUPLICATE SLOT
+wait 800
+tap SEL
+wait 800
+tap SEL
+row DELETE SLOT
+wait 800
+tap SEL
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800

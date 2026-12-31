@@ -38,13 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.FirstBaseline
@@ -75,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import com.example.loom8control.engine.ActiveFm1Transport
 import com.example.loom8control.engine.ApcUi
 import com.example.loom8control.engine.AuxTrackButtonUi
+import com.example.loom8control.engine.BATTERY_USB
 import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.KnobCellUi
 import com.example.loom8control.engine.LinkStatus
@@ -105,6 +109,7 @@ internal fun LoomDashboardScreen(
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
     large: LargeScreen = LargeScreen(),
+    mirror: MirrorPlace = MirrorPlace(),
 ) {
     val palette = remember(state.themeIx) { loomPaletteFor(state.themeIx) }
     var tapped by remember { mutableStateOf<Tapped?>(null) }
@@ -121,7 +126,7 @@ internal fun LoomDashboardScreen(
     Box(modifier.fillMaxSize()) {
         Dashboard(
             state, activeTransport, bridgeStopped, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, onTapKnob,
-            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide, large,
+            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide, large, mirror,
         )
         val at = tapped
         val options = state.options
@@ -137,6 +142,16 @@ internal fun LoomDashboardScreen(
         }
     }
 }
+
+/**
+ * The FM-1's screen in the place of the upper knobs, while it is shown ([screen] is null while it is not): it is given the
+ * place for both, and the lower knobs to put under it. [message] is what the FM-1 says for a moment, shown in the header.
+ */
+internal class MirrorPlace(
+    val onShow: (Boolean) -> Unit = {},
+    val message: (@Composable (Modifier) -> Unit)? = null,
+    val screen: (@Composable (Modifier, knobs: @Composable (Modifier) -> Unit) -> Unit)? = null,
+)
 
 /** What a large screen has besides ([WindowForm.isLarge]): the APC to play on, unless [apc] is null, a SOLO on each track, knobs to turn. */
 internal class LargeScreen(
@@ -162,21 +177,23 @@ private fun Dashboard(
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
     large: LargeScreen,
+    mirror: MirrorPlace,
 ) {
     val edges = LocalScreenEdges.current
     val form = LocalWindowForm.current
+    val knobArea: @Composable (Modifier) -> Unit = { place ->
+        val onTurnKnob = large.onTurnKnob.takeIf { form.isLarge }
+        mirror.screen?.invoke(place) { KnobRowSection(state.row2Knobs, palette, onTapKnob, modifier = it, onTurnKnob = onTurnKnob) } ?: KnobArea(
+            state, palette, onTapKnob,
+            onFooterClick = { if (state.linkStatus != LinkStatus.LINKED || bridgeStopped) onOpenDevices() },
+            modifier = place, onTurnKnob = onTurnKnob, hasButtons = large.apc != null,
+        )
+    }
     if (form.isLarge) {
         val header: @Composable () -> Unit = {
             HeaderBar(
                 state, activeTransport, bridgeStopped, palette, onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide,
-                isApcShown = large.apc != null, onShowApc = large.onShowApc,
-            )
-        }
-        val knobs: @Composable (Modifier) -> Unit = {
-            KnobArea(
-                state, palette, onTapKnob,
-                onFooterClick = { if (state.linkStatus != LinkStatus.LINKED || bridgeStopped) onOpenDevices() },
-                modifier = it, onTurnKnob = large.onTurnKnob, hasButtons = large.apc != null,
+                mirror, isApcShown = large.apc != null, onShowApc = large.onShowApc,
             )
         }
         val tracks: @Composable (Modifier) -> Unit = {
@@ -185,7 +202,7 @@ private fun Dashboard(
                 onToggleTrackSolo = large.onToggleTrackSolo, columns = if (form.isUpright) 2 else 1,
             )
         }
-        LargeDashboard(palette, header, knobs, tracks, apc = large.apc?.let { { ApcPanel(it, palette, large.onApc, Modifier.fillMaxSize()) } })
+        LargeDashboard(palette, header, knobArea, tracks, apc = large.apc?.let { { ApcPanel(it, palette, large.onApc, Modifier.fillMaxSize()) } })
         return
     }
     // (the first track's number stands clear of a round corner of the screen, and its row is as round)
@@ -231,21 +248,12 @@ private fun Dashboard(
                         onOpenDevices = onOpenDevices,
                         onOpenSettings = onOpenSettings,
                         onOpenGuide = onOpenGuide,
+                        mirror = mirror,
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    KnobArea(
-                        state = state,
-                        palette = palette,
-                        onTapKnob = onTapKnob,
-                        onFooterClick = {
-                            if (state.linkStatus != LinkStatus.LINKED || bridgeStopped) onOpenDevices()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                    knobArea(Modifier.fillMaxWidth().weight(1f))
                 }
             }
         } else {
@@ -262,19 +270,10 @@ private fun Dashboard(
                     onOpenDevices = onOpenDevices,
                     onOpenSettings = onOpenSettings,
                     onOpenGuide = onOpenGuide,
+                    mirror = mirror,
                 )
 
-                KnobArea(
-                    state = state,
-                    palette = palette,
-                    onTapKnob = onTapKnob,
-                    onFooterClick = {
-                        if (state.linkStatus != LinkStatus.LINKED || bridgeStopped) onOpenDevices()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(0.56f),
-                )
+                knobArea(Modifier.fillMaxWidth().weight(0.56f))
 
                 TrackColumn(
                     tracks = state.tracks,
@@ -341,6 +340,7 @@ private fun HeaderBar(
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
+    mirror: MirrorPlace,
     isApcShown: Boolean = false,
     onShowApc: ((Boolean) -> Unit)? = null,
 ) {
@@ -352,12 +352,14 @@ private fun HeaderBar(
             .absolutePadding(right = edges.rightOfPanel(edges.panelTop + (HEADER_HEIGHT - 24.dp) / 2, 5.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TrackAndSectionBadges(state, palette)
-
-        Spacer(modifier = Modifier.width(8.dp))
+        val message = mirror.message
+        if (message == null) {
+            TrackAndSectionBadges(state, palette)
+            Spacer(modifier = Modifier.width(8.dp))
+        }
 
         // Plain bold page title (e.g. "Steps", "Envelope") + preset/sound & engine tag
-        Row(
+        if (message != null) message(Modifier.weight(1f)) else Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -392,7 +394,7 @@ private fun HeaderBar(
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).onHeaderLine(),
                 )
             }
@@ -434,6 +436,11 @@ private fun HeaderBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // (the FM-1's own header has it; the knobs' footer, when it's shown, says more)
+            if (state.isRecording && mirror.screen != null) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(palette.rec).semantics { contentDescription = "Recording" })
+            }
+
             Text(
                 text = state.sceneText,
                 color = when {
@@ -457,6 +464,8 @@ private fun HeaderBar(
                 textAlign = TextAlign.End,
                 modifier = Modifier.onHeaderLine().widthIn(min = 44.dp),
             )
+
+            state.batteryBars?.let { Battery(it, palette) }
 
             // Compact live link pill (dot + USB/BLE/OFF)
             Row(
@@ -492,6 +501,32 @@ private fun HeaderBar(
             }
         }
 
+        Spacer(modifier = Modifier.width(5.dp))
+
+        // The FM-1's screen, there or not: a screen with what stands on it
+        val isMirrored = mirror.screen != null
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(if (isMirrored) palette.text else palette.panel)
+                .border(1.dp, palette.line, RoundedCornerShape(5.dp))
+                .clickable { mirror.onShow(!isMirrored) }
+                .semantics { contentDescription = if (isMirrored) "Hide the FM-1's screen" else "Show the FM-1's screen" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(13.dp)) {
+                val ink = if (isMirrored) palette.bg else palette.dim
+                val line = 1.4.dp.toPx()
+                drawRoundRect(
+                    ink, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(2.dp.toPx()), style = Stroke(line),
+                )
+                for ((k, wide) in listOf(0.5f, 0.3f).withIndex()) {
+                    val y = size.height * (0.36f + 0.28f * k)
+                    drawLine(ink, Offset(size.width * 0.25f, y), Offset(size.width * (0.25f + wide), y), line)
+                }
+            }
+        }
         Spacer(modifier = Modifier.width(5.dp))
 
         // The APC on the screen, there or not (its pads and the row under them)
@@ -575,6 +610,41 @@ private fun HeaderBar(
 }
 
 private val HEADER_HEIGHT = 36.dp
+private val BADGE_HEIGHT = 26.dp
+
+/** The mark of a track that sounds: the header's fills with its level, a row's of the tracks is full. */
+private val SOUND_MARK = DpSize(7.dp, BADGE_HEIGHT)
+private val SOUND_MARK_ROUND = 3.dp
+
+private fun DrawScope.drawSoundMark(ink: Color, topLeft: Offset, height: Float) =
+    drawRoundRect(ink, topLeft, Size(SOUND_MARK.width.toPx(), height), CornerRadius(SOUND_MARK_ROUND.toPx()))
+
+/** The FM-1's battery as its own header has it (draw_batt()): three bars from the foot, a bolt while USB powers it. */
+@Composable
+private fun Battery(bars: Int, palette: LoomUiPalette) {
+    val says = if (bars == BATTERY_USB) "Powered over USB" else "Battery: $bars of 3 bars"
+    Canvas(Modifier.size(width = 9.dp, height = 19.dp).semantics { contentDescription = says }) {
+        val px = size.height / 15f // (one of the FM-1's pixels: it's 7 wide and 15 high there)
+        val left = (size.width - 7 * px) / 2
+        val isLow = bars <= 1
+        val shell = if (isLow) palette.rec else palette.dim
+        drawRect(shell, Offset(left + 2 * px, 0f), Size(3 * px, 2 * px))
+        drawRoundRect(shell, Offset(left + px / 2, 2.5f * px), Size(6 * px, 12 * px), CornerRadius(px), style = Stroke(px))
+        if (bars == BATTERY_USB) {
+            val bolt = Path().apply {
+                moveTo(left + 4.6f * px, 4 * px)
+                lineTo(left + 2 * px, 9 * px)
+                lineTo(left + 4.8f * px, 8 * px)
+                lineTo(left + 2.2f * px, 13 * px)
+            }
+            drawPath(bolt, palette.text, style = Stroke(1.2f * px, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        } else {
+            for (i in 0 until bars) {
+                drawRect(if (isLow) palette.rec else palette.text, Offset(left + 2 * px, (11 - 3 * i) * px), Size(3 * px, 2 * px))
+            }
+        }
+    }
+}
 
 /** On the line all of the header's text stands on, whatever its size: that of capitals centered in its height. */
 internal fun Modifier.onHeaderLine(): Modifier = layout { measurable, constraints ->
@@ -588,25 +658,36 @@ internal fun Modifier.onHeaderLine(): Modifier = layout { measurable, constraint
 @Composable
 internal fun TrackAndSectionBadges(state: LoomDashboardState, palette: LoomUiPalette) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        // What the track plays now, from the foot
+        val ink = state.headerTrackBgRgb.toComposeColor()
+        val level = animateFloatAsState(state.headerMeter, METER_GLIDE, label = "header level")
+        Canvas(Modifier.size(SOUND_MARK).clip(RoundedCornerShape(SOUND_MARK_ROUND))) {
+            drawRect(palette.panel)
+            val high = level.value * size.height
+            if (high > 0f) drawSoundMark(ink, Offset(0f, size.height - high), high)
+        }
+
+        Spacer(modifier = Modifier.width(5.dp))
+
         // Track pill (e.g. "T1", "COND") — mirrors FM-1 draw_header()
         Box(
             modifier = Modifier
-                .height(30.dp)
-                .widthIn(min = 38.dp)
-                .clip(RoundedCornerShape(15.dp))
-                .background(state.headerTrackBgRgb.toComposeColor())
-                .padding(horizontal = 7.dp),
+                .height(BADGE_HEIGHT)
+                .widthIn(min = 33.dp)
+                .clip(CircleShape)
+                .background(ink)
+                .padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            CapsText(text = state.headerTrackText, color = palette.bg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            CapsText(text = state.headerTrackText, color = palette.bg, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        Spacer(modifier = Modifier.width(7.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
         // Outlined section box (e.g. "[SEQ]", "[EDIT]", "[ENV]") — exact mirror of FM-1 draw_header()
         Box(
             modifier = Modifier
-                .height(26.dp)
+                .height(BADGE_HEIGHT)
                 .clip(RoundedCornerShape(4.dp))
                 .background(palette.bg)
                 .border(1.dp, palette.dim, RoundedCornerShape(4.dp))
@@ -692,6 +773,7 @@ private fun TrackColumn(
                 TrackRowItem(
                     row = row,
                     shape = if (i == 0) cornerShape(10.dp, topLeft = topLeft) else RoundedCornerShape(10.dp),
+                    markTop = if (i == 0) ScreenEdges(corner = topLeft).clearOfCorner(SOUND_MARK_LEFT, SOUND_MARK_ROUND) else 0.dp,
                     patternWidth = patternWidth,
                     muteSize = button,
                     palette = palette,
@@ -820,6 +902,7 @@ private fun TrackRowItem(
     onSelectTrack: (Int) -> Unit,
     onToggleTrackMute: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    markTop: Dp = 0.dp, // (where the round corner of the row leaves room for its mark)
     onToggleTrackSolo: ((Int) -> Unit)? = null,
     isSoloed: Boolean = false,
     isTall: Boolean = false,
@@ -842,12 +925,17 @@ private fun TrackRowItem(
 
     Row(
         modifier = modifier
+            // Lit while it sounds. (Shorter in the first row, whose corner is as round as the phone's: whole, not cut by the screen)
+            .drawWithContent {
+                drawContent()
+                val top = maxOf((size.height - SOUND_MARK.height.toPx()) / 2f, markTop.toPx())
+                val bottom = (size.height + SOUND_MARK.height.toPx()) / 2f
+                if (level.value > 0f) drawSoundMark(ink, Offset(SOUND_MARK_LEFT.toPx(), top), bottom - top)
+            }
             .clip(shape)
             .background(if (row.isSelected) palette.panel else Color.Transparent)
-            // Lit while it sounds: the row's own left edge, with its round corners
-            .drawBehind { if (level.value > 0f) drawRect(ink, size = Size(SOUND_EDGE.toPx(), size.height)) }
             .clickable { onSelectTrack(row.trackNumber) }
-            .padding(start = SOUND_EDGE + 6.dp, end = BUTTON_ROOM),
+            .padding(start = SOUND_MARK_LEFT + SOUND_MARK.width + 3.dp, end = BUTTON_ROOM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Track number (1..8)
@@ -949,7 +1037,7 @@ private fun TrackRowItem(
 }
 
 private const val PATTERN_SP = 19
-private val SOUND_EDGE = 5.dp
+private val SOUND_MARK_LEFT = 4.dp
 
 /** The FM-1 tells the levels about 15 times a second: a bar takes that long to the next one, so it never stands still. */
 private val METER_GLIDE = tween<Float>(80, easing = LinearEasing)
@@ -1399,7 +1487,9 @@ private fun sampleLinkedState(themeIx: Int = 2): LoomDashboardState {
         susPill = HeaderPillUi("SUS", th.text, th.bg),
         recPill = HeaderPillUi("REC", th.rec, th.text),
         playPill = HeaderPillUi(PLAY, th.panel2, th.text),
-        sceneText = "Scene 1→4",
+        sceneText = "S1→4",
+        batteryBars = 2,
+        headerMeter = 0.7f,
         sceneActiveHighlight = true,
         bpmText = "126.0",
         linkDotRgb = LcpConstants.STATUS_OK,

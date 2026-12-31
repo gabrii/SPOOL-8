@@ -102,6 +102,8 @@ static void mark_dirty(void)
 {
     ui.dirty = 1;
     ui.act_t = plat_ms();
+    ui.sig[1] = 0;                                /* (the page once more: not all it shows is in what it looks at, as a
+                                                   * step undone on Weave, KNOB 4's "-" on Arrange) */
 }
 #if FM1B_USB_HOST
 static int save_project(int slot);
@@ -118,6 +120,9 @@ static void port_saved(void)
 int ui_dirty(void) { return ui.dirty; }
 int ui_asking(void) { return ui.ask; }
 
+#if defined(PLAT_HOST) && !defined(PLAT_WEB) && !defined(MIR_CORE)
+static void host_mirror(void), host_mirror_room(void);   /* (host_mirror.h) */
+#endif
 static uint8_t accel_off;
 #ifdef PLAT_HOST
 #define ACCEL_OFF (accel_off || plat_host_exact)  /* the simulator's "spin": exactly the steps given */
@@ -973,6 +978,7 @@ static __attribute__((noinline)) void do_undo(int redo)
             engine_set_all(tr);
             if (is_aux(tr))
                 apply_aux(tr);
+            weave_apply(tr);                     /* (its weave is of its sound: else a track without one still wove) */
         }
         apply_brain();
         if (grp_index(ui.page) < 0)              /* (a kit has a page more under ENV: off it, back to the first) */
@@ -8858,7 +8864,7 @@ void ui_init(void)
     bt.midi = (uint8_t)((proj.rsv[2] & BT_MIDI_OFF) == 0);   /* (Bluetooth MIDI as it was: on unless switched off) */
     bt.boot = 1;
     bt.pin = -1;
-#if !FM1B_BT_AUDIO
+#if !FM1B_BT_AUDIO && !defined MIR_CORE
     sb.on = 0;                                   /* (the stand-in's radio starts off, as the FM-1's at power-on) */
     sb.st = PLAT_BTA_OFF;
 #endif
@@ -9004,7 +9010,13 @@ void ui_frame(void)
     leds();
     speak();
     ann_tick(plat_ms());
+#if defined PLAT_HOST && !defined PLAT_WEB && !defined MIR_CORE
+    host_mirror_room();
     ctl_frame();
+    host_mirror();
+#else
+    ctl_frame();
+#endif
     ui.frame++;
 }
 

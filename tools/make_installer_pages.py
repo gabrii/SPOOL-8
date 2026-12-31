@@ -5,7 +5,9 @@ LOOM-8 Control SD on it, with LOOM-8's sounds (tools/installer_page/, and the st
 app/web/install_*.js), and LOOM-8's own samples and backup pages under this site's header.
 
 Outputs:
-  .nojekyll, index.html, app.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
+  .nojekyll, index.html, app.webp, ipad.webp, ipad-pads.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
+  features/                          what it adds to LOOM-8 (tools/installer_page/features.html)
+  screens.json                       the FM-1's screens that both play (tools/installer_page/make_screens.mjs)
   firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
   firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
   firmware/*-res.bin                 their resource regions, for an FM-1 that has the firmware without its own
@@ -146,19 +148,23 @@ body { padding-top: 0; }
 .lc-top .lc-brand svg { height: 1.4rem; width: auto; }
 .lc-top .lc-brand i { font: 400 1em "Barlow", sans-serif; letter-spacing: .09em; color: #a2a2aa; }
 .lc-top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; }
-@media (max-width: 53rem) { .lc-top > div { column-gap: 1rem; } .lc-top nav { column-gap: .9rem; } }
-@media (max-width: 40rem) { .lc-top nav { margin-left: 0; } }
+@media (max-width: 58rem) { .lc-top > div { column-gap: 1rem; } .lc-top nav { column-gap: .9rem; } }
+@media (max-width: 51.4rem) { .lc-top nav { margin-left: 0; } }
 </style>
 """ % (loom_site.tokens(COLORS["light"]), loom_site.tokens(COLORS["dark"]))
+
+
+def nav(repo, up="", here=""):
+    """the top bar's links, the same on every page; up: from the page to the site's first one, here: the page's folder"""
+    links = (("features/", "Features"), ("#install", "Install"), ("#app", "App"), ("samples/", "Samples"), ("backup/", "Backup"), ("manual/", "Manual"), ("changes/", "What's new"))
+    return "".join(f'<a href="{up}{to}"' + (' aria-current="page"' if to == here.split("/")[0] + "/" else "") + f">{name}</a>" for to, name in links) + f'<a href="{repo}">Source</a>'
 
 
 def shared(text, here, repo):
     """one of LOOM-8's pages as a page of this site; here: its folder"""
     up = "../" * here.count("/")
-    links = [(up + "#install", "Install"), (up + "#app", "App"), (up + "samples/", "Samples"), (up + "backup/", "Backup"), (up + "manual/", "Manual"), (up + "changes/", "What's new"), (repo, "Source")]
-    nav = "".join(f'<a href="{to}"' + (' aria-current="page"' if to == up + here.split("/")[0] + "/" else "") + f">{name}</a>" for to, name in links)
     top = (f'<header class="lc-top"><div><a class="lc-brand" href="{up}">{draw.mark()}<span>LOOM-8 <i>CONTROL</i></span></a>'
-           f'<nav aria-label="LOOM-8 Control">{nav}</nav></div></header>')
+           f'<nav aria-label="LOOM-8 Control">{nav(repo, up, here)}</nav></div></header>')
     text = re.sub(r'<link [^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\n', "", text)
     if "fonts/fonts.css" not in text:
         text = text.replace("<style>", f'<link rel="stylesheet" href="{up}fonts/fonts.css">\n<style>', 1)
@@ -234,7 +240,7 @@ def check_links(out):
     """every address in the pages that is in this site is there (app/: tools/publish_installer.sh puts it there after)"""
     for f in out.rglob("*.html"):
         for to in re.findall(r'(?:href|src)="([^"#?]+)', re.sub(r"(?s)<script.*?</script>", "", f.read_text(encoding="utf-8"))):
-            if re.match(r"[a-z]+:", to) or to == "app/":
+            if re.match(r"[a-z]+:", to) or to in ("app/", "../app/"):
                 continue
             at = (f.parent / to).resolve()
             if not (at / "index.html" if at.is_dir() else at).exists():
@@ -266,20 +272,45 @@ def build_of(path, version, prefix, card):
     return pkg, product
 
 
+def demo(up):
+    """the FM-1's screens, to zoom into (screens.js)"""
+    names = [s["name"] for s in json.loads((PAGE / "screens.json").read_text(encoding="utf-8"))["screens"]]
+    tabs = "".join(f'<button type="button" aria-pressed="{"false" if i else "true"}">{name}</button>' for i, name in enumerate(names))
+    return (f'<div class="demo" data-src="{up}screens.json"><div class="tabs" role="group" aria-label="Which screen">{tabs}</div>'
+            '<div class="glass"><canvas role="img" aria-label="The FM-1\'s screen as a song plays: at the left of a divider in the FM-1\'s own 240 by 240 '
+            'pixels, at its right as the app draws it, sharp however close it is."></canvas>'
+            '<div class="split" role="slider" tabindex="0" aria-label="Divider between the FM-1\'s pixels and the app" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>'
+            '<span class="side-a" aria-hidden="true">FM-1, 240 × 240</span><span class="side-b" aria-hidden="true">The app</span></div>'
+            '<div class="under"><label>Zoom<input class="zoom" type="range" min="0" max="100" step="any" value="0"></label><output>1.0×</output>'
+            '<button class="pause plain" type="button">Pause</button></div></div>')
+
+
+def features(index, fill):
+    """features/: its text (features.html) between the header and the footer of index.html, as filled in, and with its styles"""
+    text = (PAGE / "features.html").read_text(encoding="utf-8")
+    text = re.sub(r"(?s)<main>.*</main>", lambda m: whole_names(m.group(0)), text)
+    cut = lambda begin, end: re.sub(r'href="(?![a-z]+:)(?:\./)?', 'href="../', re.search(rf"(?s){begin}.*?{end}", index).group(0))
+    here = {"CSS": re.search(r"(?s)<style>\n(.*?)</style>", index).group(1).replace("url(Barlow", "url(../Barlow"), "DEMO": demo("../"),
+            "HEADER": cut("<header ", "</header>").replace('href="../features/"', 'href="./" aria-current="page"'), "FOOTER": cut("<footer ", "</footer>")}
+    text = re.sub(r"\{\{(\w+)\}\}", lambda m: {**fill, **here}[m.group(1)], text)
+    return text.replace("/*SCREENS*/", fill["SCREENS"])
+
+
 def redirect(to):
     to = html.escape(to)
     return (f'<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta http-equiv="refresh" content="0; url={to}">\n'
             f'<title>LOOM-8 Control</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
 
 
-def page(version, release, base, builds, conf, day, backup):
+def pages(version, release, base, builds, conf, day, backup):
+    """-> index.html, features/index.html"""
     repo = conf["repo"]
     apk = f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk"
     fill = {
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
-        "LOOM": LOOM, "REPO": repo,
+        "LOOM": LOOM, "REPO": repo, "NAV": nav(repo),
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
         "LINKEDIN": LINKEDIN,
         "ART_FM1": draw.alone(draw.fm1, draw.FM1_W, draw.FM1_H, 240), "ART_APC": draw.alone(draw.apc, draw.APC_W, draw.APC_H, 320),
@@ -291,6 +322,7 @@ def page(version, release, base, builds, conf, day, backup):
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(TESTFLIGHT, draw.APPLE, "Beta on TestFlight", "iPhone or iPad"),
         "TESTFLIGHT": TESTFLIGHT, "TESTFLIGHT_SHORT": TESTFLIGHT.removeprefix("https://"), "TESTFLIGHT_APP": TESTFLIGHT_APP, "TESTFLIGHT_QR": invite_qr(),
         "BROWSER": store("app/", draw.BROWSER, "Open on a computer", "Browser"),
+        "DEMO": demo(""), "SCREENS_CSS": (PAGE / "screens.css").read_text(encoding="utf-8").rstrip(), "SCREENS": (PAGE / "screens.js").read_text(encoding="utf-8"),
         "VERSION": version, "RELEASE": release, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
     }
     text = (PAGE / "index.html").read_text(encoding="utf-8")
@@ -298,7 +330,9 @@ def page(version, release, base, builds, conf, day, backup):
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
     play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "melody": draw.MELODY, "meters": draw.METERS, "turns": draw.TURNS}
-    return text.replace("/*LIB*/", script()).replace("/*STEPS*/", steps()).replace("/*BACKUP*/", backup).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play))
+    more = features(text, fill)
+    text = text.replace("/*SCREENS*/", fill["SCREENS"])
+    return text.replace("/*LIB*/", script()).replace("/*STEPS*/", steps()).replace("/*BACKUP*/", backup).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play)), more
 
 
 def main(pkg_path, version, out_dir, card_path, day=None, release=None):
@@ -328,8 +362,14 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
-    shutil.copy(PAGE / "app.webp", out / "app.webp")
-    (out / "index.html").write_text(page(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"])), encoding="utf-8")
+    for f in ("app.webp", "ipad.webp", "ipad-pads.webp", "screens.json", "BarlowSemiCondensed-500.woff2"):
+        shutil.copy(PAGE / f, out / f)
+    (out / "features").mkdir()
+    for f in ("knobs-loom.webp", "knobs-control.webp", "chance-loom.webp", "chance-control.webp"):
+        shutil.copy(PAGE / f, out / "features" / f)
+    index, more = pages(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"]))
+    (out / "index.html").write_text(index, encoding="utf-8")
+    (out / "features" / "index.html").write_text(more, encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"), ("backup/card", "../")):
         (out / path).mkdir(exist_ok=True)
         (out / path / "index.html").write_text(redirect(to), encoding="utf-8")

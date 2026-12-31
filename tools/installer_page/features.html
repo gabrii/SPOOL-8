@@ -1,0 +1,194 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0
+     What LOOM-8 Control adds to LOOM-8. tools/make_installer_pages.py fills in {{...}}: the header, the footer and most of the
+     styles are index.html's. The firmware's own list, with the files, is in README.md, Differences From Upstream. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What LOOM-8 Control adds</title>
+<meta name="description" content="Everything LOOM-8 Control has that LOOM-8 doesn't: the FM-1's screen at any size on your {{BRIDGE_NAMES}}, an app to touch, the APC Key 25 MK2 as its controller, and changes on the FM-1 itself.">
+<meta property="og:title" content="What LOOM-8 Control adds">
+<meta property="og:description" content="The FM-1's screen at any size, an app to touch, an external controller, and changes on the FM-1 itself.">
+<link rel="icon" href="data:image/svg+xml,{{ICON}}">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+{{CSS}}  .intro { padding-block: 4rem 3rem; }
+  .intro h1 { font-size: clamp(2.5rem, 6vw, 3.6rem); }
+  .intro .lede { font-size: 1.2rem; line-height: 1.5; color: var(--muted); max-width: 42rem; }
+  .jump { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.8rem 0 0; padding: 0; list-style: none; }
+  .jump a { display: block; padding: .35rem 1rem; border: 1px solid var(--rule); border-radius: 2rem; color: var(--ink); text-decoration: none; }
+  .jump a:hover { border-color: var(--muted); }
+  .part { padding-block: 5.5rem; }
+  .part > .in > h2 + p, .part > h2 + p { max-width: 42rem; font-size: 1.125rem; color: var(--muted); }
+  .part figure { margin: 2.4rem 0 0; }
+  .part figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 16px; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+  .part .demo { margin-top: 2.4rem; }
+  .part .glass { aspect-ratio: 2 / 1; }
+  .part figcaption { margin-top: .8rem; font-size: .95rem; color: var(--muted); }
+  /* what each one is, in two columns, a line of its track's color over it */
+  .points { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem 4rem; margin: 3rem 0 0; }
+  .points.three { grid-template-columns: repeat(3, 1fr); gap: 2.4rem 3rem; }
+  .points > div { border-top: 3px solid var(--c, var(--rule)); padding-top: 1rem; }
+  .points h3 { display: block; font-size: 1.35rem; margin: 0 0 .4rem; }
+  .points p { margin: 0; color: var(--muted); }
+  .points p + p { margin-top: .6rem; }
+  .points a { color: var(--accent); }
+  .points > .broad { grid-column: 1 / -1; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: 1rem 2.4rem; padding-top: 1.4rem; }
+  .broad > img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 12px; }
+  .broad > div { max-width: 44rem; }
+  .broad b { color: var(--ink); }
+  .both { margin-top: 1.1rem; font-size: .95rem; color: var(--muted); }
+  .both img { display: block; width: 100%; height: auto; margin: .3rem 0 .8rem; border-radius: 8px; }
+  .both b { display: block; color: var(--ink); }
+  .wire { max-width: 40rem; }
+  .fixes { margin: 1rem 0 0; padding-left: 1.2rem; max-width: 46rem; }
+  .fixes li { margin-bottom: .5rem; }
+  .last { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2.4rem; }
+  .jump a:focus-visible { border-radius: 2rem; }
+  @media (max-width: 60rem) { .points.three { grid-template-columns: 1fr; } }
+  @media (max-width: 44rem) {
+    .intro { padding-block: 2.6rem 2rem; }
+    .part { padding-block: 3.5rem; }
+    .part .glass { aspect-ratio: 1; }
+    .points, .shots { grid-template-columns: minmax(0, 1fr); }
+    .points { gap: 2rem; }
+    .points > .broad { grid-template-columns: minmax(0, 1fr); }
+    .broad > img { max-width: 15rem; }
+  }
+</style>
+</head>
+<body>
+{{HEADER}}
+<main>
+  <div class="in intro">
+    <h1>What LOOM-8 Control adds</h1>
+    <p class="lede">All of LOOM-8 {{BASE}} is in it, with the same engines, effects, presets, kits and projects. Here is what comes on top: in the app, on a controller and on the FM-1 itself.</p>
+    <ul class="jump">
+      <li><a href="#screen">The screen</a></li>
+      <li><a href="#app">The app</a></li>
+      <li><a href="#controller">The controller</a></li>
+      <li><a href="#fm-1">On the FM-1</a></li>
+      <li><a href="#chords">Chords</a></li>
+      <li><a href="#fixes">Fixes</a></li>
+      <li><a href="#installer">Installing</a></li>
+      <li><a href="#same">What stays the same</a></li>
+    </ul>
+  </div>
+
+  <section class="part screen" id="screen">
+    <div class="in">
+      <h2>The FM-1's screen, at infinite resolution</h2>
+      <p>The button at the app's top right shows the page the FM-1 is on. Zoom in: these are its real screens playing a song, drawn here the way the app draws them.</p>
+      {{DEMO}}
+      <div class="points three">
+        <div style="--c: #ff5caa"><h3>Drawn on your device</h3><p>The app has the FM-1's own drawing code in it. The FM-1 sends the values behind a page, and the app draws the letters, shapes and curves again at the size of your screen.</p></div>
+        <div style="--c: #28ccc0"><h3>Light enough for Bluetooth</h3><p>A value is sent when it changes, about ten times a second at most. While nothing on the screen changes, nothing is sent for it.</p></div>
+        <div style="--c: #f4c83c"><h3>Part of the app</h3><p>The page's four knobs are the app's own, to tap and set. <span class="nb">SEL</span> lists open as menus, and what the FM-1 says for a moment, such as MUTED T1, shows in the app's header.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part in" id="app">
+    <h2>An app to touch</h2>
+    <p>For Android, iPhone, iPad and the browser, over USB or Bluetooth. It finds the FM-1 by itself and follows whatever you do on it.</p>
+    <div class="shots">
+      <figure><img src="../ipad.webp" width="1210" height="834" loading="lazy" alt="The app on an iPad: eight tracks with meters, solo and mute at the left, and the FM-1's Engine page at the right, a wave over its four knobs."><figcaption>The FM-1's Engine page on an iPad, as a song plays.</figcaption></figure>
+      <figure><img src="../ipad-pads.webp" width="1210" height="834" loading="lazy" alt="The app on an iPad with its pads showing: a drum pattern on sixteen of them, and buttons for play, record and the pages."><figcaption>The same song with the pads showing.</figcaption></figure>
+    </div>
+    <div class="points">
+      <div style="--c: #ff5caa"><h3>All the tracks at once</h3><p>Each with its pattern, preset, level and mute, in the FM-1's colors. Tablets and the browser add a solo button.</p></div>
+      <div style="--c: #28ccc0"><h3>Every knob, by touch</h3><p>Tap a knob to choose from a list of names or slide an amount from its least to its most. On a tablet you can drag the knobs too.</p></div>
+      <div style="--c: #f4c83c"><h3>SEL lists as menus</h3><p>What the FM-1 shows in a scrolling list opens on a page of its own, where every setting is one tap away.</p></div>
+      <div style="--c: #6898ff"><h3>Pads on a tablet</h3><p>The controller's 40 pads and its buttons are on the screen, named by what they do, so you can launch scenes and write steps with only a tablet.</p></div>
+      <div style="--c: #ff8840"><h3>Nothing to install in a browser</h3><p>Chrome or Edge on a computer runs <a href="../app/">the same app</a>, with the keyboard for play, record and the tracks. It opens without a connection once you have been there.</p></div>
+      <div style="--c: #28af50"><h3>A guide you can play with</h3><p>The ? button opens a visual guide of the app and the controller, with each gesture shown moving.</p></div>
+    </div>
+  </section>
+
+  <section class="part screen" id="controller">
+    <div class="in">
+      <h2>A controller for all of it</h2>
+      <p>Plug an <a href="{{APC}}" target="_blank" rel="noopener">Akai APC Key 25 MK2<span class="sr"> (opens in a new tab)</span></a> into the phone, tablet or computer with the app. Its pads, knobs, keys and lights become the FM-1's.</p>
+      <figure class="wire" style="--w: 640px">{{ART_APC}}</figure>
+      <div class="points">
+        <div style="--c: #ff5caa"><h3>Eight knobs that follow the page</h3><p>The top four are the FM-1's encoders. The other four are always the ones on its screen.</p></div>
+        <div style="--c: #28ccc0"><h3>Steps on the pads</h3><p>For every track and for each drum of a kit. Hold a step to turn its knobs, hold one and tap another to set its length, and slide it with the arrows.</p></div>
+        <div style="--c: #f4c83c"><h3>Scenes and patterns</h3><p>Launch them from the pads, lit in the tracks' colors. Deleting one takes a two-second hold.</p></div>
+        <div style="--c: #6898ff"><h3>One way to copy</h3><p>Hold a pattern, a bar or a scene and tap where it goes. It can go to another track, and a place that isn't empty asks first.</p></div>
+        <div style="--c: #ff8840"><h3>Longer patterns, bar by bar</h3><p>The top row shows the pattern's bars and follows the one you hear. Tap an empty place twice to make the pattern longer.</p></div>
+        <div style="--c: #28af50"><h3>The special tracks too</h3><p>Conductor, Throws, Weave and Modulation have their patterns and steps on the pads like any other track.</p></div>
+        <div style="--c: #b288ff"><h3>Keys that light the FM-1</h3><p>What you play lights the FM-1's own keys, on the notes the conductor turns them into.</p></div>
+        <div style="--c: #d6b088"><h3>At hand while you play</h3><p>Undo, fixed velocity, the record settings under a held REC, and a drum swapped for another kit's.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part in" id="fm-1">
+    <h2>On the FM-1 itself</h2>
+    <p>These are there with nothing connected.</p>
+    <div class="points">
+      <div class="broad" id="chords" style="--c: #f4c83c"><img src="../manual/img/screen-chords.png" width="480" height="480" loading="lazy" alt="The FM-1's Chords page: eight chords laid out as its keys, each with its name, and four knobs: set, root, type and inversion.">
+        <div><h3>Chords on the first 8 keys</h3><p>A Chords page under <span class="nb">ARP</span>, for the synth tracks and for the conductor. It has 24 sets of eight chords that go together: pop, ballad, soul, lofi, jazz, cinema, house and dark, three of each. On a track you can change each chord's root, type and inversion. A track with a set stops following the conductor.</p>
+        <p>A set on the conductor moves the tracks that follow it, and makes the scene's scale major or minor to match. FOLLOWS COND has a new choice, <b>chord</b>: one key plays the conductor's whole chord. So has Tartan's CHORD: <b>notes</b> makes one chord of the keys you hold.</p>
+        <p>A step holds up to eight notes, where LOOM-8's holds four. Five or more have to be within two octaves.</p>
+        <p>The sets are those of <a href="https://github.com/abektes/a22" target="_blank" rel="noopener">A22<span class="sr"> (opens in a new tab)</span></a>, by abektes. <a href="../manual/#chords">How to use them</a> is in the manual.</p></div></div>
+      <div style="--c: #ff5caa"><h3>Choices look like switches</h3><p>A knob that picks from a list shows a piece sliding along a track, the same for two choices or fifty.</p>
+        <div class="both"><span>LOOM-8</span><img src="knobs-loom.webp" width="960" height="200" alt="Four knobs. Mode, a choice, has a dot for each one."><b>With Control</b><img src="knobs-control.webp" width="960" height="200" alt="The same knobs. Mode has a piece at one end of a track."></div></div>
+      <div style="--c: #28ccc0"><h3>Chance fills up</h3><p>A step's chance and the arpeggiator's rate are more or less of something, so they have a bar, as amounts do.</p>
+        <div class="both"><span>LOOM-8</span><img src="chance-loom.webp" width="960" height="200" alt="A step's knobs. Chance has a mark on a thin line."><b>With Control</b><img src="chance-control.webp" width="960" height="200" alt="The same knobs. Chance has a bar, filled as far as its value."></div></div>
+      <div style="--c: #f4c83c"><h3>Keys show what plays, on more pages</h3><p>The keys light the notes of the selected track on EDIT, ENV, FX and LFO as well as on Players.</p></div>
+      <div style="--c: #6898ff"><h3>The note you hear</h3><p>When the conductor moves a note, its own key lights fully and the one you press lights dimly.</p></div>
+      <div style="--c: #ff8840"><h3>Drums that flash</h3><p>While a kit plays, each black key lights as its drum sounds, the chosen one included.</p></div>
+      <div style="--c: #28af50"><h3>Short lists hold still</h3><p>A knob with ten values or fewer takes two clicks for each, so it is easy to stop on the right one.</p></div>
+      <div style="--c: #b288ff"><h3>Step lengths</h3><p>LENGTH goes by quarter steps up to 2 and then by whole steps. Hold a step and tap the next one twice to make it a single step again.</p></div>
+      <div style="--c: #d6b088"><h3>An undo for each paste</h3><p>Pasting a pattern, a bar or a scene is always one step to undo, and so is clearing a scene, which comes back with its modulation pattern.</p></div>
+    </div>
+  </section>
+
+  <section class="part in" id="fixes" style="padding-top: 0">
+    <h2>Fixes</h2>
+    <p>Small faults of LOOM-8's that are put right here.</p>
+    <ul class="fixes">
+      <li>Undoing a sound takes the weave that came with it. In LOOM-8 the track went on weaving with nothing.</li>
+      <li>Players lights the keys of every note. Four of them stayed dark or stayed lit.</li>
+      <li>Lanes moves its playhead on every step of a 256-step pattern, where it skipped every other one.</li>
+      <li>Hold says what the keys do as soon as KEYS is turned.</li>
+      <li>Engine pictures follow a new bank of wavetables (jacquard) and the conductor's chord (tartan).</li>
+      <li>Weave shows a step as you write it, and every page takes its new name when the engine or player changes.</li>
+      <li>Slices names the sample that is missing, also after another missing one.</li>
+      <li>A kit's FIRST NOTE goes below C2, and stays there in the project.</li>
+    </ul>
+  </section>
+
+  <section class="part screen" id="installer">
+    <div class="in">
+      <h2>One page to install it</h2>
+      <p>LOOM-8 Control goes over any firmware, M-VAVE's own included.</p>
+      <div class="points three">
+        <div style="--c: #ff5caa"><h3>Backup first</h3><p>The same page saves your projects, presets and samples to a file, and the <a href="../backup/">backup page</a> puts them back.</p></div>
+        <div style="--c: #28ccc0"><h3>With its sounds</h3><p>Drums, instruments, breaks and wavetables come with it, so every preset plays from the start.</p></div>
+        <div style="--c: #f4c83c"><h3>Both editions</h3><p>For an FM-1 on its own, and LOOM-8 Control SD for one with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or a USB drive.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part in" id="same">
+    <h2>What stays the same</h2>
+    <div class="points" style="margin-top: 2rem">
+      <div><h3>The sound</h3><p>The engines, effects, presets and kits are LOOM-8's, unchanged but for Tartan's part in the chords.</p></div>
+      <div><h3>Your projects</h3><p>The format is LOOM-8's. A project made in one opens in the other, as long as they are of the same version. Only a step of five notes or more plays other notes in LOOM-8.</p></div>
+      <div><h3>The manual</h3><p>Names and pages are LOOM-8's, but for Chords. <a href="../manual/">The manual</a> is LOOM-8's too, with the chords, the step lengths and the keys' lights as they are here.</p></div>
+      <div><h3>Playing without the app</h3><p>The FM-1 sends nothing for the app until the app connects.</p></div>
+    </div>
+    <p style="margin: 3rem 0 0; max-width: 46rem">It is all open source. The <a href="{{REPO}}#loom-control-protocol-lcp-v1">protocol</a> between the FM-1 and the app is documented for anyone who wants to connect something else, and the <a href="{{DIFF}}">README</a> lists every changed file.</p>
+    <div class="last"><a class="button" href="../#install">Install it</a><a class="button plain" href="../#app">Get the app</a></div>
+  </section>
+</main>
+{{FOOTER}}
+<script type="module">
+/*SCREENS*/
+</script>
+</body>
+</html>

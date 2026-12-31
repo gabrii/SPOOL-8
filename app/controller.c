@@ -51,7 +51,8 @@ static void ctl_ble_push(const uint8_t *f, uint32_t n)
 
 /* ---- Main-loop session, RX buffer, snapshot cursor and wire-byte delta cache ---- */
 #define CTL_RX_MAX 16u
-#define CTL_CAPS_SUP (LCP_CAP_STATE | LCP_CAP_METERS | LCP_CAP_DRUM_HITS | LCP_CAP_AUTO_SNAP | LCP_CAP_PATSONG | LCP_CAP_MENU)
+#define CTL_CAPS_SUP (LCP_CAP_STATE | LCP_CAP_METERS | LCP_CAP_DRUM_HITS | LCP_CAP_AUTO_SNAP | LCP_CAP_PATSONG | LCP_CAP_MENU | \
+                      LCP_CAP_MIRROR)
 
 enum {
     SNAP_IDLE = 0,
@@ -75,7 +76,7 @@ static struct {                                  /* (the bytes first, then the h
     uint16_t tw_h, dw_h, step_t, last_ph, menu_h, usb_q_last, c_pat_h, c_apat_h;
     uint16_t mst_knob, mst_pos;                  /* (the MASTER knob as last taken; the volume as told: 0..4096) */
     uint32_t usb_sess, usb_stall_t, meter_send_t, ext_notes[4];
-    uint8_t c_sel[4], c_smask[5], c_scene[5], c_trans[8], c_mute[11];
+    uint8_t c_sel[4], c_smask[5], c_scene[6], c_trans[8], c_mute[11];
     uint8_t mpeak[NTRK], msent[NTRK];
     uint8_t c_pdesc[LCP_NPARAM], c_pval[LCP_NPARAM], c_plive[LCP_NPARAM], c_pflags[LCP_NPARAM];
     uint8_t hello_req;
@@ -146,9 +147,44 @@ static void ctl_clear_ext_notes(int release_brain)
     memset(ctl.ext_notes, 0, sizeof ctl.ext_notes);
 }
 
+/* ---- The screen mirror (mirror.h): the chunks watched, each with the hash of what was sent of it ---- */
+#define MIR_SLOTS 96u                                /* (a page reads 85 at most, and the steps of a long pattern: they
+                                                      * take turns, clients/mirror core/api.c HELD) */
+#define MIR_OFF 0x1FFFu                              /* (no chunk) */
+#define MIR_NEW 0x7FFFFu                             /* (not sent yet; the prime that the hashes are of: ctl_mirror) */
+#include "mirror.h"
+_Static_assert(MIR_N <= MIR_OFF, "a chunk's number in 13 bits");
+static struct { uint32_t chunk : 13, sent : 19; } mir_slot[MIR_SLOTS];   /* (in the app: this one, as far as it knows) */
+/* A chunk's hash: what its bytes leave over by a prime, 2^19 - 1, so a value of 16 bits that changes always changes it,
+ * and 5535 is a factor with which any two bytes do as well. One that did not would stay old in the app */
+static uint32_t mir_hash(const uint32_t w[MIR_CH / 4u])
+{
+    uint32_t h = 0;
+    for (uint32_t k = 0; k < MIR_CH / 2u; k++)
+        h = h * 5535u + (w[k / 2u] >> k % 2u * 16u & 0xFFFFu), h = (h & MIR_NEW) + (h >> 19);
+    return h >= MIR_NEW ? h - MIR_NEW : h;
+}
+/* the sum of eight slots, from g * 8 on: what each watches and what was sent of it, seven bits of it (which: by). The app
+ * has its own of what came: where they differ, a message was lost */
+static uint32_t mir_sum(uint32_t g, uint32_t by)
+{
+    uint32_t n = 0;
+    for (uint32_t s = g * 8u; s < g * 8u + 8u; s++)
+        n += (mir_slot[s].chunk + mir_slot[s].sent) >> (by & 7u);
+    return n & 0x7Fu;
+}
+static uint8_t mir_on, mir_next, mir_due;           /* the ports that watch (another app's gets none of it, and does not hold
+                                                      * it up); the slot looked at first; how many of this pass are left */
+static uint16_t mir_t;                               /* when the pass began */
+#ifndef MIR_MS
+#define MIR_MS 100u                                  /* a value that keeps changing goes out so often; */
+#define MIR_IN_MS 32u                                /* just after a key, a button or a knob, so often */
+#endif
+
 static void ctl_drop_port(uint32_t port)
 {
     ctl.ports &= (uint8_t)~port;
+    mir_on &= (uint8_t)~port;
     ctl.hello_pend &= (uint8_t)~port;
     ctl.snap_to &= (uint8_t)~port;
     if (port & TO_BLE_HOST)
@@ -307,14 +343,13 @@ static uint8_t ctl_pk_q(uint32_t pk)
     return (uint8_t)(q > 127u ? 127u : q);
 }
 
-static int ctl_tx_room(uint32_t to, uint32_t bytes)
+static uint32_t ctl_tx_free(uint32_t to)             /* the bytes a message may have now */
 {
-    if ((to & TO_USB) && plat_sysex_room() < bytes)
-        return 0;
-    if ((to & TO_BLE_HOST) && CTL_BQ - (ctl_ble_w - ctl_ble_r) < (bytes + 2u) / 3u)
-        return 0;
-    return 1;
+    uint32_t n = (to & TO_USB) ? plat_sysex_room() : 0xFFFFu;
+    const uint32_t ble = (CTL_BQ - (ctl_ble_w - ctl_ble_r)) * 3u;
+    return (to & TO_BLE_HOST) && ble < n ? ble : n;
 }
+static int ctl_tx_room(uint32_t to, uint32_t bytes) { return ctl_tx_free(to) >= bytes; }
 
 static void ctl_emit(uint32_t to, uint8_t msg, const uint8_t *body, uint32_t n, int with_rev)
 {
@@ -701,6 +736,8 @@ static void ctl_knob(int pg, int j, ctl_opts_t *o)
         o->id = j ? PQ_CHTYPE : PQ_CHSET;
 }
 
+static const knob_t *ctl_kb;                         /* the page's four knobs while all are looked at (ctl_frame): worked out
+                                                      * once, their texts take longer than all the rest */
 static void ctl_param_resolve(int trk, int pid, ctl_pdesc_t *o)
 {
     memset(o, 0, sizeof *o);
@@ -741,8 +778,9 @@ static void ctl_param_resolve(int trk, int pid, ctl_pdesc_t *o)
     if ((lst.open && !ui.card) || ui.ask)
         return;
     knob_t kb[4];
-    page_knobs(kb);
-    const knob_t *kn = &kb[pid - 4];
+    if (!ctl_kb)
+        page_knobs(kb);
+    const knob_t *kn = (ctl_kb ? ctl_kb : kb) + (pid - 4);
     if (!kn->name || txt0(kn->name) == '-')
         return;
     o->flags = (uint8_t)(LCP_PF_AVAIL | (kn->ctr ? LCP_PF_BIPOLAR : 0u) |
@@ -784,7 +822,7 @@ static int ctl_sync_param(uint32_t to, int trk, int pid, int mode)
     uint8_t *p = b + 3;
     if (desc) {
         p = ctl_p14(ctl_p14(ctl_p14(p, d.lo), d.hi), d.val);
-        p += ctl_put_str(p, label(d.name, nm), 10u);   /* (as the FM-1 shows it) */
+        p += ctl_put_str(p, label(d.name, nm), 12u);   /* (as the FM-1 shows it: "Drum Filter" whole) */
     } else {
         p = ctl_p14(ctl_p14(p, d.val), d.live >= 0 ? (uint32_t)d.live : LCP_NONE_14);
     }
@@ -835,9 +873,9 @@ static void ctl_sync_scenes(uint32_t to, int force)
     ctl_diff_emit(to, LCP_MSG_SCENE_MASK, mb, ctl.c_smask, 5u, force);
     int sw = scene_when();
     uint8_t pol = sw == SCENE_END ? 1u : sw == SCENE_BARS2 ? 2u : sw == SCENE_BARS4 ? 3u : 0u;
-    uint8_t cur[5] = {(uint8_t)cur_scene(), seq.cue < NSCENE ? seq.cue : LCP_NONE_7,
-                      pol, ui.scene_pg & 1u, (uint8_t)theme_ix()};
-    ctl_diff_emit(to, LCP_MSG_SCENE_STATE, cur, ctl.c_scene, 5u, force);
+    uint8_t cur[6] = {(uint8_t)cur_scene(), seq.cue < NSCENE ? seq.cue : LCP_NONE_7,
+                      pol, ui.scene_pg & 1u, (uint8_t)theme_ix(), (uint8_t)(plat_battery() + 1)};
+    ctl_diff_emit(to, LCP_MSG_SCENE_STATE, cur, ctl.c_scene, 6u, force);
 }
 
 static void ctl_sync_trans(uint32_t to, int force)
@@ -1647,9 +1685,206 @@ static int ctl_menu_do(uint8_t gen, int r, int d, int opt)   /* opt: -1 none, 0x
     return LCP_ERR_OK;
 }
 
+/* chunk i's bytes into w (the rest 0) */
+#ifndef MIR_CORE
+/* a sample's: what the pictures say of it (made here), its slices' points and a wavetable's waves (where they are) */
+static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
+{
+    mir_smp_t *const m = (mir_smp_t *)(void *)mir_lv.raw;
+    const smp_t *s;
+    uint32_t o;
+    if (i >= MIR_WAVES) {
+        int nf = 0;
+        const int8_t *w = smp_wt((int)((i - MIR_WAVES) / MIR_WTC), &nf, 0);
+        o = (i - MIR_WAVES) % MIR_WTC * MIR_CH;
+        *p = (uint8_t *)(uintptr_t)w + o;
+        return w && o < (uint32_t)nf * SMP_WT_N ? MIR_CH : 0u;   /* (the last one's end: the next entry's, not looked at) */
+    }
+    if (i >= MIR_CUTS) {
+        o = (i - MIR_CUTS) % MIR_CHUNKS(2u * SMP_NCUT) * MIR_CH;
+        s = smp_get((int)((i - MIR_CUTS) / MIR_CHUNKS(2u * SMP_NCUT)));
+        const uint32_t all = s ? 2u * s->ncut : 0u;
+        if (o >= all)
+            return 0;
+        *p = (uint8_t *)(uintptr_t)smp_pts(s, 0, CUTS_SMP).p + o;
+        return all - o < MIR_CH ? all - o : MIR_CH;
+    }
+    *p = (uint8_t *)m;                               /* (zeros: mir_get) */
+    i -= MIR_SMPS;
+    const char *nm = "";
+    if (i >= MIR_NSMP) {
+        int nf = 0;
+        if (smp_wt((int)(i - MIR_NSMP), &nf, &nm))
+            m->n = (uint32_t)nf;
+    } else {
+        nm = smp_name((int)i);
+        if ((s = smp_get((int)i)) != 0)
+            m->n = s->n, m->ls = s->ls, m->le_ncut = s->le | (uint32_t)s->ncut << 26, m->rate = s->rate, m->root = s->root, m->bars = s->bars;
+    }
+    for (o = 0; o < SMP_NAME - 1u && nm[o]; o++)
+        m->name[o] = nm[o];
+    return MIR_CH;
+}
+#endif
+/* the names a Bluetooth page shows, in bt_nm where its rows have them; how many found, after the known ones */
+static int mir_bt(int *known)
+{
+    int n = 0;
+    *known = 0;
+    if (lst.bt == 2 && !btdev_busy()) {
+        while (n < BT_ROWS && btdev_found(n, bt_nm[n], 0))
+            n++;
+        return n;
+    }
+    n = bt_names(known);
+    if (lst.bt == 1)
+        return n - *known;
+    memcpy(bt_nm[BT_ROWS - 1], btdev_name(), sizeof bt_nm[0]);   /* (no list of them: the MIDI device's name last) */
+    return 0;
+}
+/* a pump's duck, as fine as its curve is drawn (duck_trace): it never gets to 0, and each value would be sent */
+static float mir_duck(float v) { return v > 0.0f ? (float)(int)(v * 255.0f) * (1.0f / 255.0f) + 0.001f : v; }
+static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
+{
+    uint8_t *p;
+    memset(w, 0, MIR_CH);
+    if (MIR_GATHERED(i)) {
+        mir_gather(i, (uint8_t *)w, 0);
+        return;
+    }
+    memset(&mir_lv, 0, sizeof mir_lv);               /* (what none of these sets: else the last chunk's, sent for nothing) */
+    if (i == MC_SYS) {
+        mir_lv.sys.batt = (int8_t)plat_battery();
+        mir_lv.sys.ble_linked = (uint8_t)plat_ble_linked();
+        mir_lv.sys.ble_dev = (uint8_t)plat_ble_device();
+        mir_lv.sys.passkey = BT_PASSKEY();
+        mir_lv.sys.bta_st = (uint8_t)BTA(state)();
+        int known;
+        mir_lv.sys.bta_found = (uint8_t)mir_bt(&known), mir_lv.sys.bta_known = (uint8_t)known;
+        mir_lv.sys.nsmp = (uint8_t)smp_user_slots(), mir_lv.sys.nwt = (uint8_t)smp_wt_count();
+        mir_lv.sys.smp_gen = smp_gen;
+        mir_lv.sys.has = (uint8_t)((loom_l != 0) | !wt_missing(0) << 1 | (CYMBALS_OK() != 0) << 2 | (plat_cpu_396() != 0) << 3 |
+                                     (LOOM_DEBUGPG ? 1 << 4 | engine_core2_state() << 5 : 0));
+        for (int k = 0; k < NPROJ; k++)
+            mir_lv.sys.away |= (uint16_t)((project_away(k) != 0) << k);
+        for (int s = 0; s < 2 * NTRK + 3; s++)
+            mir_lv.sys.room |= (uint32_t)((s < 2 * NTRK ? engine_slot_room(s >> 1, s & 1) : s < 2 * NTRK + 2
+                                           ? engine_fx_room(s & 1) : engine_master_room()) != 0) << s;
+    } else if (i == MC_MOD) {
+        mir_lv.mod.glfo = engine_glfo_now();
+        if (proj.trk[AUX_BRAIN].par[TP_LTYPE] == 1 + GS_PUMP)
+            mir_lv.mod.glfo = -mir_duck(-mir_lv.mod.glfo);
+        mir_lv.mod.duck = mir_duck(engine_duck_now(inst_trk()));
+    } else if (i == MC_SLICE && !engine_slice_at(inst_trk(), &mir_lv.slice))
+        mir_lv.slice.smp = -1;
+    else if (i == MC_SLOT) {
+        int st, q = slot_page(ui.page, &st);
+        mir_lv.slot.dlen = q >= 0 ? engine_delay_len(st, q) : 0;
+        for (int ef = 0; ef < NEF && q >= 0 && lst.open; ef++)
+            mir_lv.slot.fits |= (uint32_t)(slot_fits(ui.page, ef, EFX[ef].xdef[0]) != 0) << ef;
+        q = smp_shown(inst_trk());
+        mir_lv.slot.prep = (uint8_t)smp_preparing(q);
+        mir_lv.slot.miss = (uint8_t)smp_miss(q);
+    } else if (i - MC_GRAIN < 2u) {
+        int32_t pos[MIR_GRAINS];
+        uint8_t lvl[MIR_GRAINS];
+        const int t = inst_trk(), n = engine_tulle_grains(t, pos, lvl, MIR_GRAINS);
+        const smp_t *sm = smp_get(smp_shown(t));
+        for (int k = 0; k < n && sm; k++) {
+            mir_lv.grain[k][0] = (uint8_t)((float)pos[k] * (float)SLV_W / (float)sm->n);
+            mir_lv.grain[k][1] = lvl[k] | 1u;
+        }
+#if LOOM_CARD
+    } else if (i == MC_CARD) {
+        const int t = inst_trk(), in = e1_shown(t);
+        engine_trk_notes(t, mir_lv.card.on);
+        for (int r = 0; r < MS_NREG; r++)
+            mir_lv.card.got += (uint8_t)(synth_ms[r].e && synth_ms[r].inst == in);
+        mir_lv.card.sd = (uint8_t)plat_sd_state();
+        mir_lv.card.load = (uint8_t)(synth_card_load() + 0.5f);
+#endif
+    } else if (i >= MC_BTNM && i <= MC_BTNM_LAST) {  /* the names a Bluetooth page shows: as pages.c list_bt_audio */
+        int known;                                   /* fills them, or the MIDI device's, the one connected last */
+        mir_bt(&known);
+    }
+    uint32_t n = mir_at(i, &p);
+    if (n)
+        memcpy(w, p, n);
+    if (MIR_TURNED(i))
+        for (n = MIR_CH / 4u; n--;)
+            w[n] = ~w[n];
+}
+
+/* a pass over the slots, every MIR_MS: what changed since it was sent goes out, several chunks to a message, as long as
+ * there is room (over Bluetooth a message a frame, about 60 bytes of it: the rest at the next ones). A chunk just asked
+ * for goes at once */
+static void ctl_mirror(uint32_t to)
+{
+    uint8_t b[MIR_MSG + MIR_PACKED];
+    uint32_t n = 0, most = 0;                        /* the message being made; the most it may have */
+    const uint32_t now = plat_ms();
+    for (int t = 0; t < NTRK; t++) {
+        if (t < NALLTRK - NTRK && ui_peak[NTRK + t] > mir_new.peak[t])
+            mir_new.peak[t] = ui_peak[NTRK + t];
+        if (ui_ghost[t] > mir_new.ghost[t])
+            mir_new.ghost[t] = ui_ghost[t];
+    }
+    if (!mir_due && (uint16_t)(now - mir_t) >= (ui.frame / 2u - duck_at < 3u ? 1u : now - ui_input_ms() < 300u ? MIR_IN_MS : MIR_MS))
+        mir_due = MIR_SLOTS, mir_t = (uint16_t)now, mir_loud = mir_new, memset(&mir_new, 0, sizeof mir_new);
+    for (uint32_t i = 0, s = mir_next; i < MIR_SLOTS; i++, s = s + 1u < MIR_SLOTS ? s + 1u : 0u) {
+        uint32_t w[MIR_CH / 4u], h;
+        const uint8_t *d = (const uint8_t *)w;
+        if (mir_slot[s].chunk == MIR_OFF || (i >= mir_due && mir_slot[s].sent != MIR_NEW))
+            continue;
+        mir_get(mir_slot[s].chunk, w);
+        h = mir_hash(w);
+        if (h == mir_slot[s].sent)
+            continue;
+        uint8_t *g = ctl_p14(b + n, mir_slot[s].chunk), *o = g + 1;
+        uint32_t used = 0;
+        *g = 0;
+        for (uint32_t k = 0; k < 4u; k++) {          /* (seven bytes at a time: LCP_MSG_CHUNK) */
+            uint8_t *m = o++;
+            uint32_t top = 0;
+            *m = 0;
+            for (uint32_t x = 0; x < 7u; x++, d++)
+                if (*d)
+                    *m |= (uint8_t)(1u << x), top |= (uint32_t)(*d >> 7) << x, *o++ = *d;   /* (ctl_emit: 7 bits of it) */
+            if (top)
+                *o++ = (uint8_t)top, *g |= (uint8_t)(8u << k);
+            if (*m)
+                used = (uint32_t)(o - b), *g = (uint8_t)((*g & 0x78u) | (k + 1u));
+        }
+        used = used ? used : (uint32_t)(g + 1 - b);
+        if (n && used > most) {                      /* (no more in this one) */
+            ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);
+            used -= n;
+            for (uint32_t k = 0; k < used; k++)
+                b[k] = b[n + k];
+            n = 0;
+        }
+        if (!n) {
+            most = ctl_tx_free(to);
+            if (most < used + 7u) {                  /* (from here on the next time) */
+                mir_next = (uint8_t)s, mir_due = (uint8_t)(mir_due > i ? mir_due - i : 0u);
+                return;
+            }
+            most = most - 7u < MIR_MSG ? most - 7u : MIR_MSG;
+        }
+        if (mir_slot[s].chunk == MC_SYS || mir_slot[s].chunk == MC_SLOT)
+            ui.sig[1] = 0;                           /* (other samples in the bank, no card, a sample on its way: pictures that
+                                                      * do not look for it draw again here too, as the app's do) */
+        mir_slot[s].sent = h;
+        n = used;
+    }
+    mir_due = 0;
+    if (n)
+        ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);
+}
+
 /* Minimum argument count per command (0xFF = unsupported) */
-static const uint8_t CTL_MIN_NA[0x20] = {
-    0xFF, 0, 0, 1, 2, 0xFF, 0xFF, 3, 4, 1, 1, 1, 1, 1, 0, 2, 4, 2, 0xFF, 0, 3, 4, 1, 2, 1, 3, 2, 4, 2, 7, 3, 3
+static const uint8_t CTL_MIN_NA[0x21] = {
+    0xFF, 0, 0, 1, 2, 0xFF, 0xFF, 3, 4, 1, 1, 1, 1, 1, 0, 2, 4, 2, 0xFF, 0, 3, 4, 1, 2, 1, 3, 2, 4, 2, 7, 3, 3, 1
 };
 
 __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint32_t src)
@@ -1687,7 +1922,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         memset(ctl.menu_row_h, 0, sizeof ctl.menu_row_h);
         ctl.meter_ms = (na >= 3u && a[2] >= 30u) ? a[2] : 67u;
         memset(ctl.mpeak, 0, sizeof ctl.mpeak);
-        memset(ctl.msent, 0, sizeof ctl.msent);
+        memset(ctl.msent, 0xFF, sizeof ctl.msent);   /* (none of them a level: sent whatever they are, silence too) */
         /* Defer HELLO_REPLY if sx_out_q is still draining stale packets after a force-close */
         if (ctl_tx_room(src, 20u)) {
             ctl.hello_pend &= (uint8_t)~src;
@@ -1703,6 +1938,30 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_BYE:
         ctl_drop_port(src);
         break;
+    case LCP_CMD_WATCH: {
+        uint32_t s = a[0];
+        if (na < 4u) {
+            if (s < 2u) {                            /* (2 on: only its clock, the sums, and whether it is on) */
+                mir_on = (uint8_t)(s ? mir_on | src : mir_on & ~src);
+                if (s || !mir_on)
+                    memset(mir_slot, 0xFF, sizeof mir_slot);
+            }
+            uint8_t m[8 + MIR_SLOTS / 8u + 1u] = {MIR_ID & 0x7Fu, MIR_ID >> 7, mir_on & src ? MIR_SLOTS : 0u};
+            uint32_t ms = plat_ms();
+            for (int i = 3; i < 8; i++, ms >>= 7)
+                m[i] = (uint8_t)ms;
+            m[7] |= (uint8_t)(LOOM_CARD << 4);       /* (the clock's last bits, and the edition) */
+            for (uint32_t k = 0; k < MIR_SLOTS / 8u; k++)
+                m[8u + k] = (uint8_t)mir_sum(k, s);
+            m[8u + MIR_SLOTS / 8u] = (uint8_t)s;     /* (which question this answers) */
+            ctl_emit(src, LCP_MSG_MIRROR_INFO, m, sizeof m, 0);
+            return;
+        }
+        for (; na >= 4u; na -= 3u, a += 3)
+            for (uint32_t k = 0, c = ctl_u14(a + 2); k < a[1] && s < MIR_SLOTS; k++, s++, c++)
+                mir_slot[s].chunk = c < MIR_N ? c : MIR_OFF, mir_slot[s].sent = MIR_NEW;
+        return;                                      /* (its answer: the chunks) */
+    }
     case LCP_CMD_GET_STATE:
         ctl.ports |= (uint8_t)src;
         ctl_send_ack(src, req, cmd, LCP_ERR_OK);
@@ -2140,6 +2399,7 @@ static void ctl_init(void)
     ctl.meter_ms = 67u;
     ctl.last_ph = 0xFFFFu;
     ctl.ext_trk = 0xFFu;
+    mir_on = 0;
     ctl_ble_w = ctl_ble_r = 0;
     ctl_ble_ok = (uint8_t)(plat_ble_stream(&CTL_BLE_STREAM) != 0);
 }
@@ -2252,6 +2512,9 @@ __attribute__((noinline)) static void ctl_frame(void)
             return;
     }
 
+    if (mir_on & to)                                 /* (before a project's snapshot: the screen shows it at once) */
+        ctl_mirror(mir_on & to);
+
     if (ctl.proj_gen != ctl.seen_gen) { ctl.seen_gen = ctl.proj_gen; ctl_snap_start(0u, 0x7Fu, to); }
 
     if (ctl.snap_stage != SNAP_IDLE) {
@@ -2277,8 +2540,12 @@ __attribute__((noinline)) static void ctl_frame(void)
         ctl_sync_sel(to, 0);
         for (int t = 0; t < NTRK; t++) ctl_sync_track(to, t, 0);
         for (int i = 1; i < ((ctl.caps & LCP_CAP_PATSONG) ? 5 : 4); i++) CTL_SYNC_FN[i](to, 0);
+        knob_t kb[4];
+        page_knobs(kb);
+        ctl_kb = kb;
         for (int p = 0; p < LCP_NPARAM && pb > 0; p++)
             if (ctl_sync_param(to, it, p, 0)) pb--;
+        ctl_kb = 0;
         if (ctl.dw_trk > 0) {
             int dt = ctl.dw_trk - 1;
             if (dt < NTRK && is_drum(dt)) {

@@ -1,5 +1,6 @@
 package com.example.loom8control.engine
 
+import com.example.loom8control.mirror.ScreenMirror
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.protocol.LcpConstants.Rgb8
 import kotlin.math.max
@@ -32,6 +33,12 @@ class LoomControlEngine(
 ) {
     private var cfg: LoomConfig = initialConfig
 
+    /** The FM-1's screen, shown in the app. */
+    /** The FM-1's own screen is on this one: the header names its page. */
+    var isFm1ScreenShown: Boolean = false
+
+    val mirror: ScreenMirror = ScreenMirror(send = { cmd, args -> if (sink.isFm1TransportReady()) sendLcp(cmd, *args) })
+
     // --- Link & firmware metadata ---
     private var link: LinkStatus = LinkStatus.OFFLINE
     private var fwMaj: Int = 0
@@ -47,6 +54,7 @@ class LoomControlEngine(
     private var inSnap: Boolean = false
     private var snapStartMs: Long = 0L
     private var themeIx: Int = 2
+    private var batteryBars: Int? = null
 
     // --- Timers ---
     private var lastRxMs: Long = 0L
@@ -697,6 +705,7 @@ class LoomControlEngine(
      */
     fun tick(nowMs: Long) {
         lastTickNowMs = nowMs
+        mirror.tick(nowMs)
 
         // 0. Flush any coalesced continuous knob deltas (<= 1 frame / 18 ms per param)
         flushPendingParamDeltas(nowMs)
@@ -1417,9 +1426,12 @@ class LoomControlEngine(
             pendingHelloReqId = 0
             prevHelloReqId = 0
         }
-        lastRxMs = nowMs
-        pingSentMs = 0L
-        pingCount = 0
+        // (not the mirror's own answers: the FM-1 gives them to an app it has dropped too, and nothing else would follow)
+        if (mtype != LcpConstants.MSG_MIRROR_INFO) {
+            lastRxMs = nowMs
+            pingSentMs = 0L
+            pingCount = 0
+        }
         rxCount++
 
         when (mtype) {
@@ -1433,7 +1445,9 @@ class LoomControlEngine(
                 val slot = b(msg, 16)
                 val newRev = b(msg, 17)
                 lastSyncRxMs = nowMs
+                if (link == LinkStatus.LINKED) mirror.onHelloAgain()
                 if (link != LinkStatus.LINKED) {
+                    if (link != LinkStatus.SYNCING) mirror.onLinked(caps)
                     projGen = gen
                     projSlot = slot
                     rev = newRev
@@ -1495,6 +1509,7 @@ class LoomControlEngine(
 
             LcpConstants.MSG_STATE_BOUNDARY -> {
                 if (len < 12) return
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
                 val kind = b(msg, 6)
                 projGen = b(msg, 8)
                 projSlot = b(msg, 9)
@@ -1516,8 +1531,14 @@ class LoomControlEngine(
                 return
             }
 
+            LcpConstants.MSG_MIRROR_INFO, LcpConstants.MSG_CHUNK -> {
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
+                return
+            }
+
             LcpConstants.MSG_TRACK_METERS -> {
                 if (len < 16) return
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
                 var ledUpdated = false
                 for (t in 1..8) {
                     val pk = b(msg, 6 + t).toDouble()
@@ -1538,6 +1559,7 @@ class LoomControlEngine(
 
             LcpConstants.MSG_DRUM_HITS -> {
                 if (len < 10) return
+                mirror.onMessage(mtype, msg.copyOfRange(6, len - 1), nowMs)
                 val trk1 = b(msg, 6) + 1
                 if (trk1 == cfg.kitTrack) {
                     val mask = u14(b(msg, 7), b(msg, 8))
@@ -1796,6 +1818,8 @@ class LoomControlEngine(
                         recomputeTrackApcColors()
                     }
                 }
+                // (0: not read yet, or an earlier firmware, which doesn't say)
+                batteryBars = if (len >= 14) (b(msg, 12) - 1).takeIf { it in 0..BATTERY_USB } else null
                 padsDirty = true
                 if (!inSnap) uiDirty = true
             }
@@ -1988,6 +2012,9 @@ class LoomControlEngine(
     // UI State Builder (mirrors TouchOSC v0.9 refreshUI() verbatim)
     // -------------------------------------------------------------------------
 
+    /** The FM-1's meter beside the track's number shows -45 to -9 dB, a [level] is of -48 to +6 (LCP_MSG_TRACK_METERS). */
+    private fun headerMeterOf(level: Float): Float = ((level * 54f - 3f) / 36f).coerceIn(0f, 1f)
+
     fun buildUiState(): LoomDashboardState {
         val effThemeIx = activeThemeIx()
         val th = LcpConstants.themeAt(effThemeIx)
@@ -2011,25 +2038,29 @@ class LoomControlEngine(
         }
         val hdrEngTxt = if (isAuxUi) "" else engName
 
+        // The view the pads are in has the header, unless the FM-1's own screen is under it: then that page has
+        val padView = if (isFm1ScreenShown) null else middleView
+        val padDrum = if (isFm1ScreenShown) null else hd
+
         val pgSection = when {
             r2Page == 39 -> "REC"
             r2Page == 40 -> "SEQ"
-            hd != null || middleView == MiddleView.DRUM_SEQ || middleView == MiddleView.PATTERNS -> "SEQ"
+            padDrum != null || padView == MiddleView.DRUM_SEQ || padView == MiddleView.PATTERNS -> "SEQ"
             else -> LcpConstants.sectionFor(r2Page, uiTrack)
         }
 
         val pgTitle = when {
             r2Page == 39 -> "Record Settings"
             r2Page == 40 -> "Step Edit"
-            hd != null -> "Drum: ${LcpConstants.DRUM_NAMES.getOrElse(hd - 1) { "#$hd" }}"
-            middleView == MiddleView.DRUM_SEQ -> "Drum Seq"
-            middleView == MiddleView.PATTERNS -> "Patterns"
+            padDrum != null -> "Drum: ${LcpConstants.DRUM_NAMES.getOrElse(padDrum - 1) { "#$padDrum" }}"
+            padView == MiddleView.DRUM_SEQ -> "Drum Seq"
+            padView == MiddleView.PATTERNS -> "Patterns"
             else -> LcpConstants.pageNameFor(r2Page, uiTrack, tr.eng)
         }
 
         // (by its slot, not its model: two sounds can have the same one)
-        val hdrDrum = if (!isAuxUi && tr.eng == LcpConstants.EG_KIT && hd == null &&
-            middleView != MiddleView.DRUM_SEQ && middleView != MiddleView.PATTERNS && LcpConstants.isDrumSoundPage(r2Page)
+        val hdrDrum = if (!isAuxUi && tr.eng == LcpConstants.EG_KIT && padDrum == null &&
+            padView != MiddleView.DRUM_SEQ && padView != MiddleView.PATTERNS && LcpConstants.isDrumSoundPage(r2Page)
         ) {
             val d = (dsound - 1).coerceIn(0, LcpConstants.DRUM_TAGS.lastIndex)
             val rgb = LcpConstants.DRUM_RGB[d]
@@ -2075,9 +2106,9 @@ class LoomControlEngine(
         )
 
         val (sceneTxt, sceneBright) = when {
-            link != LinkStatus.LINKED && link != LinkStatus.SYNCING -> "Scene —" to false
-            sceneCued != null && sceneCued != sceneActive -> "Scene ${sceneActive + 1}→${sceneCued!! + 1}" to true
-            else -> "Scene ${sceneActive + 1}" to false
+            link != LinkStatus.LINKED && link != LinkStatus.SYNCING -> "S—" to false
+            sceneCued != null && sceneCued != sceneActive -> "S${sceneActive + 1}→${sceneCued!! + 1}" to true
+            else -> "S${sceneActive + 1}" to false
         }
 
         val bpmTxt = "${bpmX10 / 10}.${bpmX10 % 10}"
@@ -2242,10 +2273,10 @@ class LoomControlEngine(
                 val velHint = if (fixedVelocity) "  ·  VEL ${LcpConstants.FM1_DEFAULT_KEY_VEL}" else ""
                 if (isAuxUi) {
                     val keyHint = if (uiTrack == LcpConstants.AUX_BRAIN + 1) "  ·  Keys set chord" else ""
-                    "$hdrTrkTxt  >  Scene ${sceneActive + 1}$keyHint  ·  Tap Shift views$velHint"
+                    "$hdrTrkTxt  >  S${sceneActive + 1}$keyHint  ·  Tap Shift views$velHint"
                 } else {
                     val pTag = pats[instTrack - 1].let { if (it in 0..7) "P${it + 1}" else "—" }
-                    "T$instTrack $engName  >  $pTag  >  Scene ${sceneActive + 1}  ·  Tap Shift views$velHint"
+                    "T$instTrack $engName  >  $pTag  >  S${sceneActive + 1}  ·  Tap Shift views$velHint"
                 }
             }
 
@@ -2261,6 +2292,7 @@ class LoomControlEngine(
             rxCount = rxCount,
             headerTrackText = hdrTrkTxt,
             headerTrackBgRgb = hdrTrkBg,
+            headerMeter = if (isAuxUi) 0f else headerMeterOf(trackRows[instTrack - 1].meterNormalized),
             headerSectionText = pgSection,
             headerPageText = pgTitle,
             headerDrum = hdrDrum,
@@ -2273,6 +2305,8 @@ class LoomControlEngine(
             sceneText = sceneTxt,
             sceneActiveHighlight = sceneBright,
             bpmText = bpmTxt,
+            isRecording = rec != 0,
+            batteryBars = batteryBars.takeIf { linked },
             linkDotRgb = linkDot,
             tracks = trackRows,
             auxTracks = auxRows,
@@ -3063,6 +3097,7 @@ class LoomControlEngine(
     private fun markDisconnected(reason: String) {
         val wasLinked = link == LinkStatus.LINKED || link == LinkStatus.SYNCING
         link = LinkStatus.OFFLINE
+        mirror.onUnlinked()
         inSnap = false
         pendingHelloReqId = 0
         prevHelloReqId = 0

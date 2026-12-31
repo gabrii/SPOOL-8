@@ -1,0 +1,182 @@
+# the app's mirror (tests/mirror/run.py) on Steps, Feel and Euclid: each stays as it is for longer than a wrong picture may
+# (0.7 s), then changes while it is open. A synth track: notes, chords, lengths, tricks, chances, locks, bars past the first,
+# LOOP BAR, scales, directions, swing, a rotation, a pattern cued, held steps with every page of theirs and their lists, step
+# record, recording with a count-in, waiting for a note, chord mode, free play, undo, a paste, MIDI in
+wait 300
+forget
+bpm 120
+track 2
+tap EDIT
+tap SEQ
+expect page Steps
+wait 800
+# what a cell says: a note, two, a chord by name, "+2", a length, an octave of -1, tricks and chances
+notes 2 1 1 1 100 C4
+notes 2 1 2 0.5 90 C#4 Eb4
+notes 2 1 3 2 90 C4 E4 G4
+notes 2 1 5 3.25 90 C#4 F4 G#4 C5
+notes 2 1 9 1 90 C4 C#4 D4 Eb4
+notes 2 1 11 6 90 C#-1
+notes 2 1 12 6 90 D2
+notes 2 1 16 4 90 A3
+wait 800
+trick 2 1 1 pulse 3
+trick 2 1 1 hold 2
+trick 2 1 3 flam 2
+chance 2 1 1 50
+chance 2 1 2 FILL
+chance 2 1 3 LAST
+chance 2 1 5 NOTFILL
+chance 2 1 9 1:4
+lock 2 1 1 cut 40
+lock 2 1 16 e1 90
+wait 800
+# the pattern: its length, scale, direction; five bars and more, the sixth shown
+spin K3 2
+wait 800
+spin K4 3
+wait 800
+spin K2 112
+expect plen2 256
+wait 800
+tap OCT+
+expect bar 2
+wait 800
+spin K1 1
+wait 800
+spin K1 -1
+notes 2 1 81 20 90 F4
+notes 2 1 100 1 90 G4
+lock 2 1 97 res 80
+wait 300
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 5
+wait 800
+tap OCT+
+tap OCT+
+wait 800
+# LOOP BAR, stopped and as it plays
+tap SEL
+row LOOP BAR
+wait 800
+tap SEL
+wait 800
+tap OCT-
+wait 800
+tap PLAY
+wait 1200
+# a pattern cued while it plays
+spin K1 2
+wait 700
+bars 2
+wait 800
+spin K1 -2
+wait 2500
+tap PLAY
+wait 800
+tap SEL
+row LOOP BAR
+tap SEL
+wait 800
+expect listopen 0
+# Feel: swing, gate, a rotation (its count), ramp
+turn SELECT 1
+expect page Feel
+wait 800
+spin K1 20
+wait 800
+spin K2 -10
+wait 800
+turn K3 3
+wait 800
+turn K3 -5
+wait 800
+spin K4 30
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+press HOME
+tap PLAY
+release HOME
+wait 800
+tap SEL
+wait 800
+turn SELECT 6
+wait 800
+tap HOME
+wait 800
+# Euclid: hits, their length, offset, velocity; then on Steps, outlined
+turn SELECT 1
+expect page Euclid
+wait 800
+spin K1 5
+wait 800
+spin K2 11
+wait 800
+spin K3 2
+wait 800
+spin K4 -20
+wait 800
+tap SEL
+wait 800
+tap HOME
+tap PLAY
+wait 1500
+tap PLAY
+turn SELECT -2
+expect page Steps
+wait 800
+expect listopen 0
+# MIDI in, a paste, the pattern's actions, while the page is open
+midi 91 40 50
+wait 800
+midi 81 40 00
+tap SEL
+row COPY PATTERN
+tap SEL
+wait 800
+spin K1 1
+wait 800
+tap SEL
+row PASTE
+tap SEL
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+tap SEL
+row SHIFT NOTES
+spin ALGO 2
+wait 700
+tap SEL
+wait 800
+expect listopen 0
+spin K1 -1
+wait 800
+tap SEL
+row ROTATE
+tap SEL
+wait 800
+tap SEL
+row DOUBLE PATTERN
+wait 700
+tap SEL
+wait 800
+tap SEL
+row DELETE BAR
+tap SEL
+wait 800
+tap SEL
+row CLEAR BAR
+tap SEL
+wait 800
+tap SEL
+row CLEAR
+tap SEL
+wait 800

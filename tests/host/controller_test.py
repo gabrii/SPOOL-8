@@ -46,6 +46,7 @@ CMD_BRAIN_KEY = 0x1C
 CMD_CLIP_PASTE = 0x1D
 CMD_PATTERN_LEN = 0x1E
 CMD_MENU_ROW = 0x1F
+CMD_WATCH = 0x20
 
 # Messages
 MSG_HELLO_REPLY = 0x40
@@ -70,6 +71,8 @@ MSG_AUX_PATTERNS = 0x53
 MSG_MENU = 0x54
 MSG_MENU_ROW = 0x55
 MSG_MENU_OPTS = 0x56
+MSG_CHUNK = 0x57
+MSG_MIRROR_INFO = 0x58
 
 
 def s7(v: int) -> int:
@@ -261,6 +264,7 @@ def test_t01_handshake_and_reconnect():
     assert smasks[0]["mask"] & 1 == 1
     sstates = [m for m in msgs if m.get("msg") == MSG_SCENE_STATE]
     assert sstates[0]["active"] == 0 and sstates[0]["cued"] == 0x7F and sstates[0]["raw"][5] == 2  # default b/w theme
+    assert sstates[0]["raw"][6] == 4  # the battery: the simulator's is full (3 bars, 1 more: 0 is "not read yet")
     print("  ok   T01 startup handshake, full snapshot, untouched project, reconnect")
 
 
@@ -1932,6 +1936,103 @@ def test_engine_pick():
     print(f"  ok   The engine picked by name (0x1F row 0x48, 0x08 pid 8): {len(names)} engines")
 
 
+def chunks_of(m):
+    """a CHUNK message's chunks: {number: its bytes, the zeros left out}"""
+    d, out = iter(m["raw"]), {}
+    for lo in d:
+        c, g, b = lo | next(d) << 7, next(d), bytearray(28)
+        for k in range(g & 7):
+            at = [k * 7 + x for x in range(7) if (mask >> x & 1 if x else (mask := next(d)) & 1)]
+            for x in at:
+                b[x] = next(d)
+            assert at or k + 1 < g & 7, f"chunk {c}: nothing in its last group"
+            for x in range(7) if g >> 3 + k & 1 and (top := next(d)) else ():
+                b[k * 7 + x] |= (top >> x & 1) << 7
+            assert all(b[x] for x in at), f"chunk {c}: a zero sent"
+        out[c] = bytes(b)
+    return out
+
+
+def slot_sums(slots, ask):
+    """MIRROR_INFO's sums for each eight slots: slots {slot: (chunk, its bytes as they came)}, ask WATCH's argument"""
+    out = [0] * 12
+    for s in range(96):
+        c, b = slots.get(s, (0x1FFF, None))
+        sent = 0
+        for k in range(0, 28, 2) if b is not None else ():
+            sent = (sent * 5535 + int.from_bytes(b[k:k + 2], "little")) % 0x7FFFF
+        sent = 0x7FFFF if b is None else sent        # (nothing sent for it)
+        out[s // 8] += c + sent >> (ask & 7)
+    return bytes(x & 0x7F for x in out) + bytes([ask])
+
+
+def test_screen_mirror():
+    """The screen mirror's link (that the app's picture is the screen: tests/mirror/run.py)"""
+    hello = sx(CMD_HELLO, 1, 0, 0)
+    # not asked for: nothing of it, whatever happens on the screen
+    _, msgs = run_scenario(["wait 40", hello, "wait 100", "tap EDIT", "wait 100", "turn K1 3", "wait 100"])
+    assert [m["caps"] >> 8 & 1 for m in msgs if m["msg"] == MSG_HELLO_REPLY] == [1]
+    assert not [m for m in msgs if m["msg"] in (MSG_CHUNK, MSG_MIRROR_INFO)]
+    # chunk 0 is the page and its keys (mirror.h UI): sent once now, not again while it stays, again as the page turns
+    _, msgs = run_scenario(["wait 40", hello, "wait 100", sx(CMD_WATCH, 2, 1), "wait 100", sx(CMD_WATCH, 3, 5, 2, 0, 0, 1, 0x7F, 0x7F),
+                            "wait 300", sx(CMD_WATCH, 4, 2), "wait 40", "tap EDIT", "wait 200",
+                            sx(CMD_WATCH, 5, 0), "wait 40", "tap SEQ", "wait 200", sx(CMD_WATCH, 6), "wait 40"])
+    got = [m for m in msgs if m["msg"] in (MSG_CHUNK, MSG_MIRROR_INFO)]
+    info = [m["raw"] for m in got if m["msg"] == MSG_MIRROR_INFO]
+    ms = [sum((b & (0x0F if i == 4 else 0x7F)) << 7 * i for i, b in enumerate(d[3:8])) for d in info]
+    assert [d[2] for d in info] == [96, 96, 0], info
+    assert [(m["req"], m["status"]) for m in msgs if m["msg"] == MSG_ACK] == [(6, 5)], "no argument: refused"
+    assert len({d[:2] for d in info}) == 1 and all(d[7] >> 4 == ("card" in HOST.name) for d in info)
+    assert 400 <= ms[1] - ms[0] <= 420 and ms[2] > ms[1], ms
+    at = [i for i, m in enumerate(got) if m["msg"] == MSG_MIRROR_INFO]
+    first = [chunks_of(m) for m in got[at[0]:at[1]] if m["msg"] == MSG_CHUNK]
+    then = [chunks_of(m) for m in got[at[1]:at[2]] if m["msg"] == MSG_CHUNK]
+    assert sorted(c for m in first for c in m)[:2] == [0, 1] and all(set(m) <= {0, 1} for m in first + then), (first, then)
+    assert any(0 in m and m[0] != first[0][0] for m in then), "the page turned: its chunk again (2 left the slots alone)"
+    assert not [m for m in got[at[2]:] if m["msg"] == MSG_CHUNK], "ended: no more of it"
+    # what was asked for and sent, a sum for each eight slots: the app sees by it that a message was lost
+    now = {c: b for m in first for c, b in m.items()}
+    assert info[0][8:] == slot_sums({}, 1), info
+    assert info[1][8:] == slot_sums({5: (0, now[0]), 6: (1, now[1])}, 2), info
+    assert info[2][8:] == slot_sums({}, 0), info
+    # a slot past the last, more chunks than there are slots, a count of 0: nothing breaks, nothing comes twice
+    _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), sx(CMD_WATCH, 3, 95, 127, 0, 0), sx(CMD_WATCH, 4, 127, 3, 0, 0),
+                            sx(CMD_WATCH, 5, 0, 0, 0, 0), "wait 200", sx(CMD_WATCH, 6, 9), "wait 40"])
+    got = [c for m in msgs if m["msg"] == MSG_CHUNK for c in chunks_of(m)]
+    assert set(got) == {0} and [m["raw"][2] for m in msgs if m["msg"] == MSG_MIRROR_INFO] == [96, 96], got
+    last = [m for m in msgs if m["msg"] == MSG_CHUNK][-1]
+    assert [m["raw"] for m in msgs if m["msg"] == MSG_MIRROR_INFO][1][8:] == slot_sums({95: (0, chunks_of(last)[0])}, 9)
+    # everything watched at once and the link gone in the middle of it: started again, nothing is watched
+    _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), sx(CMD_WATCH, 3, 0, 96, 0, 0), "wait 20", "usb unplug", "wait 60", "usb plug",
+                            "wait 40", sx(CMD_HELLO, 9, 0, 0), "wait 200", "tap EDIT", "wait 200"])
+    back = next(i for i, m in enumerate(msgs) if m["msg"] == MSG_HELLO_REPLY and m["req"] == 9)
+    assert not [m for m in msgs[back:] if m["msg"] == MSG_CHUNK]
+    # and an app that did not see it go finds out as it asks for the clock: no slots, the mirror is off
+    _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), "wait 40", sx(CMD_WATCH, 3, 2), "usb unplug", "wait 60", "usb plug",
+                            "wait 40", sx(CMD_HELLO, 9, 0, 0), sx(CMD_WATCH, 10, 2), "wait 40", sx(CMD_WATCH, 11, 1), "wait 40"])
+    assert [m["raw"][2] for m in msgs if m["msg"] == MSG_MIRROR_INFO] == [96, 96, 0, 96]
+    # over USB alone, with another app linked over Bluetooth: none for that one, and none at all once the first has left
+    ble = "blesx " + lcp_hex(CMD_HELLO, 1, 0, 0).replace(" ", "")
+    counts = []
+    for more in ([], [ble]):
+        _, msgs = run_scenario(["wait 1100", "ble connect", "wait 40", hello, *more, sx(CMD_WATCH, 2, 1), sx(CMD_WATCH, 3, 0, 80, 0, 0),
+                                "wait 300", sx(CMD_BYE, 4), "tap EDIT", "wait 200", "tap PLAY", "wait 1000"])
+        last = max(i for i, m in enumerate(msgs) if m["msg"] == MSG_ACK and m["cmd"] == CMD_BYE)
+        counts.append([sum(m["msg"] == MSG_CHUNK for m in part) for part in (msgs[:last], msgs[last:])])
+    (one, after1), (two, after2) = counts            # (the other app's own start may move a message or two)
+    assert one and two < one * 3 // 2 + 1 and not after1 and not after2, counts
+    # the names of the Bluetooth devices are put where the list's rows have theirs: with a device known already found again
+    # among new ones, the menu's rows keep their own (whichever chunk has the names: each of the first 480 watched)
+    for first in range(0, 480, 96):
+        _, msgs = run_scenario(["btnear Kitchen", "btnear Flip", "wait 1000", sx(CMD_HELLO, 1, 0x7F, 1), sx(CMD_WATCH, 2, 1),
+                                sx(CMD_WATCH, 3, 0, 96, *len14(first)), "tap GLO", "tap SEL", "row AUDIO DEVICE", "tap SEL", "wait 1000",
+                                "listgo Speaker", "tap SEL", "wait 1000", "tap SEL", "row BT AUDIO", "tap SEL", "wait 200",
+                                "row AUDIO DEVICE", "tap SEL", "wait 1500"])
+        head, rows = menu_state(msgs)
+        assert [r["name"] for r in rows if r][1:4] == ["SPEAKER", "KITCHEN", "FLIP"], (first, head, rows)
+    print("  ok   The screen mirror's link (0x20): off until asked, chunks now and on change, its clock, bad slots and chunks, unplugged")
+
+
 def main():
     assert HOST.exists(), f"missing {HOST}: run ./build.sh --host first"
     test_silent_before_hello()
@@ -1966,6 +2067,7 @@ def main():
     test_step_length_knob()
     test_engine_pick()
     test_app_names()
+    test_screen_mirror()
     print("ALL LCP HOST TESTS PASSED")
 
 

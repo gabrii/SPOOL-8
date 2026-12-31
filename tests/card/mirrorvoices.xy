@@ -1,0 +1,45 @@
+# GLO's Voices page while card samples play: the voices, the card's load and budget, the notes cut. The engine alone knows
+# them, so the companion app's mirror has them only if the FM-1 sends them (tests/mirror/run.py --card compares the two)
+sd build/gen/card.img
+cardcheck
+wait 300
+cardload 1 /samples/pad.wav
+wait 1500
+expect cardpacked 1 1
+spin ALGO 2
+expect trk 3
+param 3 0 6
+param 3 1 17
+param 3 2 0
+param 3 3 127
+param 3 4 0
+param 3 10 127
+param 3 11 127
+wait 1500
+tap GLO
+turn SELECT 8
+expect page Voices
+key w0 down
+key w2 down
+key w4 down
+wait 700
+expect cardplaying 3
+shot card_voices.png
+# more than the track may have at once: notes are cut
+key w1 down
+key w3 down
+key w5 down
+key w6 down
+key w7 down
+wait 700
+shot card_cut.png
+key w0 up
+key w1 up
+key w2 up
+key w3 up
+key w4 up
+key w5 up
+key w6 up
+key w7 up
+wait 900
+expect cardplaying 0

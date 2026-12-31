@@ -1,0 +1,1080 @@
+# A kit's pages, for the companion app's mirror (tests/mirror/run.py): each of its models on one of its eleven sounds, hit
+# loud and soft and from its key, Engine 2 where the model has it, Sound, Sends, the envelopes and filters, the knobs, undo;
+# a sample's sound while the bank changes; and a fourth kit, silent, then not
+wait 300
+samples build/gen/user_bank.bin
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+load 0
+param 2 engine 8
+tap EDIT
+expect page Engine
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+param 2 d1.model 0
+param 2 d1.fenv 0
+param 2 d1.ftype 0
+tapkey b0
+wait 100
+drumhit 1 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 1 40
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 1 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+drumhit 1 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter
+wait 750
+drumhit 1 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter_Env
+wait 750
+drumhit 1 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Kit_Filter
+wait 750
+drumhit 1 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+drumhit 1 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+tap FX
+wait 750
+tap LFO
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d2.model 1
+param 2 d2.fenv 4
+param 2 d2.ftype 1
+tapkey b1
+wait 100
+drumhit 2 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 2 40
+wait 500
+key b1 down
+wait 500
+key b1 up
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 d3.model 2
+param 2 d3.fenv 8
+param 2 d3.ftype 2
+tapkey b2
+wait 100
+drumhit 3 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 3 40
+wait 500
+param 2 d4.model 3
+param 2 d4.fenv 12
+param 2 d4.ftype 3
+tapkey b3
+wait 100
+drumhit 4 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 4 40
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 4 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d5.model 4
+param 2 d5.fenv 16
+param 2 d5.ftype 4
+tapkey b4
+wait 100
+drumhit 5 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 5 40
+wait 500
+param 2 d7.model 6
+param 2 d7.fenv 24
+param 2 d7.ftype 1
+tapkey b6
+wait 100
+drumhit 7 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 7 40
+wait 500
+key b6 down
+wait 500
+key b6 up
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 7 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+drumhit 7 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter
+wait 750
+drumhit 7 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter_Env
+wait 750
+drumhit 7 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Kit_Filter
+wait 750
+drumhit 7 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+drumhit 7 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+tap FX
+wait 750
+tap LFO
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d8.model 7
+param 2 d8.fenv 28
+param 2 d8.ftype 2
+tapkey b7
+wait 100
+drumhit 8 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 8 40
+wait 500
+param 2 d9.model 8
+param 2 d9.fenv 32
+param 2 d9.ftype 3
+tapkey b8
+wait 100
+drumhit 9 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 9 40
+wait 500
+param 2 d10.model 9
+param 2 d10.fenv 36
+param 2 d10.ftype 4
+tapkey b9
+wait 100
+drumhit 10 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 10 40
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 10 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d11.model 10
+param 2 d11.fenv 40
+param 2 d11.ftype 5
+tapkey b10
+wait 100
+drumhit 11 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 11 40
+wait 500
+param 2 d1.model 11
+param 2 d1.fenv 44
+param 2 d1.ftype 0
+tapkey b0
+wait 100
+drumhit 1 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 1 40
+wait 500
+key b0 down
+wait 500
+key b0 up
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 1 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d2.model 12
+param 2 d2.fenv 48
+param 2 d2.ftype 2
+tapkey b1
+wait 100
+drumhit 2 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 2 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 2 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+drumhit 2 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter
+wait 750
+drumhit 2 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter_Env
+wait 750
+drumhit 2 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Kit_Filter
+wait 750
+drumhit 2 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+drumhit 2 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+tap FX
+wait 750
+tap LFO
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d3.model 13
+param 2 d3.fenv 52
+param 2 d3.ftype 3
+tapkey b2
+wait 100
+drumhit 3 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 3 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 3 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d4.model 14
+param 2 d4.fenv 56
+param 2 d4.ftype 4
+tapkey b3
+wait 100
+drumhit 4 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 4 40
+wait 500
+param 2 d5.model 15
+param 2 d5.fenv 60
+param 2 d5.ftype 5
+tapkey b4
+wait 100
+drumhit 5 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 5 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 5 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d6.model 16
+param 2 d6.fenv 64
+param 2 d6.ftype 0
+tapkey b5
+wait 100
+drumhit 6 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 6 40
+wait 500
+key b5 down
+wait 500
+key b5 up
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 6 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d7.model 17
+param 2 d7.fenv 68
+param 2 d7.ftype 1
+tapkey b6
+wait 100
+drumhit 7 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 7 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 7 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d8.model 18
+param 2 d8.fenv 72
+param 2 d8.ftype 3
+tapkey b7
+wait 100
+drumhit 8 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 8 40
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 8 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+drumhit 8 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter
+wait 750
+drumhit 8 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter_Env
+wait 750
+drumhit 8 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Kit_Filter
+wait 750
+drumhit 8 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+drumhit 8 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+tap FX
+wait 750
+tap LFO
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d9.model 19
+param 2 d9.fenv 76
+param 2 d9.ftype 4
+tapkey b8
+wait 100
+drumhit 9 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 9 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 9 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d10.model 20
+param 2 d10.fenv 80
+param 2 d10.ftype 5
+tapkey b9
+wait 100
+drumhit 10 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 10 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 10 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d11.model 21
+param 2 d11.fenv 84
+param 2 d11.ftype 0
+tapkey b10
+wait 100
+drumhit 11 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 11 40
+wait 500
+key b10 down
+wait 500
+key b10 up
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 11 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d1.model 22
+param 2 d1.fenv 88
+param 2 d1.ftype 1
+tapkey b0
+wait 100
+drumhit 1 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 1 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 1 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d2.model 23
+param 2 d2.fenv 92
+param 2 d2.ftype 2
+tapkey b1
+wait 100
+drumhit 2 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 2 40
+wait 500
+turn SELECT 1
+expect page Engine_2
+wait 750
+drumhit 2 100
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d3.model 24
+param 2 d3.fenv 96
+param 2 d3.ftype 4
+tapkey b2
+wait 100
+drumhit 3 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 3 40
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 3 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+drumhit 3 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter
+wait 750
+drumhit 3 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Filter_Env
+wait 750
+drumhit 3 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn SELECT 1
+expect page Kit_Filter
+wait 750
+drumhit 3 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+drumhit 3 110
+wait 500
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+tap FX
+wait 750
+tap LFO
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d4.model 25
+param 2 d4.fenv 100
+param 2 d4.ftype 5
+tapkey b3
+wait 100
+drumhit 4 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 4 40
+wait 500
+param 2 d5.model 26
+param 2 d5.fenv 104
+param 2 d5.ftype 0
+tapkey b4
+wait 100
+drumhit 5 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 5 40
+wait 500
+key b4 down
+wait 500
+key b4 up
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 d6.model 27
+param 2 d6.fenv 108
+param 2 d6.ftype 1
+tapkey b5
+wait 100
+drumhit 6 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 6 40
+wait 500
+turn SELECT 1
+expect page Sound
+wait 750
+drumhit 6 100
+wait 500
+turn SELECT 1
+expect page Sends
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+param 2 d7.model 28
+param 2 d7.fenv 112
+param 2 d7.ftype 2
+tapkey b6
+wait 100
+drumhit 7 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 7 40
+wait 500
+param 2 d8.model 29
+param 2 d8.fenv 116
+param 2 d8.ftype 3
+tapkey b7
+wait 100
+drumhit 8 127
+wait 10
+expect drumhits >0
+wait 700
+drumhit 8 40
+wait 500
+param 2 d1.model 10
+param 2 d1.k1 17
+tapkey b0
+wait 750
+samples build/gen/cuts_bank.bin
+wait 750
+samples build/gen/user_bank.bin
+wait 750
+param 1 engine 8
+param 3 engine 8
+wait 20
+spin ALGO 2
+expect trk 4
+tap EDIT
+wait 750
+param 4 engine 8
+wait 900
+expect kitsilent 8
+drumhit 1 100
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+param 2 engine 1
+wait 900
+expect kitsilent 0
+drumhit 1 100
+wait 900

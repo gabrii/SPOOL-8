@@ -1,0 +1,902 @@
+# the screen mirror on GLO's Master EQ, Master FX, Master Filter, Master Out, LFO and Debug pages (Debug: development builds
+# only), in each state they have, each for 700 ms or more: every knob both ways, undo and redo, every effect, Master Out's
+# list, the pump playing, every shape and destination of the LFO, the load shown; the master's values by MIDI
+wait 300
+projnew
+wait 200
+tap GLO
+turn SELECT 3
+expect page Master_EQ
+wait 800
+turn K1 9
+wait 800
+turn K1 -20
+wait 800
+turn K2 9
+wait 800
+turn K2 -20
+wait 800
+turn K3 9
+wait 800
+turn K3 -20
+wait 800
+turn K4 9
+wait 800
+turn K4 -20
+wait 800
+press HOME
+tap REC
+release HOME
+wait 900
+press HOME
+tap PLAY
+release HOME
+wait 900
+turn SELECT 1
+expect page Master_FX
+wait 800
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT 3
+wait 700
+tap HOME
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT 3
+wait 700
+tap HOME
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT 3
+wait 700
+tap HOME
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT 3
+wait 700
+tap HOME
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT 3
+wait 700
+tap HOME
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn SELECT 1
+expect page Master_Filter
+wait 800
+turn K1 9
+wait 800
+turn K1 -30
+wait 800
+turn K2 9
+wait 800
+turn K2 -30
+wait 800
+turn K3 9
+wait 800
+turn K3 -30
+wait 800
+turn K4 9
+wait 800
+turn K4 -30
+wait 800
+press HOME
+tap REC
+release HOME
+wait 900
+press HOME
+tap PLAY
+release HOME
+wait 900
+turn SELECT 1
+expect page Master_Out
+wait 800
+turn K1 9
+wait 800
+turn K1 -30
+wait 800
+turn K2 9
+wait 800
+turn K2 -30
+wait 800
+turn K3 9
+wait 800
+turn K3 -30
+wait 800
+turn K4 9
+wait 800
+turn K4 -30
+wait 800
+press HOME
+tap REC
+release HOME
+wait 900
+press HOME
+tap PLAY
+release HOME
+wait 900
+tap SEL
+wait 800
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+turn SELECT 1
+wait 700
+turn ALGO 1
+wait 700
+turn ALGO 3
+wait 700
+tap HOME
+wait 700
+tap PLAY
+wait 3000
+tap PLAY
+wait 2000
+turn SELECT 1
+expect page LFO
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b0
+wait 800
+tapkey w1
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b1
+wait 800
+tapkey w2
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b2
+wait 800
+tapkey w3
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b3
+wait 800
+tapkey w4
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b4
+wait 800
+tapkey w5
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b5
+wait 800
+tapkey w6
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b6
+wait 800
+tapkey w7
+wait 800
+turn K1 1
+wait 800
+turn K2 9
+wait 800
+turn K3 -7
+wait 800
+turn K4 1
+wait 800
+tapkey b7
+wait 800
+tapkey w8
+wait 800
+turn K1 -9
+wait 900
+turn SELECT 1
+expect page Debug
+wait 900
+turn K1 1
+wait 900
+load 90
+wait 1500
+load -1
+wait 900
+tap PLAY
+wait 2000
+tap PLAY
+wait 900
+tap GLO
+turn SELECT 3 200
+expect page Master_EQ
+wait 700
+expect page Master_EQ
+midi BA 01 1F
+midi BA 02 20
+midi BA 03 21
+midi BA 04 22
+midi BA 05 23
+midi BA 07 25
+midi BA 08 26
+midi BA 09 27
+midi BA 0A 28
+midi BA 0B 29
+midi BA 0C 2A
+midi BA 0D 2B
+midi BA 0E 2C
+midi BA 0F 2D
+midi BA 10 2E
+midi BA 11 2F
+midi BA 12 30
+midi BA 13 31
+midi BA 14 32
+midi BA 15 33
+midi BA 16 34
+midi BA 17 35
+midi BA 18 36
+midi BA 19 37
+midi BA 1A 38
+midi BA 1B 39
+midi BA 1C 3A
+midi BA 1D 3B
+midi BA 1E 3C
+midi BA 1F 3D
+midi BA 20 3E
+midi BA 21 3F
+midi BA 22 40
+midi BA 23 41
+midi BA 24 42
+midi BA 25 43
+midi BA 27 45
+midi BA 28 46
+midi BA 29 47
+midi BA 2A 48
+midi BA 2B 49
+midi BA 2C 4A
+midi BA 2D 4B
+midi BA 2E 4C
+midi BA 2F 4D
+midi BA 30 4E
+midi BA 31 4F
+midi BA 32 50
+midi BA 33 51
+midi BA 34 52
+midi BA 35 53
+midi BA 36 54
+midi BA 37 55
+midi BA 38 56
+midi BA 39 57
+midi BA 3A 58
+midi BA 3B 59
+midi BA 3C 1E
+midi BA 3D 1F
+midi BA 3E 20
+midi BA 3F 21
+midi BA 40 22
+midi BA 41 23
+midi BA 42 24
+midi BA 43 25
+midi BA 44 26
+midi BA 45 27
+midi BA 46 28
+midi BA 47 29
+midi BA 48 2A
+midi BA 49 2B
+midi BA 4A 2C
+midi BA 4B 2D
+midi BA 4C 2E
+midi BA 4D 2F
+midi BA 4E 30
+midi BA 4F 31
+midi BA 50 32
+midi BA 51 33
+midi BA 52 34
+midi BA 53 35
+midi BA 54 36
+midi BA 55 37
+midi BA 56 38
+midi BA 57 39
+midi BA 58 3A
+midi BA 59 3B
+midi BA 5A 3C
+midi BA 5B 3D
+midi BA 5C 3E
+midi BA 5D 3F
+midi BA 5E 40
+midi BA 5F 41
+midi BA 66 48
+midi BA 67 49
+midi BA 68 4A
+midi BA 69 4B
+midi BA 6A 4C
+midi BA 6B 4D
+midi BA 6C 4E
+midi BA 6D 4F
+midi BA 6E 50
+midi BA 6F 51
+midi BA 70 52
+midi BA 71 53
+midi BA 72 54
+midi BA 73 55
+midi BA 74 56
+midi BA 75 57
+midi BA 76 58
+midi BA 77 59
+wait 900
+projnew
+wait 900
+turn SELECT 1 200
+wait 700
+expect page Master_FX
+midi BA 01 1F
+midi BA 02 20
+midi BA 03 21
+midi BA 04 22
+midi BA 05 23
+midi BA 07 25
+midi BA 08 26
+midi BA 09 27
+midi BA 0A 28
+midi BA 0B 29
+midi BA 0C 2A
+midi BA 0D 2B
+midi BA 0E 2C
+midi BA 0F 2D
+midi BA 10 2E
+midi BA 11 2F
+midi BA 12 30
+midi BA 13 31
+midi BA 14 32
+midi BA 15 33
+midi BA 16 34
+midi BA 17 35
+midi BA 18 36
+midi BA 19 37
+midi BA 1A 38
+midi BA 1B 39
+midi BA 1C 3A
+midi BA 1D 3B
+midi BA 1E 3C
+midi BA 1F 3D
+midi BA 20 3E
+midi BA 21 3F
+midi BA 22 40
+midi BA 23 41
+midi BA 24 42
+midi BA 25 43
+midi BA 27 45
+midi BA 28 46
+midi BA 29 47
+midi BA 2A 48
+midi BA 2B 49
+midi BA 2C 4A
+midi BA 2D 4B
+midi BA 2E 4C
+midi BA 2F 4D
+midi BA 30 4E
+midi BA 31 4F
+midi BA 32 50
+midi BA 33 51
+midi BA 34 52
+midi BA 35 53
+midi BA 36 54
+midi BA 37 55
+midi BA 38 56
+midi BA 39 57
+midi BA 3A 58
+midi BA 3B 59
+midi BA 3C 1E
+midi BA 3D 1F
+midi BA 3E 20
+midi BA 3F 21
+midi BA 40 22
+midi BA 41 23
+midi BA 42 24
+midi BA 43 25
+midi BA 44 26
+midi BA 45 27
+midi BA 46 28
+midi BA 47 29
+midi BA 48 2A
+midi BA 49 2B
+midi BA 4A 2C
+midi BA 4B 2D
+midi BA 4C 2E
+midi BA 4D 2F
+midi BA 4E 30
+midi BA 4F 31
+midi BA 50 32
+midi BA 51 33
+midi BA 52 34
+midi BA 53 35
+midi BA 54 36
+midi BA 55 37
+midi BA 56 38
+midi BA 57 39
+midi BA 58 3A
+midi BA 59 3B
+midi BA 5A 3C
+midi BA 5B 3D
+midi BA 5C 3E
+midi BA 5D 3F
+midi BA 5E 40
+midi BA 5F 41
+midi BA 66 48
+midi BA 67 49
+midi BA 68 4A
+midi BA 69 4B
+midi BA 6A 4C
+midi BA 6B 4D
+midi BA 6C 4E
+midi BA 6D 4F
+midi BA 6E 50
+midi BA 6F 51
+midi BA 70 52
+midi BA 71 53
+midi BA 72 54
+midi BA 73 55
+midi BA 74 56
+midi BA 75 57
+midi BA 76 58
+midi BA 77 59
+wait 900
+projnew
+wait 900
+turn SELECT 1 200
+wait 700
+expect page Master_Filter
+midi BA 01 1F
+midi BA 02 20
+midi BA 03 21
+midi BA 04 22
+midi BA 05 23
+midi BA 07 25
+midi BA 08 26
+midi BA 09 27
+midi BA 0A 28
+midi BA 0B 29
+midi BA 0C 2A
+midi BA 0D 2B
+midi BA 0E 2C
+midi BA 0F 2D
+midi BA 10 2E
+midi BA 11 2F
+midi BA 12 30
+midi BA 13 31
+midi BA 14 32
+midi BA 15 33
+midi BA 16 34
+midi BA 17 35
+midi BA 18 36
+midi BA 19 37
+midi BA 1A 38
+midi BA 1B 39
+midi BA 1C 3A
+midi BA 1D 3B
+midi BA 1E 3C
+midi BA 1F 3D
+midi BA 20 3E
+midi BA 21 3F
+midi BA 22 40
+midi BA 23 41
+midi BA 24 42
+midi BA 25 43
+midi BA 27 45
+midi BA 28 46
+midi BA 29 47
+midi BA 2A 48
+midi BA 2B 49
+midi BA 2C 4A
+midi BA 2D 4B
+midi BA 2E 4C
+midi BA 2F 4D
+midi BA 30 4E
+midi BA 31 4F
+midi BA 32 50
+midi BA 33 51
+midi BA 34 52
+midi BA 35 53
+midi BA 36 54
+midi BA 37 55
+midi BA 38 56
+midi BA 39 57
+midi BA 3A 58
+midi BA 3B 59
+midi BA 3C 1E
+midi BA 3D 1F
+midi BA 3E 20
+midi BA 3F 21
+midi BA 40 22
+midi BA 41 23
+midi BA 42 24
+midi BA 43 25
+midi BA 44 26
+midi BA 45 27
+midi BA 46 28
+midi BA 47 29
+midi BA 48 2A
+midi BA 49 2B
+midi BA 4A 2C
+midi BA 4B 2D
+midi BA 4C 2E
+midi BA 4D 2F
+midi BA 4E 30
+midi BA 4F 31
+midi BA 50 32
+midi BA 51 33
+midi BA 52 34
+midi BA 53 35
+midi BA 54 36
+midi BA 55 37
+midi BA 56 38
+midi BA 57 39
+midi BA 58 3A
+midi BA 59 3B
+midi BA 5A 3C
+midi BA 5B 3D
+midi BA 5C 3E
+midi BA 5D 3F
+midi BA 5E 40
+midi BA 5F 41
+midi BA 66 48
+midi BA 67 49
+midi BA 68 4A
+midi BA 69 4B
+midi BA 6A 4C
+midi BA 6B 4D
+midi BA 6C 4E
+midi BA 6D 4F
+midi BA 6E 50
+midi BA 6F 51
+midi BA 70 52
+midi BA 71 53
+midi BA 72 54
+midi BA 73 55
+midi BA 74 56
+midi BA 75 57
+midi BA 76 58
+midi BA 77 59
+wait 900
+projnew
+wait 900
+turn SELECT 1 200
+wait 700
+expect page Master_Out
+midi BA 01 1F
+midi BA 02 20
+midi BA 03 21
+midi BA 04 22
+midi BA 05 23
+midi BA 07 25
+midi BA 08 26
+midi BA 09 27
+midi BA 0A 28
+midi BA 0B 29
+midi BA 0C 2A
+midi BA 0D 2B
+midi BA 0E 2C
+midi BA 0F 2D
+midi BA 10 2E
+midi BA 11 2F
+midi BA 12 30
+midi BA 13 31
+midi BA 14 32
+midi BA 15 33
+midi BA 16 34
+midi BA 17 35
+midi BA 18 36
+midi BA 19 37
+midi BA 1A 38
+midi BA 1B 39
+midi BA 1C 3A
+midi BA 1D 3B
+midi BA 1E 3C
+midi BA 1F 3D
+midi BA 20 3E
+midi BA 21 3F
+midi BA 22 40
+midi BA 23 41
+midi BA 24 42
+midi BA 25 43
+midi BA 27 45
+midi BA 28 46
+midi BA 29 47
+midi BA 2A 48
+midi BA 2B 49
+midi BA 2C 4A
+midi BA 2D 4B
+midi BA 2E 4C
+midi BA 2F 4D
+midi BA 30 4E
+midi BA 31 4F
+midi BA 32 50
+midi BA 33 51
+midi BA 34 52
+midi BA 35 53
+midi BA 36 54
+midi BA 37 55
+midi BA 38 56
+midi BA 39 57
+midi BA 3A 58
+midi BA 3B 59
+midi BA 3C 1E
+midi BA 3D 1F
+midi BA 3E 20
+midi BA 3F 21
+midi BA 40 22
+midi BA 41 23
+midi BA 42 24
+midi BA 43 25
+midi BA 44 26
+midi BA 45 27
+midi BA 46 28
+midi BA 47 29
+midi BA 48 2A
+midi BA 49 2B
+midi BA 4A 2C
+midi BA 4B 2D
+midi BA 4C 2E
+midi BA 4D 2F
+midi BA 4E 30
+midi BA 4F 31
+midi BA 50 32
+midi BA 51 33
+midi BA 52 34
+midi BA 53 35
+midi BA 54 36
+midi BA 55 37
+midi BA 56 38
+midi BA 57 39
+midi BA 58 3A
+midi BA 59 3B
+midi BA 5A 3C
+midi BA 5B 3D
+midi BA 5C 3E
+midi BA 5D 3F
+midi BA 5E 40
+midi BA 5F 41
+midi BA 66 48
+midi BA 67 49
+midi BA 68 4A
+midi BA 69 4B
+midi BA 6A 4C
+midi BA 6B 4D
+midi BA 6C 4E
+midi BA 6D 4F
+midi BA 6E 50
+midi BA 6F 51
+midi BA 70 52
+midi BA 71 53
+midi BA 72 54
+midi BA 73 55
+midi BA 74 56
+midi BA 75 57
+midi BA 76 58
+midi BA 77 59
+wait 900
+projnew
+wait 900
+turn SELECT 1 200
+wait 700

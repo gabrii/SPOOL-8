@@ -219,4 +219,9 @@ if command -v node >/dev/null; then
     node tests/host/card_samples_page.mjs app/build/host/loom-card_host "$PY" > build/card/page.txt 2>&1 || { cat build/card/page.txt; exit 1; }
     tail -1 build/card/page.txt
 fi
+# the companion app's screen mirror, the card edition's, against this simulator's screen
+if command -v clang >/dev/null; then
+    "$PY" tests/mirror/run.py --card > build/card/mirror.txt 2>&1 || { cat build/card/mirror.txt; exit 1; }
+    tail -1 build/card/mirror.txt
+fi
 echo "card: ok"
