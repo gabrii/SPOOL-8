@@ -9,6 +9,9 @@
 #include "engine.c"
 #include "cuts.c"
 #include "controller.h"
+#ifdef MIR_CORE
+#include "live.h"                                     /* clients/mirror: the engine's answers, as the FM-1 sent them */
+#endif
 #include "project.c"
 #include "pages.c"
 #include "ui.c"
@@ -20,7 +23,7 @@ extern volatile uint32_t cs_play_t, cs_play_n;        /* (dsp/synth.c: measuring
 #endif
 #include "samples.c"
 #include "controller.c"
-#ifdef PLAT_WEB
+#if defined(PLAT_WEB) && !defined(MIR_CORE)
 #include "render.c"                                   /* the WAV export page's render (the browser build only) */
 #endif
 #ifndef PLAT_HOST
@@ -569,8 +572,10 @@ static cs_stream_t *card_list[NCS + 1];         /* (the last: AUDITION's file, e
 #define CS_STRIP_LEAD 0.06f
 void app_blit_gap(void)
 {
+#ifndef MIR_CORE
     if (card_list[0] && plat_sd_state() == 1 && card_streaming() && cs_lead(card_list, NCS + 1, CS_STRIP_LEAD) < 0.0f)
         cs_pump(card_list, NCS + 1, 4u);
+#endif
 }
 static void card_gap_pump(void)                  /* (in a flash erase's or write's pauses: a stream short of frames kept
                                                   * up; not at every pause: they come every 0.2 ms, and pumping each one
@@ -880,7 +885,7 @@ void app_backup_restored(void)
     ui.dirty = 0;
 }
 
-#ifdef PLAT_HOST
+#if defined(PLAT_HOST) && !defined(MIR_CORE)
 #include "host.c"                                   /* the host simulator's part: LOOM-8's checks and commands */
 #endif
 

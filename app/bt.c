@@ -23,7 +23,7 @@ static struct {
 static char bt_nm[BT_ROWS][21];                      /* the list's devices' names (its rows point here) */
 static uint8_t bt_ix[BT_ROWS];                       /* each one's index: found, or 0x80 | remembered */
 
-#if FM1B_BT_AUDIO
+#if FM1B_BT_AUDIO || defined MIR_CORE
 #define BTA(f) plat_bta_##f
 #else
 /* no Bluetooth audio in this build (the simulator, the browser): a stand-in. The simulator finds "Speaker" half a

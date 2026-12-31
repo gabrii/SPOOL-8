@@ -1700,6 +1700,9 @@ int project_exists(int slot)
         return 0;
     if (slot_known >> slot & 1u)
         return slot_have >> slot & 1u;
+#ifdef MIR_CORE
+    return 0;                                     /* (the FM-1 has looked) */
+#endif
 #ifdef PLAT_HOST
     slot_reads++;
 #endif

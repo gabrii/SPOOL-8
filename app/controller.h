@@ -64,11 +64,15 @@ enum {
                                        * dst_idx[, flags] — idx: the bar (0..15) or scene (0..31); flags bit0=go to dst,
                                        * bit1=write over a pattern or scene in use */
     LCP_CMD_PATTERN_LEN      = 0x1E,  /* req, trk (0..9,12,13 or 0x7F), len_lo, len_hi (1..256; WEAVE 64) */
-    LCP_CMD_MENU_ROW         = 0x1F   /* req, gen, row, delta (0=SEL on it, else signed 7-bit: its value turned)[, opt
+    LCP_CMD_MENU_ROW         = 0x1F,  /* req, gen, row, delta (0=SEL on it, else signed 7-bit: its value turned)[, opt
                                        * [, val_lo, val_hi]] — with delta 0, opt 0x7F: send its values' names or its range;
                                        * else: turn it to that one (val, with one: past 126). Row 0x40 + pid (0..8), any
                                        * gen: the names or range of PARAM_DESC's pid (PARAM_SET picks one); 8: the
                                        * track's engine */
+    LCP_CMD_WATCH            = 0x20   /* req, slot, up to 3 x (count, chunk_lo, chunk_hi): the screen mirror's slots from
+                                       * slot on watch these chunks (mirror.h; past the last: nothing), each sent now and whenever it changes.
+                                       * With the slot alone: 0 ends the mirror, 1 starts it (no chunk watched yet);
+                                       * both answered with MIRROR_INFO */
 };
 
 /* Firmware -> Controller replies & state notifications (0x40..0x7F) */
@@ -96,8 +100,13 @@ enum {
     LCP_MSG_MENU             = 0x54,  /* flags (LCP_MF_*), gen, depth, n, sel, first_lo, first_hi, total_lo, total_hi,
                                        * nlen, title... */
     LCP_MSG_MENU_ROW         = 0x55,  /* gen, row, type (LCP_MR_*), nlen, name..., vlen, val... */
-    LCP_MSG_MENU_OPTS        = 0x56   /* gen, row, n, cur (0x7F: none), from, count, count x (len, name...); n 0:
+    LCP_MSG_MENU_OPTS        = 0x56,  /* gen, row, n, cur (0x7F: none), from, count, count x (len, name...); n 0:
                                        * an amount, its first's and last's texts ("": none), hi2, val2 */
+    LCP_MSG_CHUNK            = 0x57,  /* one or more x (chunk_lo, chunk_hi (5 bits), n, then n bytes as 7-bit ones: each 7
+                                       * of them, or fewer at the end, after a byte with their top bits, the first's in
+                                       * bit 0); the chunk's bytes past n are 0 */
+    LCP_MSG_MIRROR_INFO      = 0x58   /* id_lo, id_hi (mirror.h MIR_ID), slots (0: ended), ms (the FM-1's clock, 5 x 7
+                                       * bits, low first) */
 };
 
 /* ACK / ERROR status codes */
@@ -169,6 +178,43 @@ enum {
 /* Sentinel values */
 #define LCP_NONE_7  0x7Fu
 #define LCP_NONE_14 0x3FFFu
+
+/* The mirror's values that are not in memory as they are: worked out when they are watched (controller.c mir_get). The
+ * app's build of the pages takes them from here (clients/mirror live.h) */
+#define MIR_GRAINS 14
+#ifdef MIR_CORE
+static struct {
+#else
+static union {
+#endif
+    struct {
+        int8_t batt;                   /* plat_battery */
+        uint8_t ble_linked, ble_dev;
+        uint8_t bta_st, bta_known, bta_found;   /* Bluetooth audio: its state, its devices (their names: MC_BTNM) */
+        uint8_t nsmp, nwt;             /* the player's samples, wavetables */
+        uint16_t smp_gen;              /* moves when any may have changed */
+        uint8_t has;                   /* there: 1 the big letters, 2 the wavetables, 4 the 909 cymbals; 8 the CPU at 396 MHz */
+        uint16_t away;                 /* the projects out of reach (project_away), a bit a slot */
+        uint32_t room;                 /* a bit each effect that has its memory: the tracks' slots, FX 1, FX 2, the master */
+        int32_t passkey;
+    } sys;
+    struct { float glfo, duck; } mod;  /* the shared LFO now, the selected track's duck */
+    synth_slice_t slice;               /* where the selected track's sample is (smp -1: not playing) */
+    struct {                           /* the slot page's slot: */
+        uint32_t fits;                 /* a bit each effect that finds its memory in it (pages.c slot_fits; its list open) */
+        int32_t dlen;                  /* its delay's (engine_delay_len) */
+        uint8_t prep, miss;            /* the selected track's sample: being made, why there is none (pages.c) */
+    } slot;
+    uint8_t grain[MIR_GRAINS][2];      /* tulle's grains sounding: the column of the picture, the level (0: none) */
+#if LOOM_CARD
+    struct {                           /* the card: */
+        uint32_t on[4];                /* the notes the track sounds (engine_trk_notes) */
+        uint8_t got;                   /* its multisample's regions there */
+        uint8_t sd;                    /* plat_sd_state */
+    } card;
+#endif
+    uint32_t raw[7];                   /* (a chunk made there: controller.c mir_smp_at) */
+} mir_lv;
 
 /* Hooks called from app.c / pages.c / ui.c / midicc.c / project.c */
 static void ctl_init(void);

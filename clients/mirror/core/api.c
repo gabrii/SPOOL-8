@@ -1,0 +1,414 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* What the app calls (mirror.h of the app's side: clients/mirror/core/api.h), and which chunks to watch */
+#include "api.h"
+#include "mirror.h"
+
+#define NOTRACE __attribute__((no_sanitize("coverage")))
+#define SLOTS_MAX 127u
+#define ASK_AGAIN_MS 700u                            /* asked, not come: asked again */
+#define LET_GO_MS 1500u                              /* not read for so long, still changing: watched no more */
+
+#define KEPT(c) ((c) >= MIR_SMPS)                    /* (a sample's: the same until smp_gen moves, watched or not) */
+static uint8_t sh[(MIR_PROJ + 1u) * MIR_CH];         /* the live values as sent: put back before each frame (the draws
+                                                      * write over some, as the FM-1's own do) */
+static uint8_t got[MIR_N];                           /* watched, and here */
+static uint8_t slot_of[MIR_N];                       /* its slot + 1, 0 not watched */
+static uint32_t read_ms[MIR_N];                      /* when a draw last read it (0 never) */
+static struct { uint16_t chunk; uint32_t asked; } slot[SLOTS_MAX];
+static uint16_t todo[SLOTS_MAX];                     /* chunks to ask for, in order */
+static uint32_t ntodo, nslots, clock_off, app_ms;
+static int state;                                    /* MIR_* */
+static uint8_t tracing, miss;
+static uint8_t band_open;                            /* a bit a band that waits for something */
+static uint8_t hit_trk[NTRK];
+static uint32_t reads_n;
+static uint16_t reads[1024];                         /* the chunks read by this frame's draws */
+static uint8_t reading[MIR_N];
+
+/* ---- the reads (every load of the pages' code, clang's trace-loads) */
+static uintptr_t run_lo, run_hi, lock_a, lock_step, gath_lo, gath_hi;
+static uint8_t run_by[MIR_NRUN];                     /* the runs by their address */
+static uint32_t nrun;
+NOTRACE static void runs_sort(void)
+{
+    nrun = MIR_NRUN - 2u;
+    for (uint32_t i = 0; i < nrun; i++) {
+        uint32_t k = i;
+        for (; k && (uintptr_t)MIR_RUN[run_by[k - 1u]].p > (uintptr_t)MIR_RUN[i].p; k--)
+            run_by[k] = run_by[k - 1u];
+        run_by[k] = (uint8_t)i;
+    }
+    gath_lo = ~(uintptr_t)0, gath_hi = 0;
+    for (uint32_t g = 0; g < MIR_NG; g++) {
+        const uintptr_t a = (uintptr_t)MIR_G[g].p, e = a + (uintptr_t)MIR_G[g].step * MIR_G[g].n;
+        gath_lo = a < gath_lo ? a : gath_lo, gath_hi = e > gath_hi ? e : gath_hi;
+    }
+    lock_a = (uintptr_t)synth_locks(SY, 0), lock_step = (uintptr_t)synth_locks(SY, 1) - lock_a;
+    run_lo = (uintptr_t)MIR_RUN[run_by[0]].p;
+    run_hi = (uintptr_t)MIR_RUN[run_by[nrun - 1u]].p + MIR_RUN[run_by[nrun - 1u]].n;
+}
+NOTRACE static void read_chunk(uint32_t c)
+{
+    if (!got[c])
+        miss = 1;
+    if (!reading[c] && reads_n < sizeof reads / sizeof reads[0]) {
+        reading[c] = 1;
+        reads[reads_n++] = (uint16_t)c;
+    }
+}
+int mir_need_smp(int i)
+{
+    if (tracing)
+        read_chunk(MIR_SMPS + (uint32_t)i);
+    return i;
+}
+static void mir_wait(void) { miss = 1; }
+static int mir_grains(int32_t *pos, uint8_t *lvl, uint32_t n)
+{
+    const smp_t *sm = smp_get(smp_index(proj.trk[inst_trk()].par));
+    int k = 0;
+    for (; k < MIR_GRAINS && k < (int)n && sm && mir_lv.grain[k][1]; k++)
+        pos[k] = (int32_t)(((float)mir_lv.grain[k][0] + 0.5f) * (float)sm->n / (float)SLV_W), lvl[k] = mir_lv.grain[k][1];
+    return k;
+}
+NOTRACE static void mir_held(uint32_t m[4]) { memcpy(m, sh + MC_HELD * MIR_CH, sizeof play_m); }
+/* (a sample's chunks: where they are kept here) */
+NOTRACE static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
+{
+    if (i >= MIR_WAVES)
+        *p = (uint8_t *)mir_wave[(i - MIR_WAVES) / MIR_WTC] + (i - MIR_WAVES) % MIR_WTC * MIR_CH;
+    else if (i >= MIR_CUTS)
+        *p = mir_cut[(i - MIR_CUTS) / MIR_CHUNKS(MIR_CUTB)] + (i - MIR_CUTS) % MIR_CHUNKS(MIR_CUTB) * MIR_CH;
+    else
+        *p = (uint8_t *)&mir_smp[i - MIR_SMPS];
+    const uint32_t o = i >= MIR_WAVES ? MIR_WAVEB - (i - MIR_WAVES) % MIR_WTC * MIR_CH
+                     : i >= MIR_CUTS ? MIR_CUTB - (i - MIR_CUTS) % MIR_CHUNKS(MIR_CUTB) * MIR_CH : MIR_CH;
+    return o < MIR_CH ? o : MIR_CH;
+}
+#ifdef MIR_PLAY
+extern const char data_seg[] __asm("segment$start$__DATA");
+API uintptr_t mir_seen[4096];                        /* (reads of memory no run has: the test names them) */
+NOTRACE static void read_other(uintptr_t a)
+{
+    if (a - (uintptr_t)cv_px < sizeof cv_px || a - (uintptr_t)gl < sizeof gl || a < (uintptr_t)data_seg || a - (uintptr_t)data_seg > 1u << 21)
+        return;                                      /* (the canvas, the list; constants, the stack) */
+    uint32_t h = (uint32_t)(a * 2654435761u) >> 20;
+    for (int k = 0; k < 64 && mir_seen[h] != a; k++, h = (h + 1u) & 4095u)
+        if (!mir_seen[h]) {
+            mir_seen[h] = a;
+            return;
+        }
+}
+#else
+#define read_other(a) ((void)0)
+#endif
+NOTRACE static void read_at(uintptr_t a, uint32_t n)
+{
+    uintptr_t o;
+    if (!tracing)
+        return;
+    if ((o = a - (uintptr_t)&proj) < sizeof proj) {
+        read_chunk(MIR_PROJ + (uint32_t)o / MIR_CH);
+        if ((o + n - 1u) / MIR_CH != o / MIR_CH)
+            read_chunk(MIR_PROJ + (uint32_t)(o + n - 1u) / MIR_CH);
+        return;
+    }
+    if ((o = a - gath_lo) < gath_hi - gath_lo)       /* (the lanes, the sequencer's tracks: a few bytes of each) */
+        for (uint32_t g = 0; g < MIR_NG; g++) {
+            const uintptr_t q = a - (uintptr_t)MIR_G[g].p, j = q / MIR_G[g].step;
+            if (j < MIR_G[g].n && q - j * MIR_G[g].step < MIR_G[g].h) {
+                read_chunk(MIR_G[g].at + (uint32_t)j / MIR_G[g].k);
+                return;
+            }
+        }
+    if ((o = a - (uintptr_t)&pats) < sizeof pats) {
+        read_chunk(MIR_PATS + (uint32_t)o / MIR_CH);
+        if ((o + n - 1u) / MIR_CH != o / MIR_CH)
+            read_chunk(MIR_PATS + (uint32_t)(o + n - 1u) / MIR_CH);
+        return;
+    }
+    if ((o = a - (uintptr_t)mir_cut) < sizeof mir_cut) {
+        read_chunk(MIR_CUTS + (uint32_t)(o / MIR_CUTB * MIR_CHUNKS(MIR_CUTB) + o % MIR_CUTB / MIR_CH));
+        return;
+    }
+    if ((o = a - (uintptr_t)mir_wave) < sizeof mir_wave) {
+        read_chunk(MIR_WAVES + (uint32_t)(o / MIR_WAVEB * MIR_WTC + o % MIR_WAVEB / MIR_CH));
+        return;
+    }
+    if ((o = a - lock_a) < lock_step * NTRK) {
+        const uintptr_t k = o % lock_step;
+        if (k >= SYNTH_NLOCK)
+            read_other(a);
+        else
+            read_chunk(MIR_LOCKS + (uint32_t)(o / lock_step * MIR_CHUNKS(SYNTH_NLOCK) + k / MIR_CH));
+        return;
+    }
+    if (a < run_lo || a >= run_hi) {
+        read_other(a);
+        return;
+    }
+    uint32_t lo = 0, hi = nrun;                      /* the last run that starts at a or before */
+    while (hi - lo > 1u) {
+        const uint32_t m = (lo + hi) / 2u;
+        if ((uintptr_t)MIR_RUN[run_by[m]].p <= a)
+            lo = m;
+        else
+            hi = m;
+    }
+    const mir_run_t *r = &MIR_RUN[run_by[lo]];
+    if ((o = a - (uintptr_t)r->p) < r->n) {
+        read_chunk(r->at + (uint32_t)o / MIR_CH);
+        if ((o + n - 1u) / MIR_CH != o / MIR_CH && o + n <= r->n)
+            read_chunk(r->at + (uint32_t)(o + n - 1u) / MIR_CH);
+    } else
+        read_other(a);
+}
+#define LOAD(n) NOTRACE __attribute__((used)) void __sanitizer_cov_load##n(void *p) { read_at((uintptr_t)p, n); }
+LOAD(1) LOAD(2) LOAD(4) LOAD(8) LOAD(16)
+
+/* ---- the list */
+static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
+{
+    gl_begin(w, h, c);
+    gl_blit(x, y);
+}
+
+/* ---- the chunks */
+NOTRACE static void chunk_put(uint32_t i, const uint8_t b[MIR_CH])
+{
+    uint8_t *p;
+    if (i < MIR_PROJ)
+        memcpy(sh + i * MIR_CH, b, MIR_CH);
+    if (MIR_GATHERED(i))
+        mir_gather(i, (uint8_t *)b, 1);
+    else {
+        const uint32_t n = mir_at(i, &p);
+        memcpy(p, b, n);
+    }
+    got[i] = 1;
+    if (KEPT(i) || i == MC_SLOT || i == MIR_CARD || (i >= MC_COLK && i <= MC_COLH_LAST))   /* (what the page's own check of a change does not look at) */
+        ui.sig[1] = 0;
+}
+NOTRACE static void res_there(uint32_t has)           /* what the FM-1's resource region has (its installer writes it) */
+{
+    static uint32_t had = 3;
+    if (has == had)
+        return;
+    res_load();
+    if (!(has & 1u))
+        loom_l = LFONT_M.data = 0;
+    if (!(has & 2u))
+        synth_wt = 0;
+    had = has;
+    memset(ui.sig, 0, sizeof ui.sig);
+}
+NOTRACE static void live_back(void)
+{
+    uint8_t *p;
+    for (uint32_t i = 0; i < MIR_G0; i++)
+        if (got[i]) {
+            const uint32_t n = mir_at(i, &p);
+            memcpy(p, sh + i * MIR_CH, n);
+        }
+    mir_nsmp = mir_lv.sys.nsmp, mir_nwt = mir_lv.sys.nwt;
+    res_there(mir_lv.sys.has & 3u);
+    if (smp_gen != mir_lv.sys.smp_gen) {
+        smp_gen = mir_lv.sys.smp_gen;
+        memset(got + MIR_SMPS, 0, sizeof got - MIR_SMPS);
+        ui.sig[1] = 0;
+    }
+}
+NOTRACE static void slot_free(uint32_t s)
+{
+    if (slot[s].chunk < MIR_N) {
+        slot_of[slot[s].chunk] = 0;
+        got[slot[s].chunk] &= KEPT(slot[s].chunk);
+    }
+    slot[s].chunk = 0xFFFFu;
+}
+NOTRACE static void want(uint32_t c)
+{
+    if (!slot_of[c] && !(KEPT(c) && got[c]) && ntodo < SLOTS_MAX) {
+        for (uint32_t k = 0; k < ntodo; k++)
+            if (todo[k] == c)
+                return;
+        todo[ntodo++] = (uint16_t)c;
+    }
+}
+
+NOTRACE static uint32_t u7(const uint8_t *b, int n)
+{
+    uint32_t v = 0;
+    while (n--)
+        v = v << 7 | b[n];
+    return v;
+}
+NOTRACE static float unlog_pk(uint32_t q)            /* controller.c ctl_pk_q backwards: a peak of 0 .. 16383 */
+{
+    const uint32_t l = q ? ((q - 1u) * 128u + 112u) / 113u : 0u;
+    return q ? (float)(1u << (6u + (l >> 4))) * (1.0f + (float)(l & 15u) / 16.0f) : 0.0f;
+}
+
+/* ---- the app's calls (api.h) */
+NOTRACE API void mir_reset(void)
+{
+    if (!nrun) {
+        runs_sort();
+        res_load();
+        seq_init(&seq, &pats, epar);
+    }
+    memset(got, 0, sizeof got);
+    memset(slot_of, 0, sizeof slot_of);
+    memset(slot, 0xFF, sizeof slot);
+    memset(read_ms, 0, sizeof read_ms);
+    ntodo = nslots = band_open = 0;
+    state = MIR_WAITING;
+    k_th = 0;
+    ctl.ports = 1;                                   /* (ctl_rec_held: its flags are the FM-1's) */
+}
+NOTRACE API int mir_feed(int msg, const uint8_t *b, int n)
+{
+    if (msg == LCP_MSG_MIRROR_INFO && n >= 8) {
+        const uint32_t s = b[2];
+        mir_reset();
+        nslots = s < SLOTS_MAX ? s : SLOTS_MAX;
+        state = !s ? MIR_WAITING : u7(b, 2) == MIR_ID ? MIR_RUNNING : MIR_OTHER;
+        clock_off = (u7(b + 3, 4) | (uint32_t)b[7] << 28) - app_ms;
+        return state;
+    }
+    if (state != MIR_RUNNING)
+        return state;
+    if (msg == LCP_MSG_TRACK_METERS && n > NTRK) {
+        for (int t = 0; t < NTRK; t++) {
+            const uint16_t v = (uint16_t)unlog_pk(b[1 + t]);
+            eng_peak[t] = v > eng_peak[t] ? v : eng_peak[t];
+        }
+    } else if (msg == LCP_MSG_DRUM_HITS && n >= 3 && b[0] < NTRK) {
+        if (b[0] == inst_trk())
+            for (int k = 0; k < NDRUM; k++)
+                if (u7(b + 1, 2) >> k & 1u)
+                    eng_drum_hit[k] = 200;      /* (its velocity is not sent: a step's own 100) */
+    } else if (msg == LCP_MSG_CHUNK) {
+        while (n >= 3) {
+            const uint32_t c = u7(b, 2), k = b[2], packed = k + (k + 6u) / 7u;
+            uint8_t w[MIR_CH] = {0};
+            if (c >= MIR_N || k > MIR_CH || n < 3 + (int)packed)
+                break;
+            for (uint32_t i = 0; i < k; i++)
+                w[i] = (uint8_t)(b[3u + i / 7u * 8u + 1u + i % 7u] | (b[3u + i / 7u * 8u] >> i % 7u & 1u) << 7);
+            if (slot_of[c]) {
+                chunk_put(c, w);
+                if (app_ms - read_ms[c] > LET_GO_MS)  /* (a page left: what still changes there) */
+                    slot_free(slot_of[c] - 1u);
+            }
+            b += 3u + packed, n -= 3 + (int)packed;
+        }
+    }
+    return state;
+}
+
+static void draw_all(void)
+{
+    static void (*const DRAW[5])(void) = {draw_header, draw_page, draw_tag, draw_knobs, draw_footer};
+    static const uint8_t SIG[5] = {0, 1, 3, 2, 4};
+    miss = 0;
+    ink_follow();
+    if (miss) {
+        gl_n = 0, k_th = 0;
+        band_open = 31;
+        return;
+    }
+    for (int i = 0; i < 5; i++) {
+        const int32_t n = gl_n;
+        if ((i == 2 || i == 3) && ((lst.open && !ui.card) || (ui.card && LARGE)))
+            continue;
+        miss = 0;
+        DRAW[i]();
+        band_open = (uint8_t)((band_open & ~(1u << i)) | (uint32_t)miss << i);
+        if (miss)
+            gl_n = n, ui.sig[SIG[i]] = 0;                 /* (drawn from what is not here: again when it is) */
+    }
+}
+NOTRACE API int mir_frame(uint32_t ms)
+{
+    static const uint16_t FIRST[] = {MC_UI, MC_LST, MC_SEQ, MC_SEL, MC_SYS};
+    app_ms = ms;
+    mir_ms = ms + clock_off;
+    gl_n = 0;
+    if (state != MIR_RUNNING)
+        return 0;
+    for (uint32_t i = 0; i < sizeof FIRST / sizeof FIRST[0]; i++) {
+        want(FIRST[i]);
+        read_ms[FIRST[i]] = ms;
+        if (!got[FIRST[i]])
+            miss = 2;
+    }
+    if (miss == 2) {
+        miss = 0;
+        return 0;
+    }
+    live_back();
+    drum_fade();
+    reads_n = 0;
+    tracing = 1;
+    draw_all();
+    tracing = 0;
+    ui.frame++;
+    for (uint32_t i = 0; i < reads_n; i++) {
+        read_ms[reads[i]] = ms;
+        reading[reads[i]] = 0;
+        want(reads[i]);
+    }
+    return gl_n;
+}
+API const int16_t *mir_list(void) { return gl; }
+
+/* the next command's arguments after its req (LCP_CMD_WATCH: a slot, then up to 3 runs of chunks), 0 none */
+NOTRACE API int mir_ask(uint8_t *out)
+{
+    if (state != MIR_RUNNING)
+        return 0;
+    for (uint32_t s = 0; s < nslots; s++)            /* (lost on the way) */
+        if (slot[s].chunk < MIR_N && !got[slot[s].chunk] && app_ms - slot[s].asked > ASK_AGAIN_MS) {
+            slot[s].asked = app_ms;
+            out[0] = (uint8_t)s, out[1] = 1, out[2] = slot[s].chunk & 0x7Fu, out[3] = (uint8_t)(slot[s].chunk >> 7);
+            return 4;
+        }
+    if (!ntodo)
+        return 0;
+    /* the first slot to take: a free one, else the one read longest ago (not by this page) */
+    uint32_t at = nslots, n = 0, old = 0;
+    for (uint32_t s = 0; s < nslots; s++) {
+        if (slot[s].chunk >= MIR_N || (KEPT(slot[s].chunk) && got[slot[s].chunk])) {
+            at = s;
+            break;
+        }
+        if (app_ms - read_ms[slot[s].chunk] > old)
+            old = app_ms - read_ms[slot[s].chunk], at = s;
+    }
+    if (at == nslots)
+        return 0;                                    /* (all of them in use now) */
+    out[n++] = (uint8_t)at;
+    for (int run = 0; run < 3 && ntodo; run++) {
+        const uint32_t c = todo[0], n0 = n;
+        uint32_t k = 0;
+        while (ntodo && todo[0] == c + k && at < nslots && k < 127u &&
+               (!k && !run ? 1 : slot[at].chunk >= MIR_N || (KEPT(slot[at].chunk) && got[slot[at].chunk]))) {
+            slot_free(at);
+            slot[at].chunk = todo[0], slot[at].asked = app_ms;
+            slot_of[todo[0]] = (uint8_t)(at + 1u);
+            at++, k++;
+            memmove(todo, todo + 1, --ntodo * sizeof todo[0]);
+        }
+        if (!k)
+            break;
+        out[n0] = (uint8_t)k, out[n0 + 1u] = c & 0x7Fu, out[n0 + 2u] = (uint8_t)(c >> 7);
+        n = n0 + 3u;
+    }
+    return (int)n;
+}
+#ifdef MIR_PLAY
+API void mir_play(void) { gl_play(gl, gl_n); }
+API void mir_peaks(const uint16_t *p) { memcpy((void *)eng_peak, p, NTRK * 2); }   /* (the meters as they are, not rounded) */
+#endif
+API int mir_waits(void) { return state != MIR_RUNNING ? 31 : band_open; }

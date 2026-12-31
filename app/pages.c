@@ -663,7 +663,12 @@ static __attribute__((noinline)) char *s_cat2(char *b, const char *a, const char
 static __attribute__((noinline)) char *s_num(char *b, const char *p, uint32_t v) { return num_s(v, s_cat(b, p)); }
 static __attribute__((noinline)) char *s_num_s(char *b, uint32_t v, const char *s) { return s_cat(num_s(v, b), s); }
 static __attribute__((noinline)) char *bpe_cat_num(char *b, int16_t off, uint32_t v) { return num_s(v, bpe_cat(b, off)); }
+#ifndef MIR_CORE
 static uint32_t hash_u(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
+#else                                                /* (two top bits changing in one frame leave the one above as it was:
+                                                      * on the FM-1 till the next change, here never) */
+static uint32_t hash_u(uint32_t h, uint32_t v) { return h = (h ^ v) * 16777619u, h ^ h >> 15; }
+#endif
 static __attribute__((noinline)) uint32_t hash_tag(uint32_t tag) { return hash_u(2166136261u, tag); }
 static __attribute__((noinline)) uint32_t hash_tag2(uint32_t tag, uint32_t v) { return hash_u(hash_tag(tag), v); }
 static __attribute__((noinline)) uint32_t hash_bytes(uint32_t h, const uint8_t *p, int n)
@@ -718,6 +723,7 @@ static const int8_t SIN32[32] = {0, 20, 38, 56, 71, 83, 92, 98, 100, 98, 92, 83,
 static int32_t sin100(uint32_t k) { return SIN32[k & 31u]; }
 static int32_t cos100(uint32_t k) { return SIN32[(k + 8u) & 31u]; }
 
+#ifndef GFX_LIST                                     /* (the app's build has its own: clients/mirror gfx_list.h) */
 /* a rounded box; the corners anti-aliased (each corner pixel by its distance from the corner's centre) */
 static void cv_round(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint16_t c)
 {
@@ -751,6 +757,7 @@ static void cv_frame(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint
     cv_round(x, y, w, h, r, c);
     cv_round(x + 1, y + 1, w - 2, h - 2, r > 0 ? r - 1 : 0, in);
 }
+#endif
 static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
     cv_text(cx - text_w(f, s) / 2, y, f, s, c);
@@ -1487,6 +1494,10 @@ typedef struct { float x, y, px, py; int down, steep; } pen_t;   /* (px, py: the
 static void pen_up(pen_t *p) { p->down = 0; }
 static void pen_to(pen_t *p, float x, float y, uint16_t c)
 {
+#ifdef GFX_LIST
+    gl_pen_to(p->down, p->x, p->y, x, y, c);
+#endif
+#if !defined GFX_LIST || defined MIR_PLAY
     if (p->down) {
         int st = f_abs(y - p->y) > f_abs(x - p->x);
         if (p->steep >= 0 && st != p->steep)     /* the curve turns to the other axis: the last segment's end column too */
@@ -1495,6 +1506,7 @@ static void pen_to(pen_t *p, float x, float y, uint16_t c)
         p->px = p->x, p->py = p->y;
     } else
         p->steep = -1;
+#endif
     p->x = x, p->y = y, p->down = 1;
 }
 static __attribute__((noinline)) void pen_oval_n(float cx, float cy, float rx, float ry, uint32_t nc)
@@ -4772,8 +4784,10 @@ static void list_sound(int trk)
             list_off();
         }
         list_head(T(kit));
+#ifndef MIR_CORE                                     /* (as the FM-1's list has it) */
         if (!kaud.on && !kaud.soon)                  /* (a visit's start: on the stored kit the track has, or custom) */
             ui.pick_kit = kit_stored(trk);
+#endif
         if (ui.pick_kit >= NKITS)
             s_cat(t, T(custom));
         else
@@ -4842,6 +4856,9 @@ static void list_slot_row(const uint8_t *par, int pr, char *nm, int act)
  * PRESETS and the list offer only these) */
 static int slot_fits(int pg, int ef, int md)
 {
+#ifdef MIR_CORE
+    return (int)(mir_lv.slot.fits >> ef & 1u);
+#endif
     int st, q = slot_page(pg, &st);
     const int send = st < 0 ? 2 : is_fx(st);
     if (ef == EF_DELAY)                          /* (a delay: what its default time needs at the tempo now) */
@@ -5315,6 +5332,9 @@ static void fb_row_name(int r, char *o, uint32_t max)
 }
 static void fb_names(void)                           /* the rows shown and the picked one's name, when they changed */
 {
+#ifdef MIR_CORE                                      /* (the FM-1 has read them) */
+    return;
+#endif
     if (cfb.ctop != cfb.top) {
         for (int i = 0; i < FB_ROWS; i++)
             if (cfb.top + i < cfb.n)
@@ -5348,10 +5368,12 @@ static int fb_in_use(int r)                          /* row r: the file the knob
     if (r < cfb.up || cfb.fold[r])
         return 0;
     const int v = proj.trk[cfb.trk].par[cfb.p];
+#ifndef MIR_CORE
     if (v != cfb.usev) {                             /* (its place looked up once a value: a search on the card) */
         cfb.usev = (int16_t)v;
         cfb.use = cfb.sfz ? (int32_t)ms_pos(v) - 1 : v >= smp_factory() ? clib_pos(v - smp_factory()) : -1;
     }
+#endif
     return cfb.use >= 0 && (uint32_t)cfb.use == cfb.pos[r];
 }
 /* s in w pixels: whole, or its start and its end with ".." between (sample names differ at their ends) */
@@ -5472,6 +5494,9 @@ static __attribute__((noinline)) void draw_list(void)
     uint32_t h = hash_tag2(0x4Cu, lst.sel | (uint32_t)lst.top << 8), i;
     const int was = lst.sel < lst.n && !lst.bt, kind = lst.row[lst.sel].kind, id = lst.row[lst.sel].id;
     list_build();
+#ifdef MIR_CORE
+    (void)was, (void)kind, (void)id;                 /* (the FM-1's list has moved it) */
+#else
     if (was && lst.sel < lst.n && (lst.row[lst.sel].kind != kind || lst.row[lst.sel].id != id))
         for (i = 0; i < lst.n; i++)                  /* a row came or went above it (KIT's audition loaded a kit
                                                       * with a sample on the drum shown): the same row again
@@ -5480,6 +5505,7 @@ static __attribute__((noinline)) void draw_list(void)
                 lst.sel = (uint8_t)i;
                 break;
             }
+#endif
     h = hash_u(h, lst.n);
     for (i = 0; i < lst.n; i++) {
         h = hash_u(h, lst.row[i].kind | (uint32_t)lst.row[i].id << 4);
@@ -6467,12 +6493,17 @@ static void pic_multi(const uint8_t *p, int trk)
         if (!in || g->inst != in)
             continue;
         n++;
+#ifndef MIR_CORE
         got += g->e != 0;
+#endif
         lo = g->lokey < lo ? g->lokey : lo;
         hi = g->hikey > hi ? g->hikey : hi;
         if (g->root < 128)
             root[g->root >> 5] |= 1u << (g->root & 31);
     }
+#ifdef MIR_CORE
+    got = mir_lv.card.got;
+#endif
     if (!in || !n) {
         ui_tb(x0 + w / 2, y0 + h / 2 - 6, in ? S_READING : S_NO_INSTRUMENT, FSPEC(FT_S, AL_C, CK_DIM));
         return;
@@ -6639,15 +6670,20 @@ static void pic_voile(const uint8_t *p)
 }
 /* the sample engine: the sample's waveform (each column its lowest and highest), the region that plays bright,
  * the rest faint, the loop's ends marked; its name, root and the mode above */
-#if FM1B_SD
+#ifdef MIR_CORE                                      /* (as the FM-1 says) */
+static int smp_preparing(int idx) { (void)idx; return mir_lv.slot.prep; }
+#elif FM1B_SD
 #include "cards/cards.h"                             /* (a card sample's entry, its outline, its copies to come) */
 static int smp_preparing(int idx) { return idx >= smp_factory() ? cse_preparing(idx - smp_factory()) : 0; }   /* (1 + percent) */
-static void prep_s(char *b, int prep) { s_cat(num_s((uint32_t)(prep - 1), bpe_cat(b, S_PREPARING)), "%"); }
 #else
 static int smp_preparing(int idx) { (void)idx; return 0; }
-static void prep_s(char *b, int prep) { (void)b; (void)prep; }
 #endif
 #if FM1B_SD
+static void prep_s(char *b, int prep) { s_cat(num_s((uint32_t)(prep - 1), bpe_cat(b, S_PREPARING)), "%"); }
+#else
+static void prep_s(char *b, int prep) { (void)b; (void)prep; }
+#endif
+#if FM1B_SD && !defined MIR_CORE
 static int lc_num(int v);                            /* (lcard.c: a sample's card number, a factory sound's too) */
 static int smp_has_outline(int idx)                  /* a card sample's outline there (its picture past its start) */
 {
@@ -6667,6 +6703,14 @@ static int smp_has_outline(int idx) { (void)idx; return 0; }
 static int8_t smp_col_lo[SLV_W], smp_col_hi[SLV_W];
 static int smp_col_for = -1;
 static uint32_t smp_col_bank;
+#ifdef MIR_CORE
+static void smp_columns(int idx, const smp_t *sm, int vw, int vx)   /* (the FM-1's own columns: when they are these) */
+{
+    (void)sm;
+    if (smp_col_for != (idx | vw << 7 | vx << 19))
+        mir_wait();
+}
+#else
 static void smp_columns(int idx, const smp_t *sm, int vw, int vx)   /* SLV_W columns from vx, of vw for the whole sample
                                                   * (3,584 at most: in 32 bits), kept till others are asked for */
 {
@@ -6728,29 +6772,46 @@ static void smp_columns(int idx, const smp_t *sm, int vw, int vx)   /* SLV_W col
         smp_col_hi[x] = (int8_t)(hi * 127.0f);
     }
 }
+#endif
 /* what an empty sample's picture says: a moved factory sample (a break since 0.7, the rest on the FM-1 since 0.8:
  * the installer puts them in the bank) is installed from the samples page */
 #if LOOM_CARD
-static void prep_s(char *b, int prep);
 static int lc_num(int v);
 #endif
+enum { MISS_LOADING, MISS_CARD, MISS_FILE, MISS_PREP };   /* why it is not there; from MISS_PREP on + the percent done */
+static int smp_miss(int idx)
+{
+#ifdef MIR_CORE
+    (void)idx;
+    return mir_lv.slot.miss;
+#elif LOOM_CARD
+    if (idx >= smp_factory() && cse_loading(idx - smp_factory()))
+        return MISS_LOADING;
+    const int j = lc_num(idx);                       /* (its packed copy being made: it plays once that is in use) */
+    if (j >= 0 && j < CS_NSLOT && cse_ent(j) && !cse_ready(j) && plat_sd_state() == 1) {
+        const int pr = cse_preparing(j);
+        return MISS_PREP + (pr ? pr - 1 : 0);
+    }
+    if (lcard_fact_loading(idx))                     /* (its file on the card, loading in the background) */
+        return MISS_LOADING;
+    return plat_sd_state() != 1 ? MISS_CARD : MISS_FILE;
+#else
+    (void)idx;
+    return MISS_FILE;
+#endif
+}
 static const char *smp_missing(int idx, char *b)
 {
 #if LOOM_CARD
-    if (idx >= smp_factory() && cse_loading(idx - smp_factory()))
+    const int m = smp_miss(idx);
+    if (m == MISS_LOADING)
         return "loading";
-    {                                            /* (its packed copy being made: it plays once that is in use) */
-        const int j = lc_num(idx);
-        if (j >= 0 && j < CS_NSLOT && cse_ent(j) && !cse_ready(j) && plat_sd_state() == 1) {
-            const int pr = cse_preparing(j);
-            b[0] = 0;
-            prep_s(b, pr ? pr : 1);
-            return b;
-        }
+    if (m >= MISS_PREP) {
+        b[0] = 0;
+        prep_s(b, m - MISS_PREP + 1);
+        return b;
     }
-    if (lcard_fact_loading(idx))                 /* (its file on the card, loading in the background) */
-        return "loading";
-    if (plat_sd_state() != 1)
+    if (m == MISS_CARD)
         return TXT(S_NO_CARD_IN_THE_FM_1);
     return idx >= smp_factory() ? TXT(S_PUT_WAVS_IN_SAMPLES_ON_THE_CARD)
                                 : GET_SOUNDS;   /* (our installer copies them to the card) */
@@ -7018,6 +7079,9 @@ static void pic_lace(const uint8_t *p)
  * rest in silence), more by sway; the chord's name above */
 static void tt_curtain(float cx, float half, float foot0, float level, uint16_t ink, float t, float seed, int32_t ytop)
 {
+#ifdef GFX_LIST
+    int n = 0;
+#endif
     if (level <= 0.01f)
         return;
     for (int32_t x = ((int32_t)(cx - half) + 1) & ~1; x <= (int32_t)(cx + half); x += 2) {   /* (two pixels a column) */
@@ -7032,13 +7096,18 @@ static void tt_curtain(float cx, float half, float foot0, float level, uint16_t 
         if (foot - hgt < ytop)
             hgt = foot - ytop;
         a0 = (int32_t)(255.0f * fm_minf(1.2f * env, 1.0f) * (0.6f + 0.4f * level));
+#ifdef GFX_LIST
+        gl_curtain(n++, x, foot, hgt, ink, a0, K_TEXT, (int32_t)(80.0f * env * level));
+#endif
+#if !defined GFX_LIST || defined MIR_PLAY            /* (in brackets: the pixels, also where the list has it) */
         for (int32_t y = 0; y <= hgt; y++) {     /* bright at the foot, fading upward (the square of the way up) */
             int32_t k = hgt - y, a = a0 * k / (hgt + 1) * k / (hgt + 1);
-            cv_blend(x, foot - y, ink, (uint32_t)a);
-            cv_blend(x + 1, foot - y, ink, (uint32_t)a);
+            (cv_blend)(x, foot - y, ink, (uint32_t)a);
+            (cv_blend)(x + 1, foot - y, ink, (uint32_t)a);
         }
-        cv_blend(x, foot, K_TEXT, (uint32_t)(80.0f * env * level));   /* (the bright hem) */
-        cv_blend(x + 1, foot, K_TEXT, (uint32_t)(80.0f * env * level));
+        (cv_blend)(x, foot, K_TEXT, (uint32_t)(80.0f * env * level));   /* (the bright hem) */
+        (cv_blend)(x + 1, foot, K_TEXT, (uint32_t)(80.0f * env * level));
+#endif
     }
 }
 static void pic_tartan(const uint8_t *p)

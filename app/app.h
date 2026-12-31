@@ -24,10 +24,12 @@ extern const int16_t SYNC_MS[16];
                                          * each rendered as two 256-frame calls, which is what the simulator always did */
 #define FM1B_UAC_DEEP 1                 /* the USB audio input a half deeper: a song's busy blocks take most of their
                                          * time, which ran fm1-base's ring dry (holds in a recording; base/device/unity.c) */
+#ifndef APP_CANVAS_PX                   /* (the app's build of the pages, clients/mirror: whole bands) */
 #define APP_CANVAS_PX (240u * 40u)      /* a third of the main band (240 x 120): taller bands draw in strips (pages.c
                                          * strip_begin). 60 rows until 2026-12-22: the 9.6 KB are the engine's code
                                          * now (tools/ram_far.py), which gives the main loop, the drawing too, more time
                                          * than the third strip takes */
+#endif
 extern volatile uint16_t master_own;    /* the volume a controller has set, + 1; 0: the MASTER knob's (controller.c) */
 static inline __attribute__((always_inline)) uint32_t app_gain(uint32_t m)   /* (inline: also while the flash can't be read) */
 {

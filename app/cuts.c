@@ -16,7 +16,12 @@
 static int cuts_lane(int trk) { return trk >= 0 && trk < NTRK ? lane_find(pats.lane, (int)LANE_CUTS + trk, 0, LANE_CUT, 0) : -1; }
 smp_pts_t engine_cuts_pts(int trk, const smp_t *s, int *from)
 {
+#ifdef MIR_CORE                                      /* (no voices: the lane as it came) */
+    const int k = cuts_lane(trk);
+    const uint8_t *v = k >= 0 ? pats.lane[k].val : 0;
+#else
     const uint8_t *v = trk >= 0 && trk < NTRK ? synth_cuts[trk] : 0;
+#endif
     const int f = smp_from(s, v);
     if (from)
         *from = f;

@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* What the pages ask the engine and the platform, answered with what the FM-1 sent (controller.h mir_lv): no engine
+ * runs here. Included by app.c between the engine and the pages */
+#pragma once
+#include "smp.h"
+static void mir_wait(void);                          /* what is drawn now needs something else first (api.c) */
+#define engine_delay_len(t, q) ((void)(t), (void)(q), mir_lv.slot.dlen)
+
+int plat_battery(void) { return mir_lv.sys.batt; }
+int plat_ble_linked(void) { return mir_lv.sys.ble_linked; }
+int plat_ble_device(void) { return mir_lv.sys.ble_dev; }
+int32_t plat_ble_passkey(void) { return mir_lv.sys.passkey; }
+int plat_bta_state(void) { return mir_lv.sys.bta_st; }
+static int mir_bt_name(int i, int n, char *t)       /* (into its own place: it is there) */
+{
+    extern char mir_bt_nm(int row, int k);
+    for (int k = 0; i < n && k < 21; k++)
+        t[k] = mir_bt_nm(i, k);
+    return i < n;
+}
+int plat_bta_known(int i, char *t) { return mir_bt_name(i, mir_lv.sys.bta_known, t); }
+int plat_bta_found(int i, char *t) { return mir_bt_name(mir_lv.sys.bta_known + i, mir_lv.sys.bta_known + mir_lv.sys.bta_found, t); }
+int plat_cpu_396(void) { return mir_lv.sys.has >> 3 & 1; }
+#undef CYMBALS_OK
+#define CYMBALS_OK() (mir_lv.sys.has >> 2 & 1)
+static int mir_room(int bit) { return (int)(mir_lv.sys.room >> bit & 1u); }
+static int mir_slice(synth_slice_t *q)
+{
+    *q = mir_lv.slice;
+    return q->smp >= 0;
+}
+#define engine_glfo_now() (mir_lv.mod.glfo)
+#define engine_duck_now(t) ((void)(t), mir_lv.mod.duck)
+#define engine_slice_at(t, q) ((void)(t), mir_slice(q))
+#define engine_slot_room(t, q) mir_room((t) * 2 + (q))
+#define engine_fx_room(k) mir_room(2 * NTRK + (k))
+#define engine_master_room() mir_room(2 * NTRK + 2)
+static void mir_held(uint32_t m[4]);                /* (the page clears play_m first: as it came) */
+#define engine_trk_held(t, m) mir_held(m)
+static int mir_grains(int32_t *pos, uint8_t *lvl, uint32_t n);
+#define engine_tulle_grains(t, p, l, n) mir_grains(p, l, n)
+#if LOOM_CARD
+int plat_sd_state(void) { return mir_lv.card.sd; }
+#define engine_trk_notes(t, m) ((void)(t), (void)memcpy(m, mir_lv.card.on, sizeof mir_lv.card.on))
+#endif

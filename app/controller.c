@@ -146,6 +146,19 @@ static void ctl_clear_ext_notes(int release_brain)
     memset(ctl.ext_notes, 0, sizeof ctl.ext_notes);
 }
 
+/* ---- The screen mirror (mirror.h): the chunks watched, each with the hash of what was sent of it ---- */
+#define MIR_SLOTS 96u                                /* (the most a page reads is 87) */
+#define MIR_OFF 0xFFFFu
+#include "mirror.h"
+static struct { uint16_t chunk, sent; } mir_slot[MIR_SLOTS];
+static uint8_t mir_on, mir_next;                     /* (the slot looked at first: one that keeps changing holds no other up) */
+
+static void ctl_mirror_set(int on)
+{
+    mir_on = (uint8_t)on;
+    memset(mir_slot, 0xFF, sizeof mir_slot);
+}
+
 static void ctl_drop_port(uint32_t port)
 {
     ctl.ports &= (uint8_t)~port;
@@ -157,6 +170,7 @@ static void ctl_drop_port(uint32_t port)
         ctl.snap_stage = SNAP_IDLE;
         ctl.dw_trk = ctl.tw_trk = 0;
         ctl.last_ph = 0xFFFFu;
+        mir_on = 0;
         ctl_clear_remote_holds();
         ctl_clear_ext_notes(1);
     }
@@ -1639,9 +1653,170 @@ static int ctl_menu_do(uint8_t gen, int r, int d, int opt)   /* opt: -1 none, 0x
     return LCP_ERR_OK;
 }
 
+/* chunk i's bytes into w (the rest 0) */
+#ifndef MIR_CORE
+/* a sample's: what the pictures say of it (made here), its slices' points and a wavetable's waves (where they are) */
+static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
+{
+    mir_smp_t *const m = (mir_smp_t *)(void *)mir_lv.raw;
+    const smp_t *s;
+    uint32_t o;
+    if (i >= MIR_WAVES) {
+        int nf = 0;
+        const int8_t *w = smp_wt((int)((i - MIR_WAVES) / MIR_WTC), &nf, 0);
+        o = (i - MIR_WAVES) % MIR_WTC * MIR_CH;
+        *p = (uint8_t *)(uintptr_t)w + o;
+        return w && o < (uint32_t)nf * SMP_WT_N ? MIR_CH : 0u;   /* (the last one's end: the next entry's, not looked at) */
+    }
+    if (i >= MIR_CUTS) {
+        o = (i - MIR_CUTS) % MIR_CHUNKS(2u * SMP_NCUT) * MIR_CH;
+        s = smp_get((int)((i - MIR_CUTS) / MIR_CHUNKS(2u * SMP_NCUT)));
+        const uint32_t all = s ? 2u * s->ncut : 0u;
+        if (o >= all)
+            return 0;
+        *p = (uint8_t *)(uintptr_t)smp_pts(s, 0, CUTS_SMP).p + o;
+        return all - o < MIR_CH ? all - o : MIR_CH;
+    }
+    memset(m, 0, sizeof *m);
+    *p = (uint8_t *)m;
+    i -= MIR_SMPS;
+    const char *nm = "";
+    if (i >= MIR_NSMP) {
+        int nf = 0;
+        if (smp_wt((int)(i - MIR_NSMP), &nf, &nm))
+            m->n = (uint32_t)nf;
+    } else {
+        nm = smp_name((int)i);
+        if ((s = smp_get((int)i)) != 0)
+            m->n = s->n, m->ls = s->ls, m->le_ncut = s->le | (uint32_t)s->ncut << 26, m->rate = s->rate, m->root = s->root, m->bars = s->bars;
+    }
+    for (o = 0; o < SMP_NAME - 1u && nm[o]; o++)
+        m->name[o] = nm[o];
+    return MIR_CH;
+}
+#endif
+static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
+{
+    uint8_t *p;
+    memset(w, 0, MIR_CH);
+    if (MIR_GATHERED(i)) {
+        mir_gather(i, (uint8_t *)w, 0);
+        return;
+    }
+    if (i == MC_SYS) {
+        mir_lv.sys.batt = (int8_t)plat_battery();
+        mir_lv.sys.ble_linked = (uint8_t)plat_ble_linked();
+        mir_lv.sys.ble_dev = (uint8_t)plat_ble_device();
+        mir_lv.sys.passkey = BT_PASSKEY();
+        mir_lv.sys.bta_st = (uint8_t)BTA(state)();
+        mir_lv.sys.bta_known = mir_lv.sys.bta_found = 0;
+        for (char nm[21]; mir_lv.sys.bta_known < BT_ROWS && BTA(known)(mir_lv.sys.bta_known, nm);)
+            mir_lv.sys.bta_known++;
+        for (char nm[21]; mir_lv.sys.bta_found < BT_ROWS && (lst.bt == 2 ? btdev_found(mir_lv.sys.bta_found, nm, 0)
+                                                                         : BTA(found)(mir_lv.sys.bta_found, nm));)
+            mir_lv.sys.bta_found++;
+        mir_lv.sys.nsmp = (uint8_t)smp_user_slots(), mir_lv.sys.nwt = (uint8_t)smp_wt_count();
+        mir_lv.sys.smp_gen = smp_gen;
+        mir_lv.sys.has = (uint8_t)((loom_l != 0) | !wt_missing(0) << 1 | (CYMBALS_OK() != 0) << 2 | (plat_cpu_396() != 0) << 3);
+        mir_lv.sys.away = 0;
+        for (int k = 0; k < NPROJ; k++)
+            mir_lv.sys.away |= (uint16_t)((project_away(k) != 0) << k);
+        mir_lv.sys.room = 0;
+        for (int s = 0; s < 2 * NTRK + 3; s++)
+            mir_lv.sys.room |= (uint32_t)((s < 2 * NTRK ? engine_slot_room(s >> 1, s & 1) : s < 2 * NTRK + 2
+                                           ? engine_fx_room(s & 1) : engine_master_room()) != 0) << s;
+    } else if (i == MC_MOD) {
+        mir_lv.mod.glfo = engine_glfo_now();
+        mir_lv.mod.duck = engine_duck_now(inst_trk());
+    } else if (i == MC_SLICE && !engine_slice_at(inst_trk(), &mir_lv.slice))
+        mir_lv.slice.smp = -1;
+    else if (i == MC_SLOT) {
+        int st, q = slot_page(ui.page, &st);
+        mir_lv.slot.fits = 0;
+        mir_lv.slot.dlen = q >= 0 ? engine_delay_len(st, q) : 0;
+        for (int ef = 0; ef < NEF && q >= 0 && lst.open; ef++)
+            mir_lv.slot.fits |= (uint32_t)(slot_fits(ui.page, ef, EFX[ef].xdef[0]) != 0) << ef;
+        q = smp_index(proj.trk[inst_trk()].par);
+        mir_lv.slot.prep = (uint8_t)smp_preparing(q);
+        mir_lv.slot.miss = (uint8_t)smp_miss(q);
+    } else if (i == MC_GRAIN) {
+        int32_t pos[MIR_GRAINS];
+        uint8_t lvl[MIR_GRAINS];
+        const int t = inst_trk(), n = engine_tulle_grains(t, pos, lvl, MIR_GRAINS);
+        const smp_t *sm = smp_get(smp_index(proj.trk[t].par));
+        memset(mir_lv.grain, 0, sizeof mir_lv.grain);
+        for (int k = 0; k < n && sm; k++) {
+            mir_lv.grain[k][0] = (uint8_t)((float)pos[k] * (float)SLV_W / (float)sm->n);
+            mir_lv.grain[k][1] = lvl[k] | 1u;
+        }
+#if LOOM_CARD
+    } else if (i == MC_CARD) {
+        const int t = inst_trk(), in = proj.trk[t].par[TP_E1];
+        engine_trk_notes(t, mir_lv.card.on);
+        mir_lv.card.got = 0;
+        for (int r = 0; r < MS_NREG; r++)
+            mir_lv.card.got += (uint8_t)(synth_ms[r].e && synth_ms[r].inst == in);
+        mir_lv.card.sd = (uint8_t)plat_sd_state();
+#endif
+    } else if (i >= MC_BTNM && i <= MC_BTNM_LAST) {  /* the names a Bluetooth page shows: as pages.c list_bt_audio */
+        int n = 0;                                   /* fills them, or the MIDI device's, the one connected last */
+        if (lst.bt != 2)
+            while (n < BT_ROWS && BTA(known)(n, bt_nm[n]))
+                n++;
+        for (int k = 0; n < BT_ROWS && (lst.bt == 2 ? btdev_found(k, bt_nm[n], 0) : BTA(found)(k, bt_nm[n])); k++)
+            n++;
+        if (n < BT_ROWS)
+            memcpy(bt_nm[BT_ROWS - 1], btdev_name(), sizeof bt_nm[0]);
+    }
+    const uint32_t n = mir_at(i, &p);
+    if (n)
+        memcpy(w, p, n);
+}
+
+/* a pass over the slots: what changed since it was sent goes out, several chunks to a message, as long as there is
+ * room (over Bluetooth a message a frame, about 60 bytes of it: the rest at the next ones, the first slots first) */
+static void ctl_mirror(uint32_t to)
+{
+    uint8_t b[96];
+    uint32_t n = 0;
+    for (uint32_t i = 0, s = mir_next; i < MIR_SLOTS; i++, s = s + 1u < MIR_SLOTS ? s + 1u : 0u) {
+        uint32_t w[MIR_CH / 4u], h = 2166136261u, len = MIR_CH;
+        const uint8_t *d = (const uint8_t *)w;
+        if (mir_slot[s].chunk == MIR_OFF)
+            continue;
+        mir_get(mir_slot[s].chunk, w);
+        for (uint32_t k = 0; k < MIR_CH / 4u; k++)
+            h = hash_u(h, w[k]), h ^= h >> 15;       /* (else two signs changing at once left it as it was) */
+        h = (h ^ h >> 16) & 0xFFFFu;
+        h -= h == 0xFFFFu;                           /* (0xFFFF: not sent yet) */
+        if (h == mir_slot[s].sent)
+            continue;
+        while (len && !d[len - 1u])
+            len--;
+        if (n + 3u + len + (len + 6u) / 7u > MIR_MSG) {
+            ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);
+            n = 0;
+        }
+        mir_next = (uint8_t)s;
+        if (!n && !ctl_tx_room(to, MIR_MSG + 7u))
+            return;
+        mir_slot[s].sent = (uint16_t)h;
+        b[n + 2u] = (uint8_t)len;
+        n = (uint32_t)(ctl_p14(b + n, mir_slot[s].chunk) + 1 - b);
+        for (uint32_t k = 0, top = 0; k < len; k++) {
+            if (k % 7u == 0u)
+                b[top = n++] = 0;
+            b[top] |= (uint8_t)(d[k] >> 7 << k % 7u);
+            b[n++] = d[k];                           /* (ctl_emit: 7 bits of it) */
+        }
+    }
+    if (n)
+        ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);
+}
+
 /* Minimum argument count per command (0xFF = unsupported) */
-static const uint8_t CTL_MIN_NA[0x20] = {
-    0xFF, 0, 0, 1, 2, 0xFF, 0xFF, 3, 4, 1, 1, 1, 1, 1, 0, 2, 4, 2, 0xFF, 0, 3, 4, 1, 2, 1, 3, 2, 4, 2, 7, 3, 3
+static const uint8_t CTL_MIN_NA[0x21] = {
+    0xFF, 0, 0, 1, 2, 0xFF, 0xFF, 3, 4, 1, 1, 1, 1, 1, 0, 2, 4, 2, 0xFF, 0, 3, 4, 1, 2, 1, 3, 2, 4, 2, 7, 3, 3, 1
 };
 
 __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint32_t src)
@@ -1695,6 +1870,22 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_BYE:
         ctl_drop_port(src);
         break;
+    case LCP_CMD_WATCH: {
+        uint32_t s = a[0];
+        if (na < 4u) {
+            uint8_t m[8] = {MIR_ID & 0x7Fu, MIR_ID >> 7, s ? MIR_SLOTS : 0u};
+            uint32_t ms = plat_ms();
+            ctl_mirror_set(s != 0);
+            for (int i = 3; i < 8; i++, ms >>= 7)
+                m[i] = (uint8_t)ms;
+            ctl_emit(src, LCP_MSG_MIRROR_INFO, m, 8u, 0);
+            return;
+        }
+        for (; na >= 4u; na -= 3u, a += 3)
+            for (uint32_t k = 0, c = ctl_u14(a + 2); k < a[1] && s < MIR_SLOTS; k++, s++, c++)
+                mir_slot[s].chunk = (uint16_t)(c < MIR_N ? c : MIR_OFF), mir_slot[s].sent = 0xFFFFu;
+        return;                                      /* (its answer: the chunks) */
+    }
     case LCP_CMD_GET_STATE:
         ctl.ports |= (uint8_t)src;
         ctl_send_ack(src, req, cmd, LCP_ERR_OK);
@@ -2122,6 +2313,7 @@ static void ctl_init(void)
     ctl.meter_ms = 67u;
     ctl.last_ph = 0xFFFFu;
     ctl.ext_trk = 0xFFu;
+    mir_on = 0;
     ctl_ble_w = ctl_ble_r = 0;
     ctl_ble_ok = (uint8_t)(plat_ble_stream(&CTL_BLE_STREAM) != 0);
 }
@@ -2233,6 +2425,9 @@ __attribute__((noinline)) static void ctl_frame(void)
         if (ctl.hello_pend)
             return;
     }
+
+    if (mir_on)                                      /* (before a project's snapshot: the screen shows it at once) */
+        ctl_mirror(to);
 
     if (ctl.proj_gen != ctl.seen_gen) { ctl.seen_gen = ctl.proj_gen; ctl_snap_start(0u, 0x7Fu, to); }
 

@@ -208,7 +208,11 @@ static int lproj_head(int slot, void *dst, uint32_t n)
 }
 int project_away(int slot)                            /* a project out of reach: the card out, the slot not in the flash */
 {
+#ifdef MIR_CORE                                      /* (as the FM-1 says) */
+    return mir_lv.sys.away >> slot & 1u;
+#else
     return !lp_card && slot != proj_slot && !lp_in_flash(slot);
+#endif
 }
 
 /* staged restore objects made current (stg 1), or dropped (stg 0) */

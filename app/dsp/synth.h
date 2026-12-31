@@ -626,6 +626,8 @@ int synth_tulle_grains(const synth_t *s, int trk, int32_t *pos, uint8_t *lvl, in
 void synth_limit(synth_t *s, int max_voices);                  /* the overload guard: fewer voices */
 void synth_acid_lite(synth_t *s, int on);                      /* and before it: the 303s without oversampling, tulle's grains fewer */
 int synth_lock_value(const synth_t *s, int trk, int param);   /* a lock's value now, -1 none (the UI's dot) */
+#define SYNTH_NLOCK (TP_DRUM0 + TP_DFE0 - TP_O2FINE)
+uint8_t *synth_locks(synth_t *s, int trk);                 /* all of a track's (SYNTH_NLOCK bytes: the screen's mirror) */
 /* MOD VIEW (pages.c): the modulation inside one track's newest sounding voice, for the screen. The UI names the
  * track (trk; 0xFF none: nothing is written), synth_prepare writes the rest once a block, of the track it was
  * written for (of; none of its voices sounding: the free-running LFO and the shared LFO alone, stages 0). No lock:

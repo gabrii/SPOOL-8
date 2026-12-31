@@ -248,7 +248,7 @@ static uint8_t smp_xo[SMP_NXF] = {NVOICE, NVOICE, NVOICE, NVOICE};
 #define NTP_LOCK TP_DRUM0             /* the synth's locks: the kit's own parameters never reach a voice */
 #define NTP_LOCK2 (TP_DFE0 - TP_O2FINE)   /* and the ones after the kit's (knit's osc 2: fine, wave, shape), after them */
 typedef struct {
-    uint8_t lock[NTP_LOCK + NTP_LOCK2];
+    uint8_t lock[SYNTH_NLOCK];
     perf_t perf;
     int16_t bend_c;
     uint8_t pb_snap;                  /* a note started: the performance pitch jumps to its value, no glide */
@@ -4436,6 +4436,7 @@ int synth_lock_value(const synth_t *s, int trk, int param)
         return -1;
     return s->t[trk].lock[i];
 }
+uint8_t *synth_locks(synth_t *s, int trk) { return s->t[trk].lock; }
 void synth_tempo(synth_t *s, float bpm) { s->bpm = bpm < 20.0f ? 20.0f : bpm > 400.0f ? 400.0f : bpm; }
 void synth_acid_lite(synth_t *s, int on)
 {

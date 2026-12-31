@@ -8398,7 +8398,7 @@ void ui_init(void)
     bt.midi = (uint8_t)((proj.rsv[2] & BT_MIDI_OFF) == 0);   /* (Bluetooth MIDI as it was: on unless switched off) */
     bt.boot = 1;
     bt.pin = -1;
-#if !FM1B_BT_AUDIO
+#if !FM1B_BT_AUDIO && !defined MIR_CORE
     sb.on = 0;                                   /* (the stand-in's radio starts off, as the FM-1's at power-on) */
     sb.st = PLAT_BTA_OFF;
 #endif
