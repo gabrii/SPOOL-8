@@ -122,7 +122,11 @@ NOTRACE static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
     return o < MIR_CH ? o : MIR_CH;
 }
 #ifdef MIR_PLAY
+#ifdef __APPLE__
 extern const char data_seg[] __asm("segment$start$__DATA");
+#else
+extern const char data_seg[] __asm("__dso_handle") __attribute__((visibility("hidden")));   /* (crtbeginS.o's, first in .data) */
+#endif
 API uintptr_t mir_seen[4096];                        /* (reads of memory no run has: the test names them) */
 API uint32_t mir_stats[2];                           /* frames left halfway, the most reads of one */
 NOTRACE static void read_unknown(uintptr_t a)
