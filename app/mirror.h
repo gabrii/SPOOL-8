@@ -208,6 +208,8 @@ static uint32_t mir_at(uint32_t i, uint8_t **p)
     return left < MIR_CH ? left : MIR_CH;
 }
 
-/* what the app's build must share with the firmware for the chunks (and the texts they pick) to mean the same */
-#define MIR_ID ((((((MIR_N * 31u + (uint32_t)sizeof proj) * 31u + PROJ_FORMAT) * 31u + NPAGES) * 31u + \
-                  NEF * 8u + NENGINE) * 31u + (uint32_t)LOOM_CARD) & 0x3FFFu)
+/* what the app's build must share with the firmware for the chunks, and the texts they pick, to mean the same: every
+ * run's place and size, the project, the texts' pool */
+#define MIR_IDR(id, p, n) + (MC_##id + 1u) * (uint32_t)(n) * 7u
+#define MIR_ID (((0u MIR_RUNS(MIR_IDR)) + ((MIR_N * 31u + (uint32_t)sizeof proj) * 31u + PROJ_FORMAT) * 31u + \
+                 (uint32_t)sizeof BPE_TEXT * 5u + NPAGES * 64u + (DEBUG_PAGE ? 9u : 0u) + NEF * 8u + NENGINE) % 16381u)

@@ -5,11 +5,7 @@
  * returns 0: each time the arguments of an LCP_CMD_WATCH to send. */
 #pragma once
 #include <stdint.h>
-#ifdef __wasm__
 #define API __attribute__((used, visibility("default")))
-#else
-#define API __attribute__((used, visibility("default")))
-#endif
 enum { MIR_WAITING, MIR_RUNNING, MIR_OTHER };        /* OTHER: another firmware's values; the app does not fit it */
 
 void mir_reset(void);
@@ -17,4 +13,6 @@ int mir_feed(int msg, const uint8_t *body, int n);   /* a message's bytes after 
 int mir_frame(uint32_t ms);                          /* the app's clock; -> the list's words */
 const int16_t *mir_list(void);
 int mir_ask(uint8_t *out);                           /* out: 16 bytes; -> how many are used */
+uint8_t *mir_io(void);                               /* 256 bytes of the core's memory: where an app that cannot pass its own
+                                                      * (the browser's) puts a message and finds what mir_ask says */
 int mir_waits(void);                                 /* a bit each band still waiting for its values */

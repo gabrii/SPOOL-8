@@ -48,5 +48,5 @@ const int8_t *smp_wt(int k, int *frames, const char **name)
         *frames = (int)m->n;
     if (name)
         *name = m->name;
-    return mir_wave[k];
+    return m->n ? mir_wave[k] : 0;                   /* (its number of frames not here yet: none) */
 }

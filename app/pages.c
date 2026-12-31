@@ -2410,7 +2410,7 @@ static void hit_get(int trk, int pt, int s, int snd, hit_t *h)
 {
     const hit_t *o = step_hit(&pats, trk, pt, s, snd);
     if (o)
-        *h = *o;
+        memcpy(h, o, sizeof *h);                 /* (not *h = *o: the mirror sees what is read, clients/mirror trace.h) */
     else
         hit_of_step(pst(&pats.pat[trk][pt], s), h);
 }
