@@ -19,10 +19,13 @@ static uint8_t sh[(MIR_PROJ + 1u) * MIR_CH];         /* the live values as sent:
 static uint8_t got[MIR_N];                           /* 1: here (and watched, or KEPT) */
 /* A pattern of more than 100 steps or so is more than there are slots, and Steps looks through all of it (for the notes
  * that last into the bar shown). Then the steps of its other bars take turns: HELD ones are here, but not watched, and
- * asked for again some at a time. The bar shown and all that is no step keep their slots */
+ * asked for again some at a time; at once after one has changed, as the others may have with it (ROTATE, an undo),
+ * until all have been asked for and none had (hurry). The bar shown and all that is no step keep their slots, unless
+ * those alone are too many (more locks on the bar than slots): then the pattern store's others take turns too */
 #define HELD 2
 #define IN_PATS(c) ((c) >= MIR_PATS && (c) < MIR_LOCKS)
-static uint32_t nheld, turn_at, turn_ms;
+#define IN_STEPS(c) ((c) >= MIR_PATS + MIR_CHUNKS(offsetof(patterns_t, page)) && (c) < MIR_PATS + offsetof(patterns_t, weave) / MIR_CH)
+static uint32_t nheld, hurry, turn_at, turn_ms;
 static uint8_t slot_of[MIR_N];                       /* its slot + 1, 0 not watched */
 static uint32_t read_ms[MIR_N];                      /* when a draw last read it (0 never) */
 static struct { uint16_t chunk; uint32_t asked; } slot[SLOTS_MAX];
@@ -279,6 +282,8 @@ NOTRACE static void chunk_put(uint32_t i, const uint8_t b[MIR_CH])
             moved |= (uint32_t)(was[k] != b[k]) << k;
         for (int k = 0; k < BANDS; k++)
             stale |= (uint8_t)(((moved & drawn[k][i] & ~checked[k][i]) != 0) << k);
+        if (moved && got[i] && IN_PATS(i))
+            hurry = nheld;
     }
     if (i < MIR_PROJ)
         memcpy(sh + i * MIR_CH, b, MIR_CH);
@@ -323,10 +328,10 @@ NOTRACE static int is_shown_bar(uint32_t c)          /* a step of the bar that S
     const uint32_t o = (uint32_t)((uintptr_t)pst(tpat(t), ui.bar * 16) - (uintptr_t)&pats);
     return o < sizeof pats && c >= MIR_PATS + o / MIR_CH && c <= MIR_PATS + (o + 16u * sizeof(step_t) - 1u) / MIR_CH;
 }
-NOTRACE static int can_hold(uint32_t s)              /* slot s's chunk may wait for its turn */
+NOTRACE static int can_hold(uint32_t s)              /* slot s's chunk may wait for its turn: 2 a step, 1 if it must */
 {
     const uint32_t c = slot[s].chunk;
-    return c < MIR_N && IN_PATS(c) && got[c] == 1 && !is_shown_bar(c);
+    return c < MIR_N && IN_PATS(c) && got[c] == 1 && !is_shown_bar(c) ? 1 + IN_STEPS(c) : 0;
 }
 NOTRACE static int is_free(uint32_t s) { return slot[s].chunk >= MIR_N || (KEPT(slot[s].chunk) && got[slot[s].chunk]); }
 NOTRACE static void slot_free(uint32_t s)
@@ -395,7 +400,7 @@ NOTRACE API void mir_reset(void)
     memset(slot_of, 0, sizeof slot_of);
     memset(slot, 0xFF, sizeof slot);
     memset(read_ms, 0, sizeof read_ms);
-    ntodo = nslots = band_open = 0;
+    ntodo = nslots = nheld = hurry = band_open = 0;
     state = MIR_WAITING;
     k_th = 0;
     ctl.ports = 1;                                   /* (ctl_rec_held: its flags are the FM-1's) */
@@ -587,8 +592,9 @@ NOTRACE API int mir_ask(uint8_t *out)
             return 4;
         }
     }
-    if (!ntodo && nheld && !late && app_ms - turn_ms >= TURN_MS) {
+    if (!ntodo && nheld && !late && (hurry || app_ms - turn_ms >= TURN_MS)) {
         turn_ms = app_ms;
+        hurry = hurry > TURN ? hurry - TURN : 0;
         for (int lap = 0; lap < 2 && !ntodo; lap++)  /* (from where the last ended; todo stays in order) */
             for (turn_at = lap || turn_at < MIR_PATS ? MIR_PATS : turn_at; turn_at < MIR_LOCKS && ntodo < TURN; turn_at++)
                 if (got[turn_at] == HELD && !slot_of[turn_at])
@@ -597,16 +603,21 @@ NOTRACE API int mir_ask(uint8_t *out)
     if (!ntodo)
         return 0;
     /* the first slot to take: a free one; else, of those not on the screen, the one read longest ago; else a step's that
-     * can take turns, the one asked for longest ago; else the one read longest ago */
+     * can take turns, the one asked for longest ago (else one that must); else the one read longest ago */
     uint32_t at = nslots, n = 0, best = 0;
-    for (uint32_t s = 0; s < nslots && best < 4u << 28; s++) {
+    int soon = 0;                                    /* (steps on their way: they can take turns once they are here) */
+    for (uint32_t s = 0; s < nslots && best < 5u << 28; s++) {
         const uint32_t c = slot[s].chunk, free = (uint32_t)is_free(s), age = free ? 0 : app_ms - read_ms[c], since = app_ms - slot[s].asked;
-        const uint32_t v = free ? 4u << 28 : !shown(c) ? 3u << 28 | (age < 1u << 28 ? age : (1u << 28) - 1u)
-                         : can_hold(s) ? 2u << 28 | (since < 1u << 28 ? since : (1u << 28) - 1u) : age < 2u << 28 ? age : (2u << 28) - 1u;
+        const uint32_t hold = (uint32_t)can_hold(s);
+        const uint32_t v = free ? 5u << 28 : !shown(c) ? 4u << 28 | (age < 1u << 28 ? age : (1u << 28) - 1u)
+                         : hold ? (hold + 1u) << 28 | (since < 1u << 28 ? since : (1u << 28) - 1u) : age < 2u << 28 ? age : (2u << 28) - 1u;
         if (v > best)
             best = v, at = s;
+        soon |= c < MIR_N && IN_STEPS(c) && got[c] != 1 && !is_shown_bar(c);
     }
-    const int turns = best >> 28 == 2u;
+    if (soon && best < 3u << 28)
+        return 0;
+    const int turns = best >> 28 == 3u ? 2 : best >> 28 == 2u;   /* (what may be held: can_hold's) */
     if (at == nslots)
         return 0;                                    /* (all of them in use now) */
     out[n++] = (uint8_t)at;
@@ -614,9 +625,9 @@ NOTRACE API int mir_ask(uint8_t *out)
         const uint32_t c = todo[0], n0 = n;
         uint32_t k = 0;
         while (ntodo && todo[0] == c + k && at < nslots && k < 127u &&
-               ((!k && !run) || is_free(at) || (turns && can_hold(at)))) {
+               ((!k && !run) || is_free(at) || (turns && can_hold(at) >= turns))) {
             const uint32_t was = slot[at].chunk;
-            const int hold = turns && can_hold(at);
+            const int hold = turns && can_hold(at) >= turns;
             slot_free(at);
             if (hold)
                 got[was] = HELD;

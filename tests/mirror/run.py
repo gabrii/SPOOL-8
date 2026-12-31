@@ -101,11 +101,11 @@ def main():
             f, rec = job
             name = f"{f.parent.name}.{f.stem}"
             out, cwd = Path(tmp) / f"{name}{f'.{rec}' if rec else ''}", ROOT
-            out.mkdir()
+            out.mkdir(exist_ok=True)
             if f.parent.name == "card":
                 cwd = out / "w"
-                (cwd / "build/gen").mkdir(parents=True)
-                (cwd / "build/card").mkdir()
+                (cwd / "build/gen").mkdir(parents=True, exist_ok=True)
+                (cwd / "build/card").mkdir(exist_ok=True)
                 shutil.copy(image, cwd / "build/gen/card.img")
             env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_OUT": str(out / "counts")}
             if a.rate or rec:                        # (recorded: with values that come late, as over Bluetooth)
@@ -145,15 +145,24 @@ def main():
                     q[3] += [f.stem] * (stuck > 0)
         kept, typed = collections.defaultdict(dict), 0
         if not a.rate:                               # the app has the small type whatever the FM-1 has: the same picture
-            with ThreadPoolExecutor(WORK) as ex:     # (not the menus': they start at the FM-1's row)
-                pics = list(ex.map(one, [(f, k) for f in files for k in "01"]))
-            for f, small, large in zip(files, pics[::2], pics[1::2]):
-                since = 0
-                for t in sorted(small.keys() & large.keys()):
-                    typed += 1
-                    since = 0 if small[t] == large[t] else since or t
-                    if since and t - since > TYPE_MS:
-                        kept[small[t][0]].setdefault(f.stem, since)
+            def types(f):                            # (not the menus': they start at the FM-1's row)
+                for _ in range(3):                   # (again: a clock from outside goes by the computer's, never twice the same)
+                    small, large, since, apart = one((f, "0")), one((f, "1")), 0, {}
+                    both = sorted(small.keys() & large.keys())
+                    for t in both:
+                        since = 0 if small[t] == large[t] else since or t
+                        if since and t - since > TYPE_MS:
+                            apart.setdefault(small[t][0], since)
+                    if not apart:
+                        break
+                return len(both), apart
+
+            with ThreadPoolExecutor(WORK) as ex:
+                fs = [f for f in files if f.stem not in PACED]
+                for f, (n, apart) in zip(fs, ex.map(types, fs)):
+                    typed += n
+                    for p, t in apart.items():
+                        kept[p][f.stem] = t
         frames, settled, bad, worst, lbad, lworst, waited, tx, msgs, rx, wait, _ = tot
         print(f"{len(files)} scenarios, {frames} frames ({waited} waiting for a value, {wait} ms at most), {settled} compared: {bad} not as the FM-1's; "
               f"the list played back at most {lworst} pixels off")
@@ -226,6 +235,7 @@ def main():
 
 
 BANKS = "user_bank.bin user_bank.syx cuts_bank.bin cuts_full.bin cuts_sizes.bin breaks.bin".split()
+PACED = {"lib", "prep"}                              # (a wave comes from the card as the FM-1 draws: in large type at another pace)
 NO_FILES = {"migrate37", "upload"}                   # (these need a file that run_tests.sh makes first)
 
 if __name__ == "__main__":

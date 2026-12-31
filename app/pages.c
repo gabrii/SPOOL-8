@@ -5661,8 +5661,9 @@ static void draw_arrange(int trk)
     }
     char t[16];
     for (int tr = 0; tr < NSEQT; tr++)
-        h = hash_u(h, (uint32_t)seq.ppat[tr] | (uint32_t)eng_step[tr] << 8 | (uint32_t)(seq.mute >> tr & 1u) << 16 |
-                          (uint32_t)tp_len(tpat(tr)) << 20 | (uint32_t)tpat(tr)->lstart << 24 | (uint32_t)tpat(tr)->lend << 16);
+        h = hash_u(h, (uint32_t)seq.ppat[tr] + ((uint32_t)eng_step[tr] << 8) + ((uint32_t)(seq.mute >> tr & 1u) << 16) +
+                          ((uint32_t)tp_len(tpat(tr)) << 20) + ((uint32_t)tpat(tr)->lstart << 24) + ((uint32_t)tpat(tr)->lend << 16));   /* (added:
+                                                  * a mute's bit under a loop's end was lost) */
     for (int i = 0; i < NSCENE; i++)
         h = hash_u(h, pats.scene[i].used);
     h = hash_u(h, (uint32_t)pats.scene_mod[sc] | (uint32_t)seq.mod_pos << 8 | (uint32_t)seq.mod_pat << 16 |
@@ -8861,10 +8862,9 @@ static void draw_players(int trk)
     for (int i = 0; i < 16; i++)
         h = hash_u(h, pr->held[i]);
     h = hash_bytes(h, pr->chord, SN * 2);
-    for (int i = 0; i < 4; i++) {
-        h = hash_u(h, pr->phys[i]);
-        h = hash_u(h, play_m[i]);
-    }
+    for (int i = 0; i < 4; i++)                      /* (a key's note is in both: turned, or two top bits at once, D#4's,
+                                                      * leave h as it was) */
+        h = hash_u(h, pr->phys[i] ^ (play_m[i] << 16 | play_m[i] >> 16));
     h = hash_u(h, (uint32_t)ui.oct + 8u | (uint32_t)proj.trk[trk].par[TP_P3] << 8 | (uint32_t)LARGE << 16);   /* (strum's chord knob: its line) */
     if (!begin_main(h))
         return;

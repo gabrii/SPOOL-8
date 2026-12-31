@@ -102,6 +102,8 @@ static void mark_dirty(void)
 {
     ui.dirty = 1;
     ui.act_t = plat_ms();
+    ui.sig[1] = 0;                                /* (the page once more: not all it shows is in what it looks at, as a
+                                                   * step undone on Weave, KNOB 4's "-" on Arrange) */
 }
 #if FM1B_USB_HOST
 static int save_project(int slot);

@@ -1,0 +1,478 @@
+# the app's mirror (tests/mirror/run.py) with more on a page than the firmware sends at once (MIR_SLOTS): patterns of 256 steps
+# full of notes and long notes on every bar, a kit's with settings of each sound's own, twelve locks on the bar shown,
+# patterns woven of two such, eight MOD lanes of 256 steps, a song of 64 slots. Each then changes out of the bar shown
+# (ROTATE, an undo, SHIFT NOTES, a paste, clears) and must be right on the bars seen after
+wait 300
+forget
+bpm 120
+pat 2 1 256
+pat 2 2 256
+pat 1 1 256
+notes 2 1 1 64 72 C2
+notes 2 1 4 6 107 C4
+notes 2 1 7 20 71 C2
+notes 2 1 10 1 60 C4
+notes 2 1 13 6 100 E4
+notes 2 1 16 20 109 C4
+notes 2 1 19 64 71 C4
+notes 2 1 22 2 92 G4
+notes 2 1 25 2 89 E4
+notes 2 1 28 1 57 F#5
+notes 2 1 31 64 96 E4
+notes 2 1 34 2 40 C4
+notes 2 1 37 2 67 E4
+notes 2 1 40 2 77 G4
+notes 2 1 43 2 109 C2
+notes 2 1 46 2 63 C2
+notes 2 1 49 2 89 G4
+notes 2 1 52 1 86 A3
+notes 2 1 55 2 58 G4
+notes 2 1 58 1 82 G4
+notes 2 1 61 64 115 C4
+notes 2 1 64 64 83 C4
+notes 2 1 67 6 85 G4
+notes 2 1 70 20 80 E4
+notes 2 1 73 20 100 C2
+notes 2 1 76 2 47 G4
+notes 2 1 79 1 85 A3
+notes 2 1 82 1 110 A3
+notes 2 1 85 6 88 F#5
+notes 2 1 88 1 97 C4
+notes 2 1 91 2 119 E4
+notes 2 1 94 1 71 A3
+notes 2 1 97 6 105 G4
+notes 2 1 100 64 72 A3
+notes 2 1 103 1 115 C2
+notes 2 1 106 6 77 C4
+notes 2 1 109 20 51 E4
+notes 2 1 112 6 105 F#5
+notes 2 1 115 6 58 G4
+notes 2 1 118 6 109 C4
+notes 2 1 121 6 80 G4
+notes 2 1 124 2 50 C2
+notes 2 1 127 2 79 A3
+notes 2 1 130 2 46 C4
+notes 2 1 133 64 108 A3
+notes 2 1 136 1 70 C2
+notes 2 1 139 64 84 G4
+notes 2 1 142 20 93 E4
+notes 2 1 145 1 44 A3
+notes 2 1 148 6 66 E4
+notes 2 1 151 64 56 C2
+notes 2 1 154 20 53 E4
+notes 2 1 157 20 87 E4
+notes 2 1 160 1 93 G4
+notes 2 1 163 2 98 F#5
+notes 2 1 166 2 106 A3
+notes 2 1 169 20 80 A3
+notes 2 1 172 6 77 A3
+notes 2 1 175 20 58 C4
+notes 2 1 178 20 108 E4
+notes 2 1 181 20 83 E4
+notes 2 1 184 1 102 G4
+notes 2 1 187 64 110 F#5
+notes 2 1 190 6 48 G4
+notes 2 1 193 64 44 G4
+notes 2 1 196 6 111 C2
+notes 2 1 199 6 102 G4
+notes 2 1 202 6 83 C2
+notes 2 1 205 2 114 C4
+notes 2 1 208 20 110 G4
+notes 2 1 211 6 75 A3
+notes 2 1 214 6 104 C2
+notes 2 1 217 6 84 G4
+notes 2 1 220 6 92 G4
+notes 2 1 223 2 97 G4
+notes 2 1 226 6 106 E4
+notes 2 1 229 64 61 E4
+notes 2 1 232 6 101 G4
+notes 2 1 235 1 93 E4
+notes 2 1 238 64 114 F#5
+notes 2 1 241 20 78 F#5
+notes 2 1 244 64 74 C2
+notes 2 1 247 1 65 E4
+notes 2 1 250 64 96 F#5
+notes 2 1 253 2 68 C2
+notes 2 1 256 2 120 C2
+notes 2 2 2 3 90 C5
+notes 2 2 7 3 90 E5
+notes 2 2 12 3 90 C5
+notes 2 2 17 3 90 C5
+notes 2 2 22 3 90 C5
+notes 2 2 27 3 90 C5
+notes 2 2 32 3 90 C5
+notes 2 2 37 3 90 E5
+notes 2 2 42 3 90 C5
+notes 2 2 47 3 90 E5
+notes 2 2 52 3 90 C5
+notes 2 2 57 3 90 G5
+notes 2 2 62 3 90 C5
+notes 2 2 67 3 90 E5
+notes 2 2 72 3 90 E5
+notes 2 2 77 3 90 E5
+notes 2 2 82 3 90 E5
+notes 2 2 87 3 90 G5
+notes 2 2 92 3 90 G5
+notes 2 2 97 3 90 C5
+notes 2 2 102 3 90 G5
+notes 2 2 107 3 90 C5
+notes 2 2 112 3 90 C5
+notes 2 2 117 3 90 G5
+notes 2 2 122 3 90 E5
+notes 2 2 127 3 90 C5
+notes 2 2 132 3 90 E5
+notes 2 2 137 3 90 E5
+notes 2 2 142 3 90 E5
+notes 2 2 147 3 90 E5
+notes 2 2 152 3 90 C5
+notes 2 2 157 3 90 G5
+notes 2 2 162 3 90 G5
+notes 2 2 167 3 90 E5
+notes 2 2 172 3 90 C5
+notes 2 2 177 3 90 G5
+notes 2 2 182 3 90 G5
+notes 2 2 187 3 90 E5
+notes 2 2 192 3 90 C5
+notes 2 2 197 3 90 E5
+notes 2 2 202 3 90 G5
+notes 2 2 207 3 90 G5
+notes 2 2 212 3 90 E5
+notes 2 2 217 3 90 G5
+notes 2 2 222 3 90 E5
+notes 2 2 227 3 90 E5
+notes 2 2 232 3 90 C5
+notes 2 2 237 3 90 E5
+notes 2 2 242 3 90 E5
+notes 2 2 247 3 90 G5
+notes 2 2 252 3 90 G5
+hits 1 1 1 ...xx....xx.x..x.x....x......x......x........x....x.xx...x.xx.x....x.xx..x..........xxx.........x......xxx....x..xx..............x..x.x.......xx......x...xx.x.xx.x...x...xxxx..x.x...xx.x.xx.xx.x...x.x..x...xx.x........xx..x........x.x.x...xx....xx.x..x..xx
+hits 1 1 2 x...x....x.x...xx..x.xx..xx....x.......x........x..x.x.xxxxxxxx....x........xxx.xx...x..x.x..xx.x...x.x...xx.....x.xxx.x.x.x......x...x...xxx.xx.....x.x...xxx....x.xx.x.x.x.x..xx.....xxxx....x.xx.xx.x.x.x.x.........x.x...x.xx..x...xx.x.x.x...x.x..xx.x..xx.
+hits 1 1 3 ...x..x.x.x..x.x...x..x.x.xx.....xx...xxxxx....xx..x.x..xx..x.x...x..x...x...x...x.x.x....xxx..xxxx.x.....xx.x....x..x.x....xxx..xxx.x..x......xx..xx....x.x..x...............x.x...x..x..xxx......x..xxxx........x..xxx....x...x..x.....x.....xxx....xxx..xx.x.
+hits 1 1 5 .......x....x...x..x.xxx.....x.x..x....xx.x.x.x...x...xxx.xxx.x..x....x....x.xxxx..x...xx....xx..x.x....x....xx...x..x....x.x...x..xx.x...xx.x...x..xx..xxxx.xx.....xxxx.x..x.....xxx.........xxx.....xx.x.x.x.x..x.x...x..xx.xx..x.xx.x.....x.xx..xxx.x.x...xx.
+hits 1 1 8 ...x.xx.........x.x.x.x..xx...xxxx.x...x.x.xx...x....x.x..........x..x..x.x...x.....x..x.x..x..xx.xx.x.....x.x..x...x.x....x.x.x...xx.x.....xx..x.......x..x.x...xxx.......x...x......x......x.x...x.xx.x.......xxx.x.....xx......x.x.x......xx.........xx.x.xx.
+lock 2 1 1 cut 37
+lock 2 1 4 cut 109
+lock 2 1 7 cut 97
+lock 2 1 97 cut 75
+lock 2 1 256 cut 23
+lock 2 1 1 res 7
+lock 2 1 4 res 100
+lock 2 1 7 res 125
+lock 2 1 97 res 70
+lock 2 1 256 res 50
+lock 2 1 1 fenv 23
+lock 2 1 4 fenv 82
+lock 2 1 7 fenv 43
+lock 2 1 97 fenv 93
+lock 2 1 256 fenv 99
+lock 2 1 1 e1 34
+lock 2 1 4 e1 13
+lock 2 1 7 e1 53
+lock 2 1 97 e1 110
+lock 2 1 256 e1 43
+lock 2 1 1 e2 113
+lock 2 1 4 e2 13
+lock 2 1 7 e2 40
+lock 2 1 97 e2 9
+lock 2 1 256 e2 38
+lock 2 1 1 e3 92
+lock 2 1 4 e3 44
+lock 2 1 7 e3 53
+lock 2 1 97 e3 112
+lock 2 1 256 e3 53
+lock 2 1 1 e4 9
+lock 2 1 4 e4 9
+lock 2 1 7 e4 39
+lock 2 1 1 a 6
+lock 2 1 4 a 121
+lock 2 1 7 a 13
+lock 2 1 1 d 115
+lock 2 1 4 d 123
+lock 2 1 7 d 65
+lock 2 1 1 s 60
+lock 2 1 4 s 54
+lock 2 1 7 s 10
+lock 2 1 1 r 4
+lock 2 1 4 r 121
+lock 2 1 7 r 73
+lock 2 1 1 lamt 84
+lock 2 1 4 lamt 14
+lock 2 1 7 lamt 88
+track 2
+tap EDIT
+tap SEQ
+expect page Steps
+wait 800
+tap SEL
+row ROTATE
+tap SEL
+wait 1000
+expect listopen 0
+tap OCT+
+wait 800
+tap OCT+
+wait 800
+tap OCT+
+wait 800
+tap SEL
+row SHIFT NOTES
+turn ALGO 3
+tap SEL
+wait 1000
+expect listopen 0
+tap OCT+
+wait 700
+tap OCT+
+wait 700
+tap OCT+
+wait 700
+tap OCT+
+wait 700
+undo
+wait 1000
+undo
+wait 1000
+redo
+wait 1000
+tap SEL
+row CLEAR BAR
+tap SEL
+wait 1000
+expect listopen 0
+tap SEL
+row DELETE BAR
+tap SEL
+wait 1000
+expect listopen 0
+tap SEL
+row DUPLICATE BAR
+tap SEL
+wait 1000
+expect listopen 0
+tap OCT-
+wait 700
+tap OCT-
+wait 700
+tap OCT-
+wait 700
+tap OCT-
+wait 700
+tap OCT-
+wait 700
+tap OCT-
+wait 700
+tap OCT-
+wait 700
+lock 2 1 4 cut 9
+wait 800
+key w0 down
+wait 800
+tap EDIT
+wait 800
+turn K1 3
+wait 800
+tap ENV
+wait 800
+turn K2 9
+wait 800
+key w0 up
+wait 800
+tap PLAY
+wait 4000
+midi 91 40 60
+wait 300
+midi 81 40 00
+turn SELECT 1
+wait 800
+turn K3 5
+wait 1500
+turn SELECT 1
+wait 1500
+turn SELECT -2
+wait 1500
+turn K1 1
+wait 1200
+turn K1 -1
+wait 1500
+tap PLAY
+wait 800
+tap SEL
+row COPY PATTERN
+tap SEL
+wait 1000
+expect listopen 0
+turn K1 2
+wait 800
+tap SEL
+row PASTE
+tap SEL
+wait 1000
+expect listopen 0
+tap OCT+
+wait 800
+undo
+wait 1000
+turn K1 -2
+wait 1000
+# the kit's
+track 1
+wait 1200
+expect page Steps
+key w0 down
+wait 500
+turn K3 9
+wait 800
+key w0 up
+wait 800
+tapkey b2
+wait 800
+tap OCT+
+wait 800
+tap OCT+
+wait 800
+tap SEL
+row ROTATE
+tap SEL
+wait 1000
+undo
+wait 1000
+tap PLAY
+wait 3000
+tap PLAY
+wait 800
+# two long ones woven
+track 2
+wait 800
+tap ARP
+turn SELECT 1
+expect page Weave
+turn K1 2
+turn K2 1
+wait 1200
+turn K3 1
+wait 1200
+turn K3 1
+wait 1200
+tap PLAY
+wait 2500
+notes 2 2 200 3 90 C6
+wait 1000
+tap PLAY
+wait 800
+# MOD
+modpat 1 256 1
+modlane 1 2 cut step
+modval 1 2 cut 1 42 5 122 9 20 13 51 17 84 21 7 25 10 29 106
+modval 1 2 cut 41 69 45 13 49 47 53 75 57 8 61 117 65 65 69 28
+modval 1 2 cut 81 5 85 12 89 56 93 54 97 9 101 31 105 12 109 71
+modval 1 2 cut 121 55 125 8 129 106 133 73 137 16 141 122 145 29 149 81
+modval 1 2 cut 161 81 165 75 169 122 173 8 177 74 181 75 185 51 189 7
+modval 1 2 cut 201 125 205 29 209 6 213 72 217 110 221 18 225 38 229 54
+modval 1 2 cut 241 19 245 70 249 16 253 74 256 40 256 72 256 105 256 88
+modlane 1 2 res glide
+modval 1 2 res 1 24 5 14 9 75 13 74 17 82 21 25 25 48 29 13
+modval 1 2 res 41 71 45 92 49 9 53 73 57 8 61 80 65 27 69 64
+modval 1 2 res 81 88 85 69 89 55 93 100 97 41 101 60 105 75 109 119
+modval 1 2 res 121 59 125 47 129 39 133 32 137 102 141 24 145 90 149 100
+modval 1 2 res 161 32 165 11 169 74 173 39 177 68 181 64 185 113 189 44
+modval 1 2 res 201 94 205 58 209 37 213 78 217 126 221 10 225 16 229 66
+modval 1 2 res 241 54 245 22 249 97 253 44 256 20 256 120 256 63 256 54
+modlane 1 2 e1 step
+modval 1 2 e1 1 6 5 124 9 86 13 10 17 98 21 72 25 74 29 102
+modval 1 2 e1 41 113 45 105 49 41 53 44 57 89 61 45 65 77 69 64
+modval 1 2 e1 81 75 85 103 89 59 93 9 97 108 101 12 105 121 109 35
+modval 1 2 e1 121 61 125 90 129 86 133 9 137 8 141 94 145 90 149 40
+modval 1 2 e1 161 83 165 74 169 88 173 106 177 58 181 37 185 92 189 50
+modval 1 2 e1 201 114 205 86 209 45 213 3 217 121 221 60 225 46 229 22
+modval 1 2 e1 241 79 245 15 249 64 253 8 256 28 256 99 256 37 256 17
+modlane 1 2 e2 glide
+modval 1 2 e2 1 95 5 32 9 51 13 51 17 118 21 112 25 64 29 11
+modval 1 2 e2 41 22 45 58 49 52 53 71 57 36 61 114 65 18 69 105
+modval 1 2 e2 81 56 85 111 89 71 93 36 97 91 101 54 105 127 109 46
+modval 1 2 e2 121 88 125 114 129 49 133 123 137 30 141 20 145 11 149 23
+modval 1 2 e2 161 20 165 30 169 85 173 30 177 2 181 63 185 107 189 76
+modval 1 2 e2 201 24 205 34 209 37 213 1 217 19 221 54 225 69 229 48
+modval 1 2 e2 241 79 245 73 249 41 253 122 256 17 256 89 256 110 256 66
+modlane 1 3 cut step
+modval 1 3 cut 1 122 5 80 9 84 13 87 17 95 21 7 25 59 29 116
+modval 1 3 cut 41 112 45 100 49 122 53 112 57 88 61 103 65 72 69 51
+modval 1 3 cut 81 51 85 52 89 51 93 14 97 62 101 82 105 52 109 8
+modval 1 3 cut 121 25 125 9 129 127 133 27 137 57 141 21 145 15 149 44
+modval 1 3 cut 161 77 165 7 169 14 173 1 177 73 181 20 185 69 189 13
+modval 1 3 cut 201 122 205 47 209 79 213 4 217 10 221 112 225 27 229 79
+modval 1 3 cut 241 49 245 20 249 82 253 33 256 123 256 45 256 78 256 47
+modlane 1 3 res glide
+modval 1 3 res 1 61 5 16 9 15 13 109 17 63 21 126 25 60 29 62
+modval 1 3 res 41 62 45 40 49 11 53 19 57 14 61 96 65 44 69 95
+modval 1 3 res 81 34 85 62 89 107 93 89 97 21 101 67 105 3 109 27
+modval 1 3 res 121 122 125 122 129 68 133 47 137 19 141 89 145 70 149 118
+modval 1 3 res 161 4 165 98 169 68 173 39 177 126 181 83 185 111 189 12
+modval 1 3 res 201 90 205 109 209 34 213 67 217 47 221 117 225 22 229 46
+modval 1 3 res 241 99 245 29 249 69 253 70 256 100 256 65 256 43 256 82
+modlane 1 mst dfilt step
+modval 1 mst dfilt 1 29 5 79 9 104 13 101 17 127 21 98 25 110 29 25
+modval 1 mst dfilt 41 104 45 31 49 105 53 52 57 95 61 103 65 30 69 26
+modval 1 mst dfilt 81 67 85 64 89 46 93 94 97 4 101 127 105 4 109 102
+modval 1 mst dfilt 121 36 125 61 129 34 133 25 137 89 141 78 145 123 149 45
+modval 1 mst dfilt 161 58 165 104 169 120 173 93 177 127 181 45 185 123 189 125
+modval 1 mst dfilt 201 47 205 11 209 29 213 14 217 30 221 61 225 26 229 44
+modval 1 mst dfilt 241 27 245 62 249 80 253 127 256 116 256 79 256 108 256 1
+modlane 1 1 level glide
+modval 1 1 level 1 62 5 117 9 84 13 45 17 103 21 83 25 11 29 107
+modval 1 1 level 41 85 45 16 49 117 53 50 57 101 61 92 65 97 69 26
+modval 1 1 level 81 62 85 114 89 23 93 56 97 102 101 82 105 43 109 12
+modval 1 1 level 121 103 125 122 129 125 133 93 137 51 141 60 145 52 149 96
+modval 1 1 level 161 122 165 11 169 93 173 21 177 22 181 17 185 4 189 20
+modval 1 1 level 201 76 205 116 209 60 213 104 217 84 221 19 225 79 229 106
+modval 1 1 level 241 77 245 126 249 61 253 85 256 120 256 45 256 20 256 71
+scenemod 1 1
+track 14
+tap SEQ
+expect page Lanes
+wait 1000
+turn ALGO 1
+wait 800
+turn ALGO 1
+wait 800
+turn ALGO 1
+wait 800
+turn ALGO 1
+wait 800
+tap OCT+
+wait 800
+tap OCT+
+wait 800
+tapkey w3
+wait 800
+tap PLAY
+wait 3000
+turn ALGO 2
+wait 1500
+tap PLAY
+wait 800
+modval 1 2 cut 100 64 101 64 130 9
+wait 800
+tap SEL
+wait 1000
+turn SELECT 6
+wait 800
+tap HOME
+wait 800
+# the song
+tap HOME
+turn SELECT 1
+expect page Song
+song 2:4 3:4 3:2 1:4 3:1 1:2 3:3 3:2 1:3 1:4 3:1 1:4 2:2 1:4 2:2 1:2 3:4 1:3 2:4 1:2 3:3 3:1 1:1 1:1 3:3 2:4 1:2 3:4 2:4 1:4 2:3 2:2 2:1 1:1 3:3 2:1 2:4 1:4 1:4 1:3 2:4 1:2 2:3 3:2 1:4 3:1 2:4 3:3 1:3 3:3 2:3 3:3 1:1 2:2 3:4 3:3 1:1 2:3 1:2 2:4 1:3 2:2 1:3 2:2
+wait 800
+turn K1 30
+wait 1000
+turn K1 30
+wait 1000
+turn K3 3
+wait 800
+tap PLAY
+wait 3000
+tap PLAY
+wait 800
+undo
+wait 800

@@ -27,7 +27,7 @@ static struct {
     long frames, settled, bad, list_bad, waited, tx, rx, msgs;
     int worst, list_worst, wait_ms;
     uint32_t told, asked;                           /* the FM-1 answered; when it was asked to */
-    struct { long n, bad, stuck; int worst; } page[128];   /* (stuck: not the same, and neither has moved for STUCK_MS) */
+    struct { long n, bad, stuck; int worst; } page[128];   /* (stuck: neither picture moved for STUCK_MS, or a pixel of a still page is wrong so long) */
 } hm;
 #define HM_BLE 96                                    /* (controller.c CTL_BQ: what waits for Bluetooth at most) */
 #define STUCK_MS 400u                               /* (the FM-1 draws some changes 160 ms late: the mirror is first) */
@@ -203,10 +203,18 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
             hm_shot(page);
         return;
     }
+    /* since when each pixel differs: a wrong step beside a playhead that moves on. Only on the pages of the sequencer,
+     * where nothing runs by itself (an LFO's wave, a kit's flashes fading, the meters: each side has its own) */
+    static uint32_t odd[240 * 240];
+    const int still = lst.open || ui.page <= P_EUC || (ui.page >= P_PLAYERS && ui.page <= P_WEAVE) || ui.page == P_THROWS ||
+                      ui.page == P_MOD || ui.page == P_NOFX;
+    for (int i = 0; i < 240 * 240; i++)
+        odd[i] = !still || fb[i] == hm.px[0][i] ? 0 : odd[i] ? odd[i] : hm.quiet < 2 ? 0 : plat_ms();
     if (hm.quiet < 2)
         return;
-    int bad = 0, list = 0;
+    int bad = 0, list = 0, old = 0;
     for (int i = 0; i < 240 * 240; i++)
+        old += odd[i] && plat_ms() - odd[i] > STUCK_MS,
         bad += fb[i] != hm.px[0][i], list += hm.px[0][i] != hm.px[1][i] && hm_far(hm.px[0][i], hm.px[1][i]);
     hm.settled++, hm.page[page].n++;
     hm.bad += bad != 0, hm.page[page].bad += bad != 0, hm.list_bad += list != 0;
@@ -214,7 +222,7 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     hm.page[page].worst = bad > hm.page[page].worst ? bad : hm.page[page].worst;
     if (!bad)
         return;
-    const int stuck = plat_ms() - hm.moved > STUCK_MS;
+    const int stuck = old || plat_ms() - hm.moved > STUCK_MS;
     hm.page[page].stuck += stuck;
     if (stuck || !getenv("LOOM_MIRROR_STUCK"))
         hm_shot(page);

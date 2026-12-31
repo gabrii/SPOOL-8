@@ -1,0 +1,212 @@
+# the app's mirror (tests/mirror/run.py) on the lists over the sequencer's pages, row by row, as their values change under
+# them; the header and the foot (messages, an outside clock, the tempo, a passkey, help while a button is held) and
+# every theme on Steps, Arrange, Song, Weave, Throws, MOD, the conductor
+wait 300
+forget
+bpm 120
+hits 1 1 1 x...x...x...x...
+notes 2 1 1 2 100 C4 E4 G4
+notes 2 1 5 1 100 D4
+lock 2 1 5 cut 40
+notes 9 1 1 16 90 C4 E4 G4
+modpat 1 32 1
+modlane 1 2 cut glide
+modval 1 2 cut 1 10 9 90 17 20 25 80
+scenedef 1 1 1 1 1 1 1 1 1 1 1
+scenedef 2 1 2 1 1 1 1 1 1 1 1
+scenemod 1 1
+song 1:2 2:1
+track 2
+tap EDIT
+tap SEQ
+expect page Steps
+tap SEL
+wait 800
+turn SELECT 1
+wait 700
+turn SELECT 1
+wait 700
+turn SELECT 1
+wait 700
+turn SELECT 1
+turn ALGO 1
+wait 700
+turn SELECT 1
+turn ALGO 1
+wait 700
+turn SELECT 1
+wait 700
+turn SELECT 1
+wait 700
+turn SELECT 1
+wait 700
+turn SELECT 1
+wait 700
+turn SELECT 3
+wait 700
+# the rows change under the list: a paste to be had, a bar more, the loop, the transport, a message
+undo
+tap PLAY
+wait 1500
+say HELLO THERE
+wait 1500
+pat 2 1 48
+wait 800
+scene 2
+wait 2500
+tap PLAY
+wait 800
+turn SELECT 30
+wait 800
+tap SEL
+wait 800
+tap HOME
+wait 800
+tap HOME
+wait 400
+expect listopen 0
+expect page Steps
+tap SEL
+row COPY PATTERN
+tap SEL
+wait 800
+tap SEL
+row PASTE
+wait 800
+scene 1
+wait 1200
+tap HOME
+wait 800
+# a held step's list, its clipboard
+key w0 down
+tap SEL
+wait 800
+row COPY STEP
+tap SEL
+wait 800
+key w0 up
+wait 400
+key w2 down
+tap SEL
+wait 800
+row PASTE LOCKS ONLY
+wait 800
+tap SEL
+wait 800
+key w2 up
+wait 800
+# the header: a clock from outside, the tempo, long messages, a passkey over all
+clock 96 21
+wait 700
+clock 200 15
+wait 800
+press HOME
+turn SELECT 9
+wait 800
+turn K1 3
+wait 800
+release HOME
+wait 800
+say NOT_ENOUGH A_SECOND_PART_CUT
+wait 1500
+passkey 42613
+wait 1200
+passkey -1
+wait 800
+# help: a button held for a second
+press SEQ
+wait 1800
+release SEQ
+wait 800
+press EDIT
+wait 1800
+release EDIT
+wait 800
+press HOME
+wait 1800
+release HOME
+wait 800
+press ARP
+wait 1800
+release ARP
+wait 800
+press FX
+wait 1800
+release FX
+wait 800
+# each theme, on each page
+tap GLO
+tap SEL
+row THEME
+turn ALGO 1
+wait 800
+tap SEQ
+wait 800
+tap HOME
+wait 800
+turn SELECT 1
+wait 800
+track 10
+tap EDIT
+wait 800
+track 9
+tap EDIT
+wait 800
+turn SELECT 2
+wait 800
+track 13
+tap EDIT
+wait 800
+tap SEQ
+wait 800
+tap FX
+expect page Effects
+wait 800
+track 9
+tap FX
+expect page Effects
+wait 800
+track 14
+tap SEQ
+wait 800
+tap GLO
+tap SEL
+row THEME
+turn ALGO 1
+wait 800
+tap SEQ
+wait 800
+tap HOME
+wait 800
+turn SELECT 1
+wait 800
+track 2
+tap SEQ
+wait 800
+tap SEL
+wait 800
+tap HOME
+wait 400
+tap ARP
+turn SELECT 1
+wait 800
+tap GLO
+tap SEL
+row THEME
+turn ALGO 1
+wait 800
+tap SEQ
+wait 800
+tap HOME
+wait 800
+tap ARP
+wait 800
+tap GLO
+tap SEL
+row THEME
+turn ALGO 1
+wait 800
+tap HOME
+wait 800
+tap SEQ
+wait 800

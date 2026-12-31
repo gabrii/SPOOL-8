@@ -1,0 +1,153 @@
+# the app's mirror (tests/mirror/run.py) on the MOD track's Lanes page: no pattern, none of its lanes, lanes of every
+# shape and target, the lane picked, its values tapped, held and turned, bars past the first, scales, lengths 1 .. 256, as
+# it plays and records, a target learned, its list with its pickers and submenus; what it moves on other pages
+wait 300
+forget
+bpm 120
+preset 2 acid_line acid
+hits 1 1 1 x...x...x...x...
+notes 2 1 1 0.5 100 A1
+notes 2 1 5 0.5 100 C2
+track 14
+tap SEQ
+expect page Lanes
+wait 800
+tap SEL
+wait 800
+tap HOME
+wait 400
+turn K1 1
+expect smod1 1
+wait 800
+tap SEL
+wait 800
+row TRACK
+wait 800
+turn ALGO 1
+wait 800
+row PAGE
+turn ALGO 4
+wait 800
+row ADD LANE
+tap SEL
+wait 800
+modlane 1 mst dfilt glide
+wait 800
+modlane 1 2 res step
+modlane 1 1 level glide
+wait 800
+modval 1 2 cut 1 10 5 90 9 20 13 100
+modval 1 2 res 1 100
+modval 1 mst dfilt 5 60
+modval 1 1 level 9 20
+wait 800
+turn ALGO 1
+wait 800
+turn ALGO 1
+wait 800
+turn PRESET 1
+wait 800
+turn PRESET 2
+wait 800
+# a value: tapped on, held and turned, off
+tapkey w3
+wait 800
+key w3 down
+wait 800
+turn K4 9
+wait 800
+key w3 up
+wait 800
+tapkey w3
+wait 800
+turn K2 1
+wait 800
+turn K3 2
+wait 800
+turn K2 200
+wait 800
+tap OCT+
+wait 800
+tapkey w4
+wait 800
+tap OCT+
+tap OCT+
+tap OCT+
+wait 800
+tap PLAY
+wait 3000
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+wait 1500
+turn K2 -250
+wait 1500
+turn K2 6
+wait 800
+turn K3 -1
+wait 1500
+turn ALGO -2
+wait 1500
+# a kit's, a solo's, a mute; another scene, with none, then one of 32 steps
+tapkey b10
+wait 800
+tapkey b10
+wait 800
+modpat 2 32 3
+modlane 2 3 cut glide
+modval 2 3 cut 1 0 9 127 20 30
+scenemod 2 2
+scenedef 2 1 1 1 1 1 1 1 1 1 1
+scene 2
+wait 2500
+scenemod 2 -
+wait 1500
+scene 1
+wait 2500
+# what it moves, on the pages of its targets
+track 2
+tap EDIT
+wait 1500
+tap SEQ
+wait 1500
+track 14
+tap SEQ
+wait 800
+tap PLAY
+wait 800
+# learn: a knob turned elsewhere
+tap SEL
+wait 400
+row LEARN
+wait 800
+tap SEL
+wait 800
+track 2
+tap EDIT
+wait 400
+turn K2 3
+wait 1200
+wait 800
+track 14
+tap SEQ
+wait 800
+tap SEL
+wait 800
+turn SELECT 3
+wait 800
+tap HOME
+wait 800
+press HOME
+tap REC
+release HOME
+wait 800
+expect page Lanes
+modpat 1 1 1
+wait 800
+modpat 1 256 1
+wait 800
+turn K1 1
+wait 800
+turn K1 -1
+wait 800

@@ -1,0 +1,180 @@
+# the app's mirror (tests/mirror/run.py) while recording: step record on the sound's pages (the strip of its bar) and on
+# Steps, by the keys and over MIDI, a chord, a rest, a step back; the first note waited for; the count-in; a pattern that
+# grows as it is played into, over what it has, onto a kit, the conductor, the throws; a knob's moves; undone
+wait 300
+forget
+bpm 120
+track 2
+tap EDIT
+expect page Engine
+wait 800
+tap REC
+wait 800
+key b2 down
+wait 100
+key b2 up
+wait 800
+midi 91 3C 64
+midi 91 40 64
+midi 91 43 64
+wait 800
+midi 81 3C 00
+midi 81 40 00
+midi 81 43 00
+wait 800
+tap OCT+
+wait 800
+tap OCT-
+wait 800
+tap SEQ
+wait 800
+tap ENV
+wait 800
+tap FX
+wait 800
+tap ARP
+wait 800
+tap REC
+wait 800
+# waiting for the first note, on Steps then on a sound's page
+tap SEQ
+expect page Steps
+press REC
+wait 800
+turn K2 3
+wait 800
+turn K4 1
+wait 800
+turn K4 -1
+release REC
+wait 400
+press REC
+tap PLAY
+release REC
+expect playing 1
+wait 1500
+tap EDIT
+wait 1500
+tap SEQ
+wait 800
+key b4 down
+wait 700
+key b4 up
+wait 1500
+key b5 down
+wait 300
+key b5 up
+wait 4500
+key b6 down
+wait 300
+key b6 up
+wait 2500
+tap REC
+wait 800
+tap PLAY
+wait 800
+undo
+wait 1000
+redo
+wait 1000
+# counted in, over what is there; a knob's moves
+press REC
+wait 200
+turn K2 -2
+wait 800
+tap PLAY
+release REC
+wait 1500
+tap EDIT
+wait 1000
+turn K2 5
+wait 300
+turn K2 9
+wait 300
+turn K2 -30
+wait 1500
+tap SEQ
+wait 1500
+tap PLAY
+wait 800
+undo
+wait 1000
+# a kit's
+track 1
+tap SEQ
+expect page Steps
+press REC
+tap PLAY
+release REC
+wait 2500
+key b0 down
+wait 100
+key b0 up
+wait 400
+key b2 down
+wait 100
+key b2 up
+wait 700
+midi 99 26 60
+wait 100
+midi 89 26 00
+wait 2500
+tap REC
+wait 800
+tap PLAY
+wait 800
+# the conductor's chord, the throws
+track 9
+tap SEQ
+expect page Steps
+press REC
+tap PLAY
+release REC
+wait 2300
+midi 98 3C 64
+midi 98 40 64
+midi 98 43 64
+wait 1200
+midi 88 3C 00
+midi 88 40 00
+midi 88 43 00
+wait 1200
+tap PLAY
+wait 800
+track 10
+tap EDIT
+expect page Throws
+press REC
+tap PLAY
+release REC
+wait 2300
+key b0 down
+wait 700
+key b0 up
+wait 600
+key w3 down
+wait 900
+key w3 up
+wait 1500
+tap SEQ
+wait 1500
+tap PLAY
+wait 800
+undo
+wait 1000
+# a pattern's place taken from under a step record: another track, a scene that plays none
+track 2
+tap SEQ
+tap REC
+wait 800
+scenedef 2 1 - 1 1 1 1 1 1 1 1
+scene 2
+wait 1000
+key b2 down
+wait 100
+key b2 up
+wait 1000
+scene 1
+wait 1000
+tap REC
+wait 800
