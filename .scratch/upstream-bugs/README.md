@@ -9,7 +9,7 @@ fork's code. Line numbers are of that commit. One file each under `issues/`.
 
 | | What one sees | Fix | In this fork |
 |---|---|---|---|
-| 01 | Arrange: a track muted (or unmuted) still looks as before, when its pattern's loop ends on an odd step | tried on upstream, works | fixed |
+| 01 | Arrange: a track muted (or unmuted) still looks as before, when its pattern's loop ends on an odd step (no button sets such a loop: only the simulator's `patloop`) | tried on upstream, works | fixed |
 | 02 | Players: the keys for the notes 31, 63, 95 and 127 don't light, or stay lit | tried on upstream, works | fixed |
 | 03 | Lanes (the MOD track): with a pattern of 256 steps the playhead moves on every second step only | tried on upstream, works | fixed |
 | 04 | Hold: KEYS turned to "chords", the line above still says how notes play | tried on upstream, works | fixed |
