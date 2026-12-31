@@ -14,9 +14,13 @@ int plat_bta_state(void) { return mir_lv.sys.bta_st; }
 static int mir_bt_name(int i, int n, char *t)       /* (into its own place: it is there) */
 {
     extern char mir_bt_nm(int row, int k);
-    for (int k = 0; i < n && k < 21; k++)
+    int k = 0;
+    if (i >= n)
+        return 0;
+    for (; k < 16 && mir_bt_nm(i, k); k++)           /* (t has 17 bytes: plat.h) */
         t[k] = mir_bt_nm(i, k);
-    return i < n;
+    t[k] = 0;
+    return 1;
 }
 int plat_bta_known(int i, char *t) { return mir_bt_name(i, mir_lv.sys.bta_known, t); }
 int plat_bta_found(int i, char *t) { return mir_bt_name(mir_lv.sys.bta_known + i, mir_lv.sys.bta_known + mir_lv.sys.bta_found, t); }

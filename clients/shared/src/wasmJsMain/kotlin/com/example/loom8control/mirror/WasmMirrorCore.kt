@@ -29,7 +29,7 @@ private class WasmMirrorCore(private val core: CoreExports) : MirrorCore {
     }
 
     override fun frame(nowMs: Long): Int {
-        val words = core.mir_frame(nowMs.toInt())
+        val words = frameOf(core, nowMs.toInt())
         if (words > 0) {
             // (as one text: a call into JavaScript for each word would cost more than drawing them)
             val text = wordsAt(core, core.mir_list(), words)
@@ -49,6 +49,16 @@ private class WasmMirrorCore(private val core: CoreExports) : MirrorCore {
         const val IO_BYTES = 256
     }
 }
+
+/** A frame that the core leaves halfway (core/guard.h) ends in a trap here: it's told so, and goes on. */
+private fun frameOf(core: CoreExports, ms: Int): Int = js(
+    """{
+        try { return core.mir_frame(ms); } catch (e) {
+            if (e instanceof WebAssembly.RuntimeError) return core.mir_left();
+            throw e;
+        }
+    }""",
+)
 
 private fun putBytes(core: CoreExports, at: Int, bytes: JsAny, n: Int): Unit =
     js("new Uint8Array(core.memory.buffer, at, n).set(bytes.subarray(0, n))")

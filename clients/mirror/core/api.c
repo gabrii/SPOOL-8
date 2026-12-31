@@ -2,10 +2,12 @@
 /* What the app calls (mirror.h of the app's side: clients/mirror/core/api.h), and which chunks to watch */
 #include "api.h"
 #include "mirror.h"
+#include "guard.h"
 
 #define NOTRACE __attribute__((no_sanitize("coverage")))
 #define SLOTS_MAX 127u
 #define ASK_AGAIN_MS 700u                            /* asked, not come: asked again */
+#define READS_MAX 3000000u                           /* a frame's: a loop that finds no end */
 #define LET_GO_MS 1500u                              /* not read for so long, still changing: watched no more */
 
 #define KEPT(c) ((c) >= MIR_SMPS)                    /* (a sample's: the same until smp_gen moves, watched or not) */
@@ -35,6 +37,7 @@ static uint32_t cur[MIR_SMPS];                       /* the bytes the band being
 static uint16_t curs[1024];                          /* its chunks */
 static uint32_t curs_n;
 static uint8_t stale;                                /* a bit a band */
+static uint32_t nreads;
 
 /* ---- the reads (every load of the pages' code, clang's trace-loads) */
 static uintptr_t run_lo, run_hi, lock_a, lock_step, gath_lo, gath_hi;
@@ -121,7 +124,8 @@ NOTRACE static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
 #ifdef MIR_PLAY
 extern const char data_seg[] __asm("segment$start$__DATA");
 API uintptr_t mir_seen[4096];                        /* (reads of memory no run has: the test names them) */
-NOTRACE static void read_other(uintptr_t a)
+API uint32_t mir_stats[2];                           /* frames left halfway, the most reads of one */
+NOTRACE static void read_unknown(uintptr_t a)
 {
     if (a - (uintptr_t)cv_px < sizeof cv_px || a - (uintptr_t)gl < sizeof gl || a < (uintptr_t)data_seg || a - (uintptr_t)data_seg > 1u << 21)
         return;                                      /* (the canvas, the list; constants, the stack) */
@@ -133,13 +137,21 @@ NOTRACE static void read_other(uintptr_t a)
         }
 }
 #else
-#define read_other(a) ((void)0)
+#define read_unknown(a) ((void)0)
 #endif
+NOTRACE static void read_other(uintptr_t a)          /* (none of the FM-1's values) */
+{
+    if (!mir_mine(a))
+        mir_leave();
+    read_unknown(a);
+}
 NOTRACE static void read_at(uintptr_t a, uint32_t n)
 {
     uintptr_t o;
     if (!tracing)
         return;
+    if (++nreads > READS_MAX)
+        mir_leave();
     if ((o = a - (uintptr_t)&proj) < sizeof proj) {
         read_bytes(MIR_PROJ, (uint32_t)o, n);
         return;
@@ -271,6 +283,14 @@ NOTRACE static void res_there(uint32_t has)           /* what the FM-1's resourc
     had = has;
     memset(ui.sig, 0, sizeof ui.sig);
 }
+NOTRACE static void slot_free(uint32_t s)
+{
+    if (slot[s].chunk < MIR_N) {
+        slot_of[slot[s].chunk] = 0;
+        got[slot[s].chunk] &= KEPT(slot[s].chunk);
+    }
+    slot[s].chunk = 0xFFFFu;
+}
 NOTRACE static void live_back(void)
 {
     uint8_t *p;
@@ -284,16 +304,11 @@ NOTRACE static void live_back(void)
     if (smp_gen != mir_lv.sys.smp_gen) {
         smp_gen = mir_lv.sys.smp_gen;
         memset(got + MIR_SMPS, 0, sizeof got - MIR_SMPS);
+        for (uint32_t k = 0; k < nslots; k++)        /* (the FM-1 sent them: not again, unless asked) */
+            if (slot[k].chunk < MIR_N && KEPT(slot[k].chunk))
+                slot_free(k);
         ui.sig[1] = 0;
     }
-}
-NOTRACE static void slot_free(uint32_t s)
-{
-    if (slot[s].chunk < MIR_N) {
-        slot_of[slot[s].chunk] = 0;
-        got[slot[s].chunk] &= KEPT(slot[s].chunk);
-    }
-    slot[s].chunk = 0xFFFFu;
 }
 NOTRACE static void want(uint32_t c)                 /* (in the order of their numbers: few runs to ask for) */
 {
@@ -418,6 +433,44 @@ static void draw_all(void)
             gl_n = n, ui.sig[SIG[i]] = 0;                 /* (drawn from what is not here: again when it is) */
     }
 }
+NOTRACE static int frame_end(int left)               /* left: halfway (guard.h) */
+{
+    tracing = 0;
+    ui.frame++;
+    if (left) {
+        gl_n = 0;
+        band_open = 31;                              /* (all of it is still to come) */
+        memset(ui.sig, 0, sizeof ui.sig);
+    }
+#ifdef MIR_PLAY
+    mir_stats[0] += (uint32_t)left;
+    mir_stats[1] = nreads > mir_stats[1] ? nreads : mir_stats[1];
+#endif
+    for (uint32_t i = 0; i < reads_n; i++) {
+        read_ms[reads[i]] = app_ms;
+        reading[reads[i]] = 0;
+        want(reads[i]);
+    }
+    return gl_n;
+}
+/* (at a distance, of zeros: a text without an end that is read or written on and on finds one there, and reaches nothing
+ * of who called) */
+__attribute__((noinline)) static void draw_deep(void)
+{
+    uint8_t gap[8192];
+    memset(gap, 0, sizeof gap);
+    __asm__ volatile("" : : "r"(gap) : "memory");
+    draw_all();
+    __asm__ volatile("" : : "r"(gap) : "memory");
+}
+#ifdef __wasm__
+NOTRACE __attribute__((noinline)) static int frame_left(void) { return frame_end(1); }
+NOTRACE API int mir_left(void)
+{
+    SP_BACK();
+    return frame_left();
+}
+#endif
 NOTRACE API int mir_frame(uint32_t ms)
 {
     static const uint16_t FIRST[] = {MC_UI, MC_LST, MC_SEQ, MC_SEL, MC_SYS};
@@ -438,17 +491,14 @@ NOTRACE API int mir_frame(uint32_t ms)
     }
     live_back();
     drum_fade();
-    reads_n = 0;
+    reads_n = nreads = 0;
+    stack_top = (uintptr_t)__builtin_frame_address(0) + 256u;
+    SP_SAVE();
+    if (MIR_MARK())
+        return frame_end(1);
     tracing = 1;
-    draw_all();
-    tracing = 0;
-    ui.frame++;
-    for (uint32_t i = 0; i < reads_n; i++) {
-        read_ms[reads[i]] = ms;
-        reading[reads[i]] = 0;
-        want(reads[i]);
-    }
-    return gl_n;
+    draw_deep();
+    return frame_end(0);
 }
 API const int16_t *mir_list(void) { return gl; }
 API uint8_t *mir_io(void)

@@ -4,20 +4,29 @@
  * the core's requests come back; after each frame the core's picture is compared with the screen. LOOM_MIRROR_OUT=FILE
  * gets the counts as the script ends; LOOM_MIRROR_SHOT=FILE.ppm the first two that differ (the screen left, the
  * core's right; of page LOOM_MIRROR_PAGE only, with LOOM_MIRROR_STUCK two that stay so). LOOM_MIRROR_REC=FILE: every message, frame and request, for
- * replay.mjs to run through the browser's build */
+ * replay.mjs to run through the browser's build. LOOM_MIRROR_RATE=BYTES a frame and LOOM_MIRROR_LAG=FRAMES each way: a
+ * link as slow as Bluetooth's (else what is sent is there at once) */
 #include <dlfcn.h>
 static struct {
     int (*feed)(int, const uint8_t *, int), (*frame)(uint32_t), (*ask)(uint8_t *), (*waits)(void);
     const int16_t *(*list)(void);
     void (*reset)(void), (*play)(void), (*peaks)(const uint16_t *);
+    const uint32_t *stats;                          /* (frames left halfway) */
     uint16_t (*px)[240 * 240];                      /* what its pages draw, and its list played back (core/gfx_play.h) */
     FILE *rec;
     uint32_t at, quiet;                             /* hsx_out read so far; frames since it lacked a value */
     uint32_t moved, lacks;                          /* when either picture last changed; since when it lacks one */
+    int rate, lag, budget;
+    uint32_t had[8], asks_r, asks_w;                /* hsx_n as it was some frames ago; the requests on their way */
+    struct { long due; uint8_t n, a[16]; } asks[64];
+    uint16_t waits_ms[4096];                        /* how long each wait for a value took, on which page */
+    uint8_t waits_at[4096];
+    int nwaits;
     long frames, settled, bad, list_bad, waited, tx, rx, msgs;
     int worst, list_worst, wait_ms;
     struct { long n, bad, stuck; int worst; } page[128];   /* (stuck: not the same, and neither has moved for STUCK_MS) */
 } hm;
+#define HM_BLE 96                                    /* (controller.c CTL_BQ: what waits for Bluetooth at most) */
 #define STUCK_MS 400u                               /* (the FM-1 draws some changes 160 ms late: the mirror is first) */
 static void hm_w32(uint32_t v) { fwrite(&v, 4, 1, hm.rec); }
 static void hm_send(const uint8_t *a, uint32_t n, uint8_t cmd)
@@ -30,7 +39,9 @@ static void hm_send(const uint8_t *a, uint32_t n, uint8_t cmd)
 static void hm_link(void)                           /* as the app when it links: hello, and the mirror on */
 {
     hm.quiet = 0;
-    hm.at = hsx_n;
+    hm.at = hsx_n, hm.asks_r = hm.asks_w;
+    for (int i = 0; i < 8; i++)
+        hm.had[i] = hsx_n;
     hm.reset();
     hm.frame(plat_ms());
     if (hm.rec)
@@ -44,8 +55,12 @@ static void hm_out(void)
     FILE *f = o ? fopen(o, "w") : 0;
     if (!f)
         return;
-    fprintf(f, "%ld %ld %ld %d %ld %d %ld %ld %ld %ld %d\n", hm.frames, hm.settled, hm.bad, hm.worst, hm.list_bad, hm.list_worst,
-            hm.waited, hm.tx, hm.msgs, hm.rx, hm.wait_ms);
+    fprintf(f, "%ld %ld %ld %d %ld %d %ld %ld %ld %ld %d %u\n", hm.frames, hm.settled, hm.bad, hm.worst, hm.list_bad, hm.list_worst,
+            hm.waited, hm.tx, hm.msgs, hm.rx, hm.wait_ms, *hm.stats);
+    for (int i = 0; i < hm.nwaits; i++)
+        fprintf(f, "%d:%d%c", hm.waits_ms[i], hm.waits_at[i], i == hm.nwaits - 1 ? '\n' : ' ');
+    if (!hm.nwaits)
+        fprintf(f, "\n");
     for (int i = 0; i < 128; i++)
         if (hm.page[i].bad)
             fprintf(f, "%d %ld %ld %d %ld\n", i, hm.page[i].bad, hm.page[i].n, hm.page[i].worst, hm.page[i].stuck);
@@ -83,9 +98,11 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         }
         if ((on = d != 0) != 0) {
 #define HM(f) *(void **)&hm.f = dlsym(d, "mir_" #f)
-            HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(px);
+            HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(px), HM(stats);
 #undef HM
             hm.rec = rec ? fopen(rec, "wb") : 0;
+            hm.rate = getenv("LOOM_MIRROR_RATE") ? atoi(getenv("LOOM_MIRROR_RATE")) : 0;
+            hm.lag = getenv("LOOM_MIRROR_LAG") ? atoi(getenv("LOOM_MIRROR_LAG")) & 7 : 0;
             *(int *)dlsym(d, "mir_large") = !hm.rec;   /* (large type where a script sets it: the app itself has none) */
             atexit(hm_out);
             hm_link();
@@ -100,20 +117,28 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     if (hm.at > hsx_n)                              /* (the script's own sysex_out) */
         hm.at = 0;
     const long tx = hm.tx;
-    if (hm.rec)
-        hm_w32(2), hm_w32(plat_ms()), hm_w32(hsx_n - hm.at), fwrite(hsx_out + hm.at, 1, hsx_n - hm.at, hm.rec);
-    while (hm.at < hsx_n) {
+    const uint32_t from = hm.at;
+    hm.had[hm.frames & 7] = hsx_n;
+    const uint32_t there = hm.lag ? hm.had[(hm.frames - hm.lag) & 7] : hsx_n;
+    hm.budget = hm.budget + hm.rate > HM_BLE ? HM_BLE : hm.budget + hm.rate;
+    while (hm.at < there) {
         const uint8_t *f = hsx_out + hm.at;
         uint32_t n = 1;
         while (hm.at + n < hsx_n && f[n - 1] != 0xF7)
             n++;
+        if (hm.rate && (hm.budget -= (int)n) < 0) {
+            hm.budget += (int)n;
+            break;
+        }
         hm.at += n;
         hm.tx += n, hm.msgs++;
         if (n > 7 && f[1] == 0x7D && f[2] == 0x4C && f[3] == 0x50)
             hm.feed(f[5], f + 6, (int)n - 7);
     }
-    if (hsx_n > HSX_KEEP / 2u)
-        hsx_n = hm.at = 0;
+    if (hm.rec)
+        hm_w32(2), hm_w32(plat_ms()), hm_w32(hm.at - from), fwrite(hsx_out + from, 1, hm.at - from, hm.rec);
+    if (hsx_n > HSX_KEEP / 2u && hm.at == hsx_n)
+        hsx_n = hm.at = 0, memset(hm.had, 0, sizeof hm.had);
     if (!hm.rec)
         hm.peaks(ui_peak);                          /* (the meters come rounded: compared as they are) */
     const int words = hm.frame(plat_ms());
@@ -129,18 +154,26 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     for (int n; (n = hm.ask(a)) > 0;) {
         if (hm.rec)
             hm_w32((uint32_t)n), fwrite(a, 1, (size_t)n, hm.rec);
-        hm_send(a, (uint32_t)n, LCP_CMD_WATCH);
+        const uint32_t w = hm.asks_w++ & 63;
+        hm.asks[w].due = hm.frames + hm.lag, hm.asks[w].n = (uint8_t)n;
+        memcpy(hm.asks[w].a, a, (size_t)n);
     }
+    for (; hm.asks_r != hm.asks_w && hm.asks[hm.asks_r & 63].due <= hm.frames; hm.asks_r++)
+        hm_send(hm.asks[hm.asks_r & 63].a, hm.asks[hm.asks_r & 63].n, LCP_CMD_WATCH);
     if (hm.rec)
         hm_w32(0);
     hm.frames++;
     hm.waited += hm.waits() != 0;
     hm.quiet = hm.waits() || hm.tx - tx > (long)HSX_RING ? 0 : hm.quiet + 1;   /* (much changed at once: more is to come) */
-    hsx_q = 0;
-    if (!hm.waits())
+    hsx_q = !hm.rate ? 0 : hsx_n - hm.at < HM_BLE ? HSX_RING - HM_BLE + (hsx_n - hm.at) : HSX_RING;
+    if (hm.waits()) {
+        if ((int)(plat_ms() - hm.lacks) > hm.wait_ms)
+            hm.wait_ms = (int)(plat_ms() - hm.lacks);
+    } else {
+        if (plat_ms() - hm.lacks > 20u && hm.nwaits < 4096)
+            hm.waits_at[hm.nwaits] = (uint8_t)((lst.open ? 64 : 0) + ui.page), hm.waits_ms[hm.nwaits++] = (uint16_t)(plat_ms() - hm.lacks);
         hm.lacks = plat_ms();
-    else if ((int)(plat_ms() - hm.lacks) > hm.wait_ms)
-        hm.wait_ms = (int)(plat_ms() - hm.lacks);
+    }
     static uint16_t was[2][240 * 240];
     if (memcmp(was[0], fb, sizeof was[0]) || memcmp(was[1], hm.px[0], sizeof was[1]))
         memcpy(was[0], fb, sizeof was[0]), memcpy(was[1], hm.px[0], sizeof was[1]), hm.moved = plat_ms();

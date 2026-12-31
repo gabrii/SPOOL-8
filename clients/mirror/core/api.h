@@ -20,6 +20,8 @@ const int16_t *mir_list(void);
 int mir_ask(uint8_t *out);                           /* out: 16 bytes; -> how many are used */
 uint8_t *mir_io(void);                               /* 256 bytes of the core's memory: where an app that cannot pass its own
                                                       * (the browser's) puts a message and finds what mir_ask says */
+int mir_left(void);                                  /* in a browser, where a frame that is left halfway (guard.h) ends as a
+                                                      * RuntimeError: to be called then, for mir_frame's answer */
 int mir_waits(void);                                 /* a bit each band still waiting for its values */
 
 /* the same as a table: an app has the firmware's two editions (mir_std, mir_card), whose functions are called the same */

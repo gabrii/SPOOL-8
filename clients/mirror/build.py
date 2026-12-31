@@ -52,9 +52,10 @@ UNITS = ["clients/mirror/core/core.c", "clients/mirror/core/smp.c",
          *(f"app/dsp/{u}.c" for u in "synth drumline digisophie fx efx bass303 d909 bench".split()),
          "app/seq/pattern.c", "app/seq/seq.c"]
 FLAGS = ["-Oz", "-std=gnu99", "-w", "-ffp-contract=off", "-fvisibility=hidden", "-ffunction-sections", "-fdata-sections", "-fno-common",
+         # (core/guard.h: a text written past its place on the stack is found out, "-fstack-protector-strong")
          # the loads traced (core/api.c), the copies too (core/trace.h): none made by the compiler out of a loop
          "-fsanitize-coverage=func,trace-loads", "-fno-builtin", "-fno-vectorize", "-fno-slp-vectorize",
-         "-D_FORTIFY_SOURCE=0", "-fno-stack-protector", "-include", "clients/mirror/core/trace.h"]
+         "-D_FORTIFY_SOURCE=0", "-fstack-protector-strong", "-include", "clients/mirror/core/trace.h"]
 INCS = ["clients/mirror/core", "base/device", "base/include", "base/lib", "app"]
 BARE = ["-ffreestanding", "-nostdlibinc", "-isystem", "clients/mirror/inc"]     # (a target without a C library)
 
@@ -263,7 +264,7 @@ def ios(ed):
             d = OUT / ed / "obj" / f"ios-{name}"
             cc = ["xcrun", "--sdk", sdk, "clang", *flags]
             run([*cc, "-nostdlib", "-Wl,-r", "-o", d / "part", *objs])
-            gone = sorted(set(run(["xcrun", "nm", "-uj", d / "part"]).split()))
+            gone = sorted(n for n in set(run(["xcrun", "nm", "-uj", d / "part"]).split()) if not n.startswith("segment$"))
             (d / "gone.c").write_text("".join(f'void g{i}(void) __asm("{n}");\nvoid g{i}(void) {{ __builtin_trap(); }}\n' for i, n in enumerate(gone)))
             run([*cc, "-w", "-c", d / "gone.c", "-o", d / "gone"])
             run([*cc, "-nostdlib", "-Wl,-r", f"-Wl,-exported_symbol,_mir_{ed}", "-o", d / "all", d / "part", d / "gone"])

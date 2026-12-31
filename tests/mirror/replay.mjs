@@ -2,8 +2,20 @@
 // replay.mjs CORE.wasm RECORDING...: what a simulator run gave the companion app's core (app/host_mirror.h,
 // LOOM_MIRROR_REC), given to the browser's build of it. A frame's list and what it asks the FM-1 for have to be the ones
 // that this computer's build made: a structure laid out otherwise in 32 bits, or a read not noticed, shows here.
-// Prints: frames, lists that differ, requests that differ, and the mean time of a frame (us)
+// Prints: frames, lists that differ, requests that differ, the mean time of a frame (us), frames left halfway
 import fs from "node:fs";
+
+// a frame, or what is left of one that the core gave up (core/guard.h)
+function frame(core, ms) {
+  try {
+    return core.mir_frame(ms);
+  } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    left++;
+    return core.mir_left();
+  }
+}
+let left = 0;
 
 const SENT = [0x4B, 0x4C, 0x57, 0x58];               // meters, drum hits, chunks, the mirror's info
 const module = new WebAssembly.Module(fs.readFileSync(process.argv[2]));
@@ -17,7 +29,7 @@ for (const file of process.argv.slice(3)) {
     const kind = word(), ms = word();
     if (kind === 1) {                                // (the app links)
       core.mir_reset();
-      core.mir_frame(ms);
+      frame(core, ms);
       continue;
     }
     const n = word(), end = i + n, t0 = performance.now();
@@ -29,7 +41,7 @@ for (const file of process.argv.slice(3)) {
       }
       i = stop + 1;
     }
-    const words = core.mir_frame(ms);
+    const words = frame(core, ms);
     time += performance.now() - t0;
     frames++;
     let hash = 2166136261;
@@ -46,4 +58,4 @@ for (const file of process.argv.slice(3)) {
     if (core.mir_ask(io)) asks++;
   }
 }
-console.log(frames, lists, asks, (time * 1000 / Math.max(frames, 1)).toFixed(1));
+console.log(frames, lists, asks, (time * 1000 / Math.max(frames, 1)).toFixed(1), left);
