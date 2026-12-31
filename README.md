@@ -184,7 +184,7 @@ Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `a
 The app shows the FM-1's screen as sharp as the phone's own, and no picture is sent for it. The app has the firmware's drawing code in it (`app/pages.c`, built by [`clients/mirror/build.py`](clients/mirror/build.py) for Android, iPhone and browsers, once for each edition), and what the FM-1 sends are the values that a page is drawn from:
 
 1. The FM-1's memory that a page can show is numbered in chunks of 28 bytes (`app/mirror.h`). The app draws the page, notices each chunk that its drawing reads, and asks for those (`WATCH`). There is no list of what each page needs: a new page, or one that shows something more, works by itself.
-2. The FM-1 sends each of them once, at once, then only when it changes (`CHUNK`), at most ten times a second (thirty just after a key, a button or a knob).
+2. The FM-1 sends each of them once, at once, then only when it changes (`CHUNK`), at most ten times a second (thirty just after a key, a button or a knob; each frame while a pump's curve is shown, whose dips are over in 50 ms). What moves evenly isn't sent as it moves: the LFO's curve is a phase and a rate.
 3. The canvas's calls (boxes, letters, curves) aren't turned into pixels but kept as a list, in 1/64 of an FM-1 pixel, and one painter for all platforms (`MirrorView.kt`) draws it at the size there is.
 4. The FM-1's header, knobs and lists are left out: the app has its own of each, from the messages above. Its hints are drawn on one line instead of two (`MIR_APP` in `clients/mirror/core/plat_mir.h`).
 

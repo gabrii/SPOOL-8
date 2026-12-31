@@ -185,7 +185,7 @@ enum {
 
 /* The mirror's values that are not in memory as they are: worked out when they are watched (controller.c mir_get). The
  * app's build of the pages takes them from here (clients/mirror live.h) */
-#define MIR_GRAINS 14
+#define MIR_GRAINS 16                                /* (as many as the picture shows: pages.c TL_SHOWN) */
 #ifdef MIR_CORE
 static struct {
 #else

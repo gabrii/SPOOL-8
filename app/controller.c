@@ -1716,6 +1716,8 @@ static int mir_bt(int *known)
     memcpy(bt_nm[BT_ROWS - 1], btdev_name(), sizeof bt_nm[0]);   /* (no list of them: the MIDI device's name last) */
     return 0;
 }
+/* a pump's duck, as fine as its curve is drawn (duck_trace): it never gets to 0, and each value would be sent */
+static float mir_duck(float v) { return v > 0.0f ? (float)(int)(v * 255.0f) * (1.0f / 255.0f) + 0.001f : v; }
 static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
 {
     uint8_t *p;
@@ -1744,7 +1746,9 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
                                            ? engine_fx_room(s & 1) : engine_master_room()) != 0) << s;
     } else if (i == MC_MOD) {
         mir_lv.mod.glfo = engine_glfo_now();
-        mir_lv.mod.duck = engine_duck_now(inst_trk());
+        if (proj.trk[AUX_BRAIN].par[TP_LTYPE] == 1 + GS_PUMP)
+            mir_lv.mod.glfo = -mir_duck(-mir_lv.mod.glfo);
+        mir_lv.mod.duck = mir_duck(engine_duck_now(inst_trk()));
     } else if (i == MC_SLICE && !engine_slice_at(inst_trk(), &mir_lv.slice))
         mir_lv.slice.smp = -1;
     else if (i == MC_SLOT) {
@@ -1752,21 +1756,21 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
         mir_lv.slot.dlen = q >= 0 ? engine_delay_len(st, q) : 0;
         for (int ef = 0; ef < NEF && q >= 0 && lst.open; ef++)
             mir_lv.slot.fits |= (uint32_t)(slot_fits(ui.page, ef, EFX[ef].xdef[0]) != 0) << ef;
-        q = smp_index(proj.trk[inst_trk()].par);
+        q = smp_shown(inst_trk());
         mir_lv.slot.prep = (uint8_t)smp_preparing(q);
         mir_lv.slot.miss = (uint8_t)smp_miss(q);
-    } else if (i == MC_GRAIN) {
+    } else if (i - MC_GRAIN < 2u) {
         int32_t pos[MIR_GRAINS];
         uint8_t lvl[MIR_GRAINS];
         const int t = inst_trk(), n = engine_tulle_grains(t, pos, lvl, MIR_GRAINS);
-        const smp_t *sm = smp_get(smp_index(proj.trk[t].par));
+        const smp_t *sm = smp_get(smp_shown(t));
         for (int k = 0; k < n && sm; k++) {
             mir_lv.grain[k][0] = (uint8_t)((float)pos[k] * (float)SLV_W / (float)sm->n);
             mir_lv.grain[k][1] = lvl[k] | 1u;
         }
 #if LOOM_CARD
     } else if (i == MC_CARD) {
-        const int t = inst_trk(), in = proj.trk[t].par[TP_E1];
+        const int t = inst_trk(), in = e1_shown(t);
         engine_trk_notes(t, mir_lv.card.on);
         for (int r = 0; r < MS_NREG; r++)
             mir_lv.card.got += (uint8_t)(synth_ms[r].e && synth_ms[r].inst == in);
@@ -1790,7 +1794,7 @@ static void ctl_mirror(uint32_t to)
     uint8_t b[MIR_MSG + MIR_PACKED];
     uint32_t n = 0, most = 0;                        /* the message being made; the most it may have */
     const uint32_t now = plat_ms();
-    if (!mir_due && (uint16_t)(now - mir_t) >= (now - ui_input_ms() < 300u ? MIR_IN_MS : MIR_MS))
+    if (!mir_due && (uint16_t)(now - mir_t) >= (ui.frame / 2u - duck_at < 3u ? 1u : now - ui_input_ms() < 300u ? MIR_IN_MS : MIR_MS))
         mir_due = MIR_SLOTS, mir_t = (uint16_t)now;
     for (uint32_t i = 0, s = mir_next; i < MIR_SLOTS; i++, s = s + 1u < MIR_SLOTS ? s + 1u : 0u) {
         uint32_t w[MIR_CH / 4u], h = 2166136261u;
@@ -1835,6 +1839,9 @@ static void ctl_mirror(uint32_t to)
             }
             most = most - 7u < MIR_MSG ? most - 7u : MIR_MSG;
         }
+        if (mir_slot[s].chunk == MC_SYS || mir_slot[s].chunk == MC_SLOT)
+            ui.sig[1] = 0;                           /* (other samples in the bank, no card, a sample on its way: pictures that
+                                                      * do not look for it draw again here too, as the app's do) */
         mir_slot[s].sent = (uint16_t)h;
         n = used;
     }
@@ -1883,7 +1890,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         memset(ctl.menu_row_h, 0, sizeof ctl.menu_row_h);
         ctl.meter_ms = (na >= 3u && a[2] >= 30u) ? a[2] : 67u;
         memset(ctl.mpeak, 0, sizeof ctl.mpeak);
-        memset(ctl.msent, 0, sizeof ctl.msent);
+        memset(ctl.msent, 0xFF, sizeof ctl.msent);   /* (none of them a level: sent whatever they are, silence too) */
         /* Defer HELLO_REPLY if sx_out_q is still draining stale packets after a force-close */
         if (ctl_tx_room(src, 20u)) {
             ctl.hello_pend &= (uint8_t)~src;

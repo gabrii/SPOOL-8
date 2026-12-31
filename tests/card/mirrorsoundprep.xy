@@ -1,0 +1,72 @@
+# A card's samples being prepared, for the companion app's mirror (tests/mirror/run.py --card, with the FM-1's costs, as
+# tests/card/run.sh has them: without them it is done at once): slice's, sample's and tulle's pictures say how far, the
+# knob's sample's or that of the locks which play
+sd build/gen/card.img
+cardin
+wait 300
+projnew
+wait 8000
+track 2
+wait 300
+param 2 engine 7
+param 2 e1 17
+param 2 e2 3
+param 2 e3 64
+param 2 e4 127
+tap EDIT
+wait 200
+expect trk 2
+cardload 1 /samples/pad.wav
+wait 3000
+usb unplug
+wait 30
+usb plug
+wait 750
+param 2 e1 5
+step 2 1 1 60
+lock 2 1 1 e1 17
+step 2 1 2 60
+lock 2 1 2 e1 17
+step 2 1 3 60
+lock 2 1 3 e1 17
+step 2 1 4 60
+lock 2 1 4 e1 17
+step 2 1 5 60
+lock 2 1 5 e1 17
+step 2 1 6 60
+lock 2 1 6 e1 17
+step 2 1 7 60
+lock 2 1 7 e1 17
+step 2 1 8 60
+lock 2 1 8 e1 17
+step 2 1 9 60
+lock 2 1 9 e1 17
+step 2 1 10 60
+lock 2 1 10 e1 17
+step 2 1 11 60
+lock 2 1 11 e1 17
+step 2 1 12 60
+lock 2 1 12 e1 17
+step 2 1 13 60
+lock 2 1 13 e1 17
+step 2 1 14 60
+lock 2 1 14 e1 17
+step 2 1 15 60
+lock 2 1 15 e1 17
+step 2 1 16 60
+lock 2 1 16 e1 17
+bpm 40
+tap PLAY
+wait 6000
+tap PLAY
+param 2 e1 17
+wait 9000
+param 2 engine 6
+param 2 e4 0
+cardload 2 /samples/loop.wav
+param 2 e1 18
+wait 9000
+param 2 engine 11
+wait 3000
+param 2 e1 17
+wait 9000

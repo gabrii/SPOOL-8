@@ -1,0 +1,1233 @@
+# ENV's pages, for the companion app's mirror (tests/mirror/run.py): every voice mode and filter type, short and long
+# envelopes, a note's dot through attack, decay, sustain (the app opened while it is held) and release, the LFO and the mod
+# envelopes moving what they show, the knobs turned, an undo; acid's own envelope page
+wait 300
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+load 0
+knob 2 engine knit
+param 2 vmode 0
+param 2 ftype 0
+param 2 a 70
+param 2 d 80
+param 2 s 64
+param 2 r 80
+param 2 fa 70
+param 2 fd 80
+param 2 fs 64
+param 2 fr 80
+param 2 res 0
+param 2 cut 70
+param 2 fenv 100
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 0
+param 2 a 70
+param 2 d 80
+param 2 s 64
+param 2 r 80
+param 2 fa 70
+param 2 fd 80
+param 2 fs 64
+param 2 fr 80
+param 2 res 0
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Filter
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 0
+param 2 a 70
+param 2 d 80
+param 2 s 64
+param 2 r 80
+param 2 fa 70
+param 2 fd 80
+param 2 fs 64
+param 2 fr 80
+param 2 res 0
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Filter_Env
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 0
+param 2 a 70
+param 2 d 80
+param 2 s 64
+param 2 r 80
+param 2 fa 70
+param 2 fd 80
+param 2 fs 64
+param 2 fr 80
+param 2 res 0
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 0
+param 2 a 70
+param 2 d 80
+param 2 s 64
+param 2 r 80
+param 2 fa 70
+param 2 fd 80
+param 2 fs 64
+param 2 fr 80
+param 2 res 0
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 0
+param 2 a 70
+param 2 d 80
+param 2 s 64
+param 2 r 80
+param 2 fa 70
+param 2 fd 80
+param 2 fs 64
+param 2 fr 80
+param 2 res 0
+param 2 cut 70
+param 2 fenv 100
+knob 2 engine voile
+param 2 vmode 1
+param 2 ftype 1
+param 2 a 0
+param 2 d 40
+param 2 s 0
+param 2 r 0
+param 2 fa 0
+param 2 fd 40
+param 2 fs 0
+param 2 fr 0
+param 2 res 127
+param 2 cut 70
+param 2 fenv 100
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 1
+param 2 a 0
+param 2 d 40
+param 2 s 0
+param 2 r 0
+param 2 fa 0
+param 2 fd 40
+param 2 fs 0
+param 2 fr 0
+param 2 res 127
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Filter
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 1
+param 2 a 0
+param 2 d 40
+param 2 s 0
+param 2 r 0
+param 2 fa 0
+param 2 fd 40
+param 2 fs 0
+param 2 fr 0
+param 2 res 127
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Filter_Env
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 1
+param 2 a 0
+param 2 d 40
+param 2 s 0
+param 2 r 0
+param 2 fa 0
+param 2 fd 40
+param 2 fs 0
+param 2 fr 0
+param 2 res 127
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 1
+param 2 a 0
+param 2 d 40
+param 2 s 0
+param 2 r 0
+param 2 fa 0
+param 2 fd 40
+param 2 fs 0
+param 2 fr 0
+param 2 res 127
+param 2 cut 70
+param 2 fenv 100
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 1
+param 2 a 0
+param 2 d 40
+param 2 s 0
+param 2 r 0
+param 2 fa 0
+param 2 fd 40
+param 2 fs 0
+param 2 fr 0
+param 2 res 127
+param 2 cut 70
+param 2 fenv 100
+knob 2 engine knit
+param 2 vmode 2
+param 2 ftype 2
+param 2 a 100
+param 2 d 100
+param 2 s 127
+param 2 r 100
+param 2 fa 100
+param 2 fd 100
+param 2 fs 127
+param 2 fr 100
+param 2 res 64
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 1
+param 2 ldest 2
+param 2 lx 0
+param 2 lamt 127
+param 2 lspeed 40
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 2
+param 2 ftype 2
+param 2 a 100
+param 2 d 100
+param 2 s 127
+param 2 r 100
+param 2 fa 100
+param 2 fd 100
+param 2 fs 127
+param 2 fr 100
+param 2 res 64
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 1
+param 2 ldest 2
+param 2 lx 0
+param 2 lamt 127
+param 2 lspeed 40
+turn SELECT 1
+expect page Filter
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 2
+param 2 ftype 2
+param 2 a 100
+param 2 d 100
+param 2 s 127
+param 2 r 100
+param 2 fa 100
+param 2 fd 100
+param 2 fs 127
+param 2 fr 100
+param 2 res 64
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 1
+param 2 ldest 2
+param 2 lx 0
+param 2 lamt 127
+param 2 lspeed 40
+turn SELECT 1
+expect page Filter_Env
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 2
+param 2 ftype 2
+param 2 a 100
+param 2 d 100
+param 2 s 127
+param 2 r 100
+param 2 fa 100
+param 2 fd 100
+param 2 fs 127
+param 2 fr 100
+param 2 res 64
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 1
+param 2 ldest 2
+param 2 lx 0
+param 2 lamt 127
+param 2 lspeed 40
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 2
+param 2 ftype 2
+param 2 a 100
+param 2 d 100
+param 2 s 127
+param 2 r 100
+param 2 fa 100
+param 2 fd 100
+param 2 fs 127
+param 2 fr 100
+param 2 res 64
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 1
+param 2 ldest 2
+param 2 lx 0
+param 2 lamt 127
+param 2 lspeed 40
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 2
+param 2 ftype 2
+param 2 a 100
+param 2 d 100
+param 2 s 127
+param 2 r 100
+param 2 fa 100
+param 2 fd 100
+param 2 fs 127
+param 2 fr 100
+param 2 res 64
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 1
+param 2 ldest 2
+param 2 lx 0
+param 2 lamt 127
+param 2 lspeed 40
+knob 2 engine lace
+param 2 vmode 3
+param 2 ftype 3
+param 2 a 30
+param 2 d 60
+param 2 s 90
+param 2 r 60
+param 2 fa 30
+param 2 fd 60
+param 2 fs 90
+param 2 fr 60
+param 2 res 100
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 m1tgt 1
+param 2 m1a 60
+param 2 m1d 70
+param 2 m1s 40
+param 2 m1r 60
+param 2 m1amt 127
+param 2 m2tgt 3
+param 2 m2a 80
+param 2 m2d 60
+param 2 m2amt 10
+param 2 m2loop 1
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 3
+param 2 ftype 3
+param 2 a 30
+param 2 d 60
+param 2 s 90
+param 2 r 60
+param 2 fa 30
+param 2 fd 60
+param 2 fs 90
+param 2 fr 60
+param 2 res 100
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 m1tgt 1
+param 2 m1a 60
+param 2 m1d 70
+param 2 m1s 40
+param 2 m1r 60
+param 2 m1amt 127
+param 2 m2tgt 3
+param 2 m2a 80
+param 2 m2d 60
+param 2 m2amt 10
+param 2 m2loop 1
+turn SELECT 1
+expect page Filter
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 3
+param 2 ftype 3
+param 2 a 30
+param 2 d 60
+param 2 s 90
+param 2 r 60
+param 2 fa 30
+param 2 fd 60
+param 2 fs 90
+param 2 fr 60
+param 2 res 100
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 m1tgt 1
+param 2 m1a 60
+param 2 m1d 70
+param 2 m1s 40
+param 2 m1r 60
+param 2 m1amt 127
+param 2 m2tgt 3
+param 2 m2a 80
+param 2 m2d 60
+param 2 m2amt 10
+param 2 m2loop 1
+turn SELECT 1
+expect page Filter_Env
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 3
+param 2 ftype 3
+param 2 a 30
+param 2 d 60
+param 2 s 90
+param 2 r 60
+param 2 fa 30
+param 2 fd 60
+param 2 fs 90
+param 2 fr 60
+param 2 res 100
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 m1tgt 1
+param 2 m1a 60
+param 2 m1d 70
+param 2 m1s 40
+param 2 m1r 60
+param 2 m1amt 127
+param 2 m2tgt 3
+param 2 m2a 80
+param 2 m2d 60
+param 2 m2amt 10
+param 2 m2loop 1
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 3
+param 2 ftype 3
+param 2 a 30
+param 2 d 60
+param 2 s 90
+param 2 r 60
+param 2 fa 30
+param 2 fd 60
+param 2 fs 90
+param 2 fr 60
+param 2 res 100
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 m1tgt 1
+param 2 m1a 60
+param 2 m1d 70
+param 2 m1s 40
+param 2 m1r 60
+param 2 m1amt 127
+param 2 m2tgt 3
+param 2 m2a 80
+param 2 m2d 60
+param 2 m2amt 10
+param 2 m2loop 1
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 vmode 3
+param 2 ftype 3
+param 2 a 30
+param 2 d 60
+param 2 s 90
+param 2 r 60
+param 2 fa 30
+param 2 fd 60
+param 2 fs 90
+param 2 fr 60
+param 2 res 100
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 m1tgt 1
+param 2 m1a 60
+param 2 m1d 70
+param 2 m1s 40
+param 2 m1r 60
+param 2 m1amt 127
+param 2 m2tgt 3
+param 2 m2a 80
+param 2 m2d 60
+param 2 m2amt 10
+param 2 m2loop 1
+knob 2 engine tulle
+param 2 vmode 0
+param 2 ftype 4
+param 2 a 60
+param 2 d 90
+param 2 s 40
+param 2 r 70
+param 2 fa 60
+param 2 fd 90
+param 2 fs 40
+param 2 fr 70
+param 2 res 90
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 2
+param 2 ldest 1
+param 2 lx 1
+param 2 lamt 110
+param 2 m1tgt 2
+param 2 m1loop 1
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 4
+param 2 a 60
+param 2 d 90
+param 2 s 40
+param 2 r 70
+param 2 fa 60
+param 2 fd 90
+param 2 fs 40
+param 2 fr 70
+param 2 res 90
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 2
+param 2 ldest 1
+param 2 lx 1
+param 2 lamt 110
+param 2 m1tgt 2
+param 2 m1loop 1
+turn SELECT 1
+expect page Filter
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 4
+param 2 a 60
+param 2 d 90
+param 2 s 40
+param 2 r 70
+param 2 fa 60
+param 2 fd 90
+param 2 fs 40
+param 2 fr 70
+param 2 res 90
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 2
+param 2 ldest 1
+param 2 lx 1
+param 2 lamt 110
+param 2 m1tgt 2
+param 2 m1loop 1
+turn SELECT 1
+expect page Filter_Env
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 4
+param 2 a 60
+param 2 d 90
+param 2 s 40
+param 2 r 70
+param 2 fa 60
+param 2 fd 90
+param 2 fs 40
+param 2 fr 70
+param 2 res 90
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 2
+param 2 ldest 1
+param 2 lx 1
+param 2 lamt 110
+param 2 m1tgt 2
+param 2 m1loop 1
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 4
+param 2 a 60
+param 2 d 90
+param 2 s 40
+param 2 r 70
+param 2 fa 60
+param 2 fd 90
+param 2 fs 40
+param 2 fr 70
+param 2 res 90
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 2
+param 2 ldest 1
+param 2 lx 1
+param 2 lamt 110
+param 2 m1tgt 2
+param 2 m1loop 1
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 0
+param 2 ftype 4
+param 2 a 60
+param 2 d 90
+param 2 s 40
+param 2 r 70
+param 2 fa 60
+param 2 fd 90
+param 2 fs 40
+param 2 fr 70
+param 2 res 90
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 2
+param 2 ldest 1
+param 2 lx 1
+param 2 lamt 110
+param 2 m1tgt 2
+param 2 m1loop 1
+knob 2 engine rayon
+param 2 vmode 1
+param 2 ftype 5
+param 2 a 60
+param 2 d 60
+param 2 s 60
+param 2 r 60
+param 2 fa 60
+param 2 fd 60
+param 2 fs 60
+param 2 fr 60
+param 2 res 30
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 hpf 70
+param 2 ktrk 100
+param 2 porta 60
+tap LFO
+forget
+tap ENV
+expect page Amp_Env
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 5
+param 2 a 60
+param 2 d 60
+param 2 s 60
+param 2 r 60
+param 2 fa 60
+param 2 fd 60
+param 2 fs 60
+param 2 fr 60
+param 2 res 30
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 hpf 70
+param 2 ktrk 100
+param 2 porta 60
+turn SELECT 1
+expect page Filter
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 5
+param 2 a 60
+param 2 d 60
+param 2 s 60
+param 2 r 60
+param 2 fa 60
+param 2 fd 60
+param 2 fs 60
+param 2 fr 60
+param 2 res 30
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 hpf 70
+param 2 ktrk 100
+param 2 porta 60
+turn SELECT 1
+expect page Filter_Env
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 5
+param 2 a 60
+param 2 d 60
+param 2 s 60
+param 2 r 60
+param 2 fa 60
+param 2 fd 60
+param 2 fs 60
+param 2 fr 60
+param 2 res 30
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 hpf 70
+param 2 ktrk 100
+param 2 porta 60
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 5
+param 2 a 60
+param 2 d 60
+param 2 s 60
+param 2 r 60
+param 2 fa 60
+param 2 fd 60
+param 2 fs 60
+param 2 fr 60
+param 2 res 30
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 hpf 70
+param 2 ktrk 100
+param 2 porta 60
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+key w1 up
+wait 900
+param 2 vmode 1
+param 2 ftype 5
+param 2 a 60
+param 2 d 60
+param 2 s 60
+param 2 r 60
+param 2 fa 60
+param 2 fd 60
+param 2 fs 60
+param 2 fr 60
+param 2 res 30
+param 2 cut 70
+param 2 fenv 100
+param 2 ltype 0
+param 2 hpf 70
+param 2 ktrk 100
+param 2 porta 60
+knob 2 engine acid
+param 2 cut 60
+param 2 res 100
+param 2 d 90
+tap LFO
+forget
+tap ENV
+expect page Envelope
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 cut 60
+param 2 res 100
+param 2 d 90
+turn SELECT 1
+expect page Filter
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 cut 60
+param 2 res 100
+param 2 d 90
+turn SELECT 1
+expect page Mod_Env_1
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 cut 60
+param 2 res 100
+param 2 d 90
+turn SELECT 1
+expect page Mod_Env_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+wait 40
+expect voices >0
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 1500
+key w1 up
+wait 900
+param 2 cut 60
+param 2 res 100
+param 2 d 90

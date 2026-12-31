@@ -1,0 +1,854 @@
+# FX's pages, for the companion app's mirror (tests/mirror/run.py): each effect in Insert 1 and another in Insert 2, in
+# silence and sounding, its knobs, PRESETS, an undo; Sends with the send effects changed under it; an effect that finds no
+# memory, and has it as another lets go of its own, on its page and with the list open
+wait 300
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+load 0
+param 2 ltype 0
+param 2 ctype 0
+param 2 itype 3
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 1
+param 2 itype 10
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 ctype 1
+param 2 itype 10
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 2
+param 2 itype 17
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 3
+param 2 itype 4
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 4
+param 2 itype 11
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 5
+param 2 itype 18
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 ctype 5
+param 2 itype 18
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 6
+param 2 itype 5
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 7
+param 2 itype 12
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 8
+param 2 itype 19
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 9
+param 2 itype 6
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 ctype 9
+param 2 itype 6
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 10
+param 2 itype 13
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 11
+param 2 itype 0
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 12
+param 2 itype 7
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 13
+param 2 itype 14
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 ctype 13
+param 2 itype 14
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 14
+param 2 itype 1
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 15
+param 2 itype 8
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 16
+param 2 itype 15
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 17
+param 2 itype 2
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 2 ctype 17
+param 2 itype 2
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 18
+param 2 itype 9
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+param 2 ctype 19
+param 2 itype 16
+param 2 camt 80
+param 2 ctone 40
+param 2 cmix 100
+param 2 i1 30
+param 2 i2 90
+param 2 s2mix 127
+param 2 s1k3 50
+tap LFO
+forget
+tap FX
+expect page Insert_1
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 750
+key w1 up
+key w3 up
+wait 750
+turn SELECT 1
+expect page Insert_2
+wait 750
+key w1 down
+key w3 down
+wait 10
+expect voices >0
+wait 300
+key w1 up
+key w3 up
+wait 600
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+turn SELECT 1
+expect page Sends
+wait 750
+usb unplug
+wait 30
+usb plug
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+param 11 ctype 0
+wait 750
+param 11 ctype 18
+wait 750
+param 12 s1x1 5
+wait 750
+param 11 ctype 16
+param 12 ctype 18
+param 12 s1x1 8
+bpm 60
+param 2 ctype 0
+param 2 itype 0
+wait 100
+expect fxroom1 1
+expect fxroom2 1
+tap LFO
+forget
+tap FX
+expect page Insert_1
+param 2 ctype 16
+param 2 camt 90
+wait 900
+expect room2.1 0
+param 12 s1x1 0
+wait 900
+expect room2.1 1
+param 12 ctype 0
+wait 200
+param 2 ctype 0
+param 12 ctype 18
+param 12 s1x1 8
+wait 200
+expect fxroom2 1
+param 2 ctype 16
+wait 100
+expect room2.1 0
+usb unplug
+wait 30
+usb plug
+wait 750
+tap SEL
+expect listopen 1
+wait 750
+param 11 ctype 0
+wait 900
+expect room2.1 1
+tap HOME
+wait 750

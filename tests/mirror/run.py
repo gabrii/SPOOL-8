@@ -11,7 +11,9 @@ the app doesn't get (app/mirror.h), or the core did not draw again.
   python3 tests/mirror/run.py lfoview beat       these scenarios only
   python3 tests/mirror/run.py --card             the SD card edition (./build.sh --card --host), tests/card's too
 
-What a page reads that the FM-1 never sends is named too, even where both screens happen to look the same.
+What a page reads that the FM-1 never sends is named too, even where both screens happen to look the same. In a scenario
+`usb unplug` and `usb plug` close the app and open it anew: it starts from nothing. The mirror's own (mirror*.xy) also fail
+by what they expect: one that ends up on another page would compare nothing of what it is for.
 
 The app has a header, knobs and lists of its own and shows the rest: the core built so (build.py app) runs too, and its
 page and what the FM-1 says in the header are compared in the same way.
@@ -41,13 +43,18 @@ WORK = int(os.environ.get("MIRROR_JOBS", 9))           # simulators at once
 WAIT_MS = 400                                        # the longest a page may lack a value (its link has no delay here)
 TYPE_MS = 300                                        # as long may the FM-1's two types be drawn apart (a change on its way)
 LIST_PX = 40                                         # the list's 1/64 pixels, played back
+FAR_MS = 1600                                        # the longest a pixel may be one that the FM-1 did not show there within seven
+                                                     # frames: a dial that runs on its own does, one at another place of its turn
+                                                     # does not (the header's meter falls for up to 1.5 s from what it was as the
+                                                     # app opened, which has it from there on)
+LEVEL_MS = 100                                       # the longest a track's level, a pad hit may be another there (host_mirror.h hm_levels)
 # what the pages read that no chunk has and need not have: the core sets it itself. The drawing's state, what it keeps
 # from frame to frame (a function's own statics too: any), the list's rows, names built as they are shown; the core's own;
 # tables made at the start; the meters (a message of their own); a sample's count and size, only told apart by their changes
 OWN = set("""
     LFONT_L LFONT_M band_open bot_short cv_h cv_oy cv_w cv_y1 dk_at gl_at gl_n gl_pen gl_run gl_runc kn_of loom_track lparam lpname
-    lst lt_f lt_on mix_db mv_dot mv_sus pad_lvl pic_f pic_lvl setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
-    mir_large mir_lg mir_pic mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
+    duck_at lst lt_f lt_on mix_db mv_dot pad_lvl pic_f pic_lvl setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
+    mir_large mir_lg mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
     dk_ring eknob eknob_ready smp_wt_far synth_wt cd_chord cd_key cd_mask
     eng_peak status_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
 
@@ -62,7 +69,7 @@ def unknown_reads(core, files):
         for v in f.read_text().split():
             v = (int(v, 16) + base) & (1 << 64) - 1
             i = bisect.bisect_right(at, v) - 1
-            n = sy[i][1]
+            n = re.sub(r"(\.\d+)+$", "", sy[i][1])   # (a structure of the file's that the compiler took apart: lfo_run.0)
             if n not in OWN and "." not in n:
                 out[n][0].add(v - at[i])
                 out[n][1].add(name)
@@ -91,17 +98,19 @@ def main():
     core = ROOT / f"clients/mirror/build/test/mirror_{ed}.{'dylib' if platform.system() == 'Darwin' else 'so'}"
     of_app = core.parent.parent / "app" / core.name
     files = sorted((ROOT / "tests/scenarios").glob("*.xy"))
-    image = None
+    image = multi = None
     if a.card:                                       # (tests/card's: each with a fresh card of its own, tests/card/run.sh)
         files += sorted((ROOT / "tests/card").glob("*.xy"))
     files = [f for f in files if not a.scenario or f.stem in a.scenario]
-    waits, late, app, app_stuck = [], [0, 0], [0] * 4, []
-    tot, pages, failed = [0] * 12, collections.defaultdict(lambda: [0, 0, 0, []]), []
+    waits, late, app, app_stuck, lost = [], [0, 0], [0] * 4, [], set()
+    tot, pages, failed = [0] * 13, collections.defaultdict(lambda: [0, 0, 0, [], 0, 0, []]), []
 
     with tempfile.TemporaryDirectory() as tmp:
         if any(f.parent.name == "card" for f in files):
-            image = Path(tmp) / "card.img"
+            image, multi = Path(tmp) / "card.img", Path(tmp) / "multi.img"
             subprocess.run([sys.executable, ROOT / "tests/card/make_image.py", image], check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
+            if any("msload" in f.read_text() for f in files):    # (with the multisamples: tests/card/run.sh has them apart)
+                subprocess.run([sys.executable, ROOT / "tests/card/make_image.py", multi, "--multi", "--multi2"], check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
 
         def one(job):                                # (rec: 0 compared, 1 recorded, "app" what the app shows compared,
                                                      # "0" / "1" the FM-1 in small, large type)
@@ -113,8 +122,10 @@ def main():
                 cwd = out / "w"
                 (cwd / "build/gen").mkdir(parents=True, exist_ok=True)
                 (cwd / "build/card").mkdir(exist_ok=True)
-                shutil.copy(image, cwd / "build/gen/card.img")
+                shutil.copy(multi if "msload" in f.read_text() else image, cwd / "build/gen/card.img")
             env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_OUT": str(out / "counts")}
+            if f.stem in COSTS:
+                env |= CARD_COSTS
             if rec == "app":
                 env["LOOM_MIRROR"] = str(of_app)
             if a.rate or rec is True:                # (recorded: with values that come late, as over Bluetooth)
@@ -128,7 +139,9 @@ def main():
                 env["LOOM_MIRROR_REC"] = str(Path(tmp) / (name + ".rec"))
             else:
                 env["LOOM_MIRROR_SEEN"] = str(out / "seen")
-            subprocess.run([sim, f, out], cwd=cwd, env=env, capture_output=True, timeout=100)
+            r = subprocess.run([sim, f, out], cwd=cwd, env=env, capture_output=True, timeout=300)
+            if re.search(rb"^FAIL", r.stdout + r.stderr, re.M) and rec not in ("0", "1") and f.stem.startswith("mirror") and not (a.card and f.stem in STD):
+                lost.add(f.stem)
             shutil.rmtree(cwd / "build", ignore_errors=True) if cwd != ROOT else None
             if rec in ("0", "1"):
                 b = (out / "pic").read_bytes() if (out / "pic").exists() else b""
@@ -143,20 +156,24 @@ def main():
                     continue
                 if rec == "app":                     # (frames compared, not the same, with a message; left halfway)
                     n = list(map(int, got[0].split()))
-                    app = [x + y for x, y in zip(app, (n[1], n[2], n[12], n[11]))]
-                    app_stuck += [f"{p % 64}:{f.stem}" for p, _, _, _, stuck in (map(int, x.split()) for x in got[2:] if x) if stuck]
+                    app = [x + y for x, y in zip(app, (n[1], n[2], n[13], n[11]))]
+                    app_stuck += [f"{p % 64}:{f.stem}" for p, _, _, _, stuck, *_ in (map(int, x.split()) for x in got[2:] if x) if stuck]
                     continue
                 if rec:
+                    if got[0].split()[10] == "9999" and int(got[0].split()[0]) > 60:    # (never answered, or the last link's picture given for this one's)
+                        failed += [f.stem] if f.stem not in failed else []
                     late = [x + y for x, y in zip(late, (int(got[0].split()[0]), int(got[0].split()[11])))]
                     continue
-                n = list(map(int, got[0].split()))[:12]
-                tot = [max(x, y) if i in (3, 5, 10) else x + y for i, (x, y) in enumerate(zip(tot, n))]
+                n = list(map(int, got[0].split()))[:13]
+                tot = [max(x, y) if i in (3, 5, 10, 12) else x + y for i, (x, y) in enumerate(zip(tot, n))]
                 waits += [(*map(int, w.split(":")), f.stem) for w in got[1].split()]
                 for line in filter(None, got[2:]):
-                    p, bad, _, worst, stuck = map(int, line.split())
+                    p, bad, _, worst, stuck, far, far_ms = map(int, line.split())
                     q = pages[p]
                     q[0], q[1], q[2] = q[0] + bad, q[1] + stuck, max(q[2], worst)
                     q[3] += [f.stem] * (stuck > 0)
+                    q[4], q[5] = max(q[4], far), max(q[5], far_ms)
+                    q[6] += [f.stem] * (far_ms > FAR_MS)
         kept, typed, names = collections.defaultdict(dict), 0, page_names()
         if not a.rate:                               # the app has the small type whatever the FM-1 has: the same picture
             def types(f):                            # (not the menus': they start at the FM-1's row)
@@ -177,7 +194,7 @@ def main():
                     typed += n
                     for p, t in apart.items():
                         kept[p][f.stem] = t
-        frames, settled, bad, worst, lbad, lworst, waited, tx, msgs, rx, wait, halfway = tot
+        frames, settled, bad, worst, lbad, lworst, waited, tx, msgs, rx, wait, halfway, level_ms = tot
         print(f"{len(files)} scenarios, {frames} frames ({waited} waiting for a value, {wait} ms at most), {settled} compared: {bad} not as the FM-1's; "
               f"the list played back at most {lworst} pixels off")
         print(f"  the FM-1 sent {tx} B in {msgs} messages, the app {rx} B")
@@ -193,12 +210,15 @@ def main():
         for ms, p, by in sorted(waits, reverse=True):
             if not a.rate and ms > WAIT_MS:
                 print(f"  A WAIT OF {ms} ms: {'list over ' if p >= 64 else ''}{names[p % 64]} ({by})")
-        ok = lworst <= LIST_PX and wait <= WAIT_MS and not halfway and not (set(failed) - NO_FILES)
-        for p, (b, stuck, w, where) in sorted(pages.items(), key=lambda x: -x[1][0]):
+        if level_ms > LEVEL_MS and not a.rate:
+            print(f"  A LEVEL OR A PAD'S HIT NOT AS THE FM-1'S for {level_ms} ms")
+        ok = lworst <= LIST_PX and (level_ms <= LEVEL_MS or bool(a.rate)) and wait <= WAIT_MS and not halfway and not (set(failed) - NO_FILES)
+        for p, (b, stuck, w, where, far, far_ms, off) in sorted(pages.items(), key=lambda x: -x[1][0]):
             name = names[p % 64] if p % 64 < len(names) else str(p % 64)
             print(f"  {'list over ' if p >= 64 else ''}{name} ({p}): {b} frames, at most {w} pixels" +
-                  (f"; {stuck} STUCK ({' '.join(where[:6])})" if stuck else ""))
-            ok &= not stuck
+                  (f", {far} of them nowhere near, for {far_ms} ms" if far else "") + (f"; {stuck} STUCK ({' '.join(where[:6])})" if stuck else "") +
+                  (f"; ELSEWHERE ALL THE WHILE ({' '.join(off[:6])})" if off else ""))
+            ok &= not stuck and not off
         if not a.rate:
             print(f"  what the app shows (the page, {app[2]} times a message): {app[0]} compared, {app[1]} not as the FM-1's, {len(app_stuck)} stuck, {app[3]} left halfway")
             for x in app_stuck:
@@ -207,9 +227,12 @@ def main():
             print(f"  {typed} pictures with the FM-1 in small and in large type: the same" + (" but" if kept else ""))
             for p, where in sorted(kept.items()):
                 print(f"  THE FM-1'S TYPE SHOWS: {names[p]} ({', '.join(f'{n} at {t} ms' for n, t in list(where.items())[:4])})")
-            ok &= not kept and typed > 0
+            ok &= not kept and (typed > 0 or not fs)
         if failed:
             print("  not run:", *failed)
+        if lost:
+            print("  NOT WHERE THEY EXPECT TO BE:", *sorted(lost))
+            ok = False
         gone = [b for b in BANKS if not (ROOT / "build/gen" / b).exists()] if not a.scenario else []
         if gone:                                     # (without them the pages of the player's samples show nothing)
             print("  NO SAMPLES TO TEST WITH (tests/run_tests.sh makes them): build/gen/", *gone)
@@ -257,9 +280,15 @@ def main():
 
 
 BANKS = "user_bank.bin user_bank.syx cuts_bank.bin cuts_full.bin cuts_sizes.bin breaks.bin".split()
-PACED = {"lib", "prep", "mirrorglobalcard",          # (a wave comes from the card as the FM-1 draws: in large type at another pace)
+PACED = {"lib", "prep", "mirrorglobalcard", "mirrorsoundcard", "mirrorsoundprep",    # (a wave comes from the card as the FM-1 draws: in
+                                                     # large type at another pace)
          "slicespage"}                               # (the FM-1 says a time in fewer digits there: "0.09 S")
 COUNTS = {"VOICES", "STATUS"}                        # (what has sounded and tripped so far: never twice the same)
+COSTS = {"prep", "mirrorsoundprep"}                  # these with what the card costs an FM-1 (tests/card/run.sh): samples take time to prepare
+CARD_COSTS = dict(FM1B_HOST_LOOP_MS="25", FM1B_HOST_SD_CMD_US="1000", FM1B_HOST_SD_SECTOR_US="500", FM1B_HOST_ERASE_US="40000",
+                  FM1B_HOST_SD_OPEN_US="3000", FM1B_HOST_SD_BLOCK_US="500", FM1B_HOST_SD_LEND="1")
+STD = {"mirrorsoundsamples", "mirrorglobalmaster"}   # (what these expect the card edition doesn't have: a bank's samples, which are silent there,
+                                                     # and the Debug page. Compared all the same)
 NO_FILES = {"migrate37", "upload"}                   # (these need a file that run_tests.sh makes first)
 
 if __name__ == "__main__":

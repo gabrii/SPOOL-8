@@ -429,7 +429,7 @@ wait 2000
 tap PLAY
 wait 900
 tap GLO
-turn SELECT -6 200
+turn SELECT 3 200
 expect page Master_EQ
 wait 700
 expect page Master_EQ

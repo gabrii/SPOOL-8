@@ -1,0 +1,1183 @@
+# The sound pages while something else changes what they show, for the companion app's mirror (tests/mirror/run.py): a
+# pattern whose locks move their knobs and an LFO that moves one more, MIDI CCs and the bend, a knob's turns recorded and
+# played back, PRESETS, undo and redo, large type; tartan's chord "conductor" changed in silence; and an app opened after the
+# engines' pictures have moved on, which has to find them where they are
+wait 300
+projnew
+wait 100
+track 2
+expect trk 2
+load 0
+knob 2 engine knit
+bpm 60
+param 2 ltype 1
+param 2 lamt 120
+param 2 ldest 2
+param 2 lspeed 30
+step 2 1 1 59 100
+step 2 1 5 63 100
+step 2 1 9 67 100
+step 2 1 13 71 100
+lock 2 1 1 e1 0
+lock 2 1 5 e3 37
+lock 2 1 9 vmode 4
+lock 2 1 13 volume 111
+lock 2 1 1 d 20
+lock 2 1 5 r 57
+lock 2 1 9 res 94
+lock 2 1 13 ftype 4
+lock 2 1 1 send2 40
+lock 2 1 5 lamt 77
+lock 2 1 9 lx2 0
+lock 2 1 13 camt 23
+lock 2 1 1 cmix 60
+lock 2 1 5 x2 97
+lock 2 1 9 x4 6
+lock 2 1 13 itype 0
+lock 2 1 1 s1k3 80
+lock 2 1 5 m1tgt 4
+lock 2 1 9 m1amt 26
+lock 2 1 13 o2shape 63
+tap PLAY
+tap LFO
+forget
+tap EDIT
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap ENV
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap FX
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap EDIT
+forget
+tap LFO
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+press REC
+wait 20
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+release REC
+wait 4500
+tap PLAY
+wait 900
+turn PRESET 1
+wait 900
+undo
+wait 750
+redo
+wait 750
+tap ENV
+turn PRESET 1
+wait 750
+tap FX
+undo
+wait 750
+tap LFO
+undo
+wait 750
+projnew
+wait 100
+track 2
+expect trk 2
+load 0
+large 1
+knob 2 engine rayon
+bpm 60
+param 2 ltype 1
+param 2 lamt 120
+param 2 ldest 2
+param 2 lspeed 30
+step 2 1 1 59 100
+step 2 1 5 63 100
+step 2 1 9 67 100
+step 2 1 13 71 100
+lock 2 1 1 e2 0
+lock 2 1 5 e4 37
+lock 2 1 9 bend 74
+lock 2 1 13 a 111
+lock 2 1 1 s 20
+lock 2 1 5 cut 57
+lock 2 1 9 fenv 94
+lock 2 1 13 send1 3
+lock 2 1 1 lspeed 40
+lock 2 1 5 lx 3
+lock 2 1 9 ctype 0
+lock 2 1 13 ctone 23
+lock 2 1 1 x1 60
+lock 2 1 5 x3 97
+lock 2 1 9 oct 3
+lock 2 1 13 i1 43
+lock 2 1 1 s2mix 80
+lock 2 1 5 m1a 117
+lock 2 1 9 o2wave 1
+lock 2 1 13 ksync 63
+tap PLAY
+tap LFO
+forget
+tap EDIT
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap ENV
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap FX
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap EDIT
+forget
+tap LFO
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+press REC
+wait 20
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+release REC
+wait 4500
+tap PLAY
+wait 900
+turn PRESET 1
+wait 900
+undo
+wait 750
+redo
+wait 750
+tap ENV
+turn PRESET 1
+wait 750
+tap FX
+undo
+wait 750
+tap LFO
+undo
+wait 750
+projnew
+wait 100
+track 2
+expect trk 2
+load 0
+large 0
+knob 2 engine tartan
+bpm 60
+param 2 ltype 1
+param 2 lamt 120
+param 2 ldest 2
+param 2 lspeed 30
+step 2 1 1 59 100
+step 2 1 5 63 100
+step 2 1 9 67 100
+step 2 1 13 71 100
+lock 2 1 1 e1 0
+lock 2 1 5 e3 37
+lock 2 1 9 vmode 4
+lock 2 1 13 volume 111
+lock 2 1 1 d 20
+lock 2 1 5 r 57
+lock 2 1 9 res 94
+lock 2 1 13 ftype 4
+lock 2 1 1 send2 40
+lock 2 1 5 lamt 77
+lock 2 1 9 lx2 0
+lock 2 1 13 camt 23
+lock 2 1 1 cmix 60
+lock 2 1 5 x2 97
+lock 2 1 9 x4 6
+lock 2 1 13 itype 0
+lock 2 1 1 s1k3 80
+lock 2 1 5 m1tgt 4
+lock 2 1 9 m1amt 26
+lock 2 1 13 o2shape 63
+tap PLAY
+tap LFO
+forget
+tap EDIT
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap ENV
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap FX
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap EDIT
+forget
+tap LFO
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+press REC
+wait 20
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+release REC
+wait 4500
+tap PLAY
+wait 900
+turn PRESET 1
+wait 900
+undo
+wait 750
+redo
+wait 750
+tap ENV
+turn PRESET 1
+wait 750
+tap FX
+undo
+wait 750
+tap LFO
+undo
+wait 750
+projnew
+wait 100
+track 2
+expect trk 2
+load 0
+knob 2 engine lace
+bpm 60
+param 2 ltype 1
+param 2 lamt 120
+param 2 ldest 2
+param 2 lspeed 30
+step 2 1 1 59 100
+step 2 1 5 63 100
+step 2 1 9 67 100
+step 2 1 13 71 100
+lock 2 1 1 e2 0
+lock 2 1 5 e4 37
+lock 2 1 9 bend 74
+lock 2 1 13 a 111
+lock 2 1 1 s 20
+lock 2 1 5 cut 57
+lock 2 1 9 fenv 94
+lock 2 1 13 send1 3
+lock 2 1 1 lspeed 40
+lock 2 1 5 lx 3
+lock 2 1 9 ctype 0
+lock 2 1 13 ctone 23
+lock 2 1 1 x1 60
+lock 2 1 5 x3 97
+lock 2 1 9 oct 3
+lock 2 1 13 i1 43
+lock 2 1 1 s2mix 80
+lock 2 1 5 m1a 117
+lock 2 1 9 o2wave 1
+lock 2 1 13 ksync 63
+tap PLAY
+tap LFO
+forget
+tap EDIT
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap ENV
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap FX
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap EDIT
+forget
+tap LFO
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+turn SELECT 1
+wait 1300
+midi B1 4A 20
+midi B1 47 60
+wait 600
+midi B1 4A 70
+midi B1 07 50
+midi E1 00 70
+wait 600
+midi E1 00 40
+usb unplug
+wait 30
+usb plug
+wait 750
+tap LFO
+forget
+tap EDIT
+expect page Engine
+press REC
+wait 20
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+spin K2 4
+wait 260
+release REC
+wait 4500
+tap PLAY
+wait 900
+turn PRESET 1
+wait 900
+undo
+wait 750
+redo
+wait 750
+tap ENV
+turn PRESET 1
+wait 750
+tap FX
+undo
+wait 750
+tap LFO
+undo
+wait 750
+projnew
+wait 100
+track 3
+expect trk 3
+knob 3 engine tartan
+param 9 e2 2
+param 9 e3 1
+tap EDIT
+expect page Engine
+param 3 e1 17
+wait 900
+brainkey 62 on
+brainkey 65 on
+brainkey 70 on
+wait 1500
+usb unplug
+wait 30
+usb plug
+wait 750
+brainkey 62 off
+brainkey 65 off
+brainkey 70 off
+brainkey 60 on
+brainkey 64 on
+brainkey 67 on
+wait 1500
+brainkey 60 off
+brainkey 64 off
+brainkey 67 off
+wait 900
+param 3 e1 16
+wait 900
+track 2
+knob 2 engine rayon
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500
+track 2
+knob 2 engine bellows
+param 2 e3 8
+param 2 s 127
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500
+track 2
+knob 2 engine cane
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500
+track 2
+knob 2 engine voile
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500
+track 2
+knob 2 engine lace
+param 2 x1 1
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500
+track 2
+knob 2 engine tartan
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500
+track 2
+knob 2 engine jacquard
+tap LFO
+forget
+tap EDIT
+expect page Engine
+key w1 down
+wait 700
+key w1 up
+wait 2500
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 900
+key w3 down
+wait 700
+usb unplug
+wait 200
+usb plug
+wait 1500
+key w3 up
+wait 2500

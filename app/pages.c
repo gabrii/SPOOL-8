@@ -6377,6 +6377,11 @@ static float weft_pic_v(float ph, float d, float kd, float kd2, float mo, float 
 /* the engine pictures move while the track sounds and rest when it is quiet: their clock (pic_f) runs only then, and
  * pic_lvl is the track's level (eng_peak, held and falling: a plucked string rings and settles with its note) */
 static uint32_t pic_f;
+#ifdef MIR_CORE
+static uint32_t pic_at;                             /* (the FM-1's, ten times a second) */
+#else
+#define pic_at pic_f
+#endif
 static float pic_lvl;
 static void pic_wave(const uint8_t *p)
 {
@@ -7253,9 +7258,10 @@ static int32_t slv_col(const slv_t *v, int32_t at)   /* sample at's column: a cu
 static uint32_t slv_make(slv_t *v, const uint8_t *p, int trk)   /* what the picture shows: all of it is in the hash */
 {
     const int page = ui.page == P_SUB, e2 = page ? SL_CUSTOM : p[TP_E2];
-    uint32_t h = 0;
+    uint32_t h;
     synth_slice_t q;
-    v->idx = smp_index(page ? proj.trk[trk].par : p);   /* (the page's: the knob's, as its edits are for) */
+    h = (uint32_t)(v->idx = smp_index(page ? proj.trk[trk].par : p));   /* (the page's: the knob's, as its edits are for;
+                                                  * one that is missing has a name too) */
     v->sm = smp_get(v->idx);
     if (!v->sm)
         return h;
@@ -7458,10 +7464,14 @@ static void pic_clock(int trk)                       /* (the clock eases out: it
     ft += spd * (float)(ui.frame - last);
     if (ft >= 16777216.0f)                           /* (a float counts whole frames exactly to 2^24) */
         ft -= 16777216.0f;
-    pic_f = (uint32_t)ft;
-#ifdef MIR_PLAY                                      /* (the mirror's tests: the FM-1's own, not one as good) */
-    extern uint32_t mir_pic[2];
-    pic_f = mir_pic[0] ? mir_pic[1] : pic_f;
+#ifndef MIR_CORE                                     /* (even: they are drawn every second frame) */
+    pic_f = (uint32_t)ft & ~1u;
+#else                                                /* the companion app's goes where the FM-1's is, or its pictures would
+                                                      * rest elsewhere: gliding there, in the app */
+    static float at;
+    const float d = (float)pic_at - at;
+    at = !IN_APP || d < 1.0f || d > 40.0f ? (float)pic_at : at + d * fm_minf(0.2f * (float)(ui.frame - last), 1.0f);
+    pic_f = (uint32_t)at & ~1u;
 #endif
     last = ui.frame;
 }
@@ -7482,6 +7492,14 @@ static const uint8_t *par_now(int trk)
         }
     return now;
 }
+/* the sample (or multisample) the track's picture shows: the one that sounds (a lock's, a motion's), Slices' the knob's,
+ * as its edits are for it (what the companion app's mirror is told about: controller.c mir_get) */
+static int e1_shown(int trk)
+{
+    const int lv = sl_page() ? -1 : engine_live(trk, TP_E1);
+    return lv >= 0 ? lv : proj.trk[trk].par[TP_E1];
+}
+static int smp_shown(int trk) { return clampi(e1_shown(trk), 0, smp_slots() - 1); }
 /* the MIDI engine: a MIDI port in the middle, lit as a note goes out; its eight knobs' values as thin bars either
  * side, four and four, each with its CC under it, the page's four bright */
 static void pic_midi(const uint8_t *p, int second, int hit)
@@ -7572,8 +7590,10 @@ static void draw_engine(int trk)
             h = hash_u(h, p[TP_DRUM(k, DP_MODEL)] | pad_a(k) << 8);
         h = hash_u(h, eng_kit_silent >> trk & 1u);
         break;
-    case EG_TARTAN:                                  /* (its Morph page and second page are drawn too) */
+    case EG_JACQUARD: h = hash_u(h, smp_gen); break;  /* (a user table's bank) */
+    case EG_TARTAN:                                  /* (its Morph page and second page are drawn too; the conductor's chord) */
         h = hash_bytes(h, p + TP_KSYNC, 4);
+        h = hash_u(hash_u(h, seq.brain_chord), (uint32_t)seq.brain_key | (uint32_t)seq.brain_scale << 8);
         /* fall through */
     case EG_LACE:
         h = hash_bytes(h, p + TP_X1, 4);
@@ -8700,13 +8720,14 @@ static void draw_sends(void)                         /* the instrument's two sen
 /* a pump's record (the track LFO's and the shared LFO's pages): how far it ducked (0..1) over the last 240 frame
  * pairs, the newest at the right, a line hanging from the top (no duck) and a dot at now; key: whose (a track, NTRK the
  * shared LFO), a new one starting flat */
+static uint32_t duck_at;                            /* (its last frame pair: while one is shown the companion app's mirror is told
+                                                     * each frame what changes, a dip is over in 50 ms) */
 static void duck_trace(int key, float v, int32_t x0, int32_t top, int32_t w, int32_t span)
 {
     static uint8_t rec[240];
-    static uint32_t at;
     static int16_t who = -1;
     const uint32_t now = ui.frame / 2u;
-    uint32_t n = now - at;
+    uint32_t n = now - duck_at;
     uint8_t q = (uint8_t)(v <= 0.0f ? 0 : v >= 1.0f ? 255 : (int)(v * 255.0f));
     pen_t pn = {0};
     if (key != who) {
@@ -8714,7 +8735,7 @@ static void duck_trace(int key, float v, int32_t x0, int32_t top, int32_t w, int
         memset(rec, 0, sizeof rec);
         n = 1;
     }
-    at = now;
+    duck_at = now;
     if (n > (uint32_t)w)
         n = (uint32_t)w;
     if (n) {
@@ -8738,7 +8759,13 @@ static float lfo_shape_v(int shape, float ph)
     default: return fm_sin_turns(ph);
     }
 }
-static float lfo_scroll;                            /* (the host's checks: the LFO page's curve, cycles gone by) */
+/* the LFO page's curve: it was ph cycles in at the time at and has gone on by r a millisecond since. Moved only when
+ * the rate is another (and every 1,024 cycles), so that the companion app's mirror, which draws it from these, is where
+ * the FM-1's is (mirror.h) */
+static struct { float ph, r; uint32_t at; } lfo_run;
+#ifdef PLAT_HOST
+static float lfo_scroll;                            /* (the host's checks: cycles gone by) */
+#endif
 static void draw_lfo(int trk)
 {
     const uint8_t *p = par_now(trk);
@@ -8760,16 +8787,17 @@ static void draw_lfo(int trk)
         pen_t pn = {0};
         /* the curve slides left as fast as the LFO runs (RATE, TEMPO): a cycle is 128 px wide (drift, a new value a
          * cycle: 24), narrower from 2 Hz on, never under 24 nor faster than 256 px a second (it would flicker) */
-        static float ph0;
-        static uint32_t at;
         const float hz = efx_lfo_hz(p[TP_LSPEED], seq.bpm), wmax = lt == LT_DRIFT ? 24.0f : 128.0f,
-                    cyc = fm_clampf(256.0f / hz, 24.0f, wmax);
-        const uint32_t ms = plat_ms(), dt = ms - at;
-        at = ms;
-        ph0 += fm_minf(hz, 256.0f / cyc) * (float)(dt < 100u ? dt : 100u) * 0.001f;
-        if (ph0 >= 1024.0f)
-            ph0 -= 1024.0f;
+                    cyc = fm_clampf(256.0f / hz, 24.0f, wmax), r = fm_minf(hz, 256.0f / cyc) * 0.001f;
+        const uint32_t ms = plat_ms();
+        float ph0 = lfo_run.ph + (float)(ms - lfo_run.at) * lfo_run.r;
+        if (r != lfo_run.r || ph0 >= 1024.0f) {
+            ph0 -= 1024.0f * fm_floorf(ph0 * (1.0f / 1024.0f));
+            lfo_run.ph = ph0, lfo_run.r = r, lfo_run.at = ms;
+        }
+#ifdef PLAT_HOST
         lfo_scroll = ph0;
+#endif
         for (int32_t x = 0; lt && x <= w; x++) {
             const float u = ph0 + (float)x / cyc;        /* in cycles */
             const uint32_t k = (uint32_t)u, h0 = (k * 2654435761u) >> 8, h1 = ((k + 1u) * 2654435761u) >> 8;

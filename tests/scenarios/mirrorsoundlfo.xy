@@ -1,0 +1,919 @@
+# LFO's two pages, for the companion app's mirror (tests/mirror/run.py): each type in its shapes, at a synced and a free
+# rate, on another target each time, the tempo changed; a pump while a kit ducks it. The curve runs on its own: it must be
+# at the same place of its turn on both screens, also in an app opened later, and after its rate changed
+wait 300
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+load 0
+param 1 engine 8
+hits 1 1 1 x...x...x...x...
+param 2 ltype 0
+param 2 lspeed 0
+param 2 ldest 0
+param 2 lx 0
+param 2 lx2 0
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+bpm 120
+wait 750
+param 2 ltype 0
+param 2 lspeed 8
+param 2 ldest 3
+param 2 lx 2
+param 2 lx2 0
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+param 2 ltype 1
+param 2 lspeed 0
+param 2 ldest 2
+param 2 lx 2
+param 2 lx2 0
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 8
+param 2 ldest 5
+param 2 lx 4
+param 2 lx2 0
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 1
+param 2 ldest 4
+param 2 lx 4
+param 2 lx2 1
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 31
+param 2 ldest 7
+param 2 lx 1
+param 2 lx2 1
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 2
+param 2 ldest 6
+param 2 lx 1
+param 2 lx2 2
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 54
+param 2 ldest 1
+param 2 lx 3
+param 2 lx2 2
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 1
+param 2 lspeed 54
+param 2 ldest 1
+param 2 lx 3
+param 2 lx2 2
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 3
+param 2 ldest 0
+param 2 lx 3
+param 2 lx2 3
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 77
+param 2 ldest 3
+param 2 lx 0
+param 2 lx2 3
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 4
+param 2 ldest 2
+param 2 lx 0
+param 2 lx2 4
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 100
+param 2 ldest 5
+param 2 lx 2
+param 2 lx2 4
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 5
+param 2 ldest 4
+param 2 lx 2
+param 2 lx2 5
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 123
+param 2 ldest 7
+param 2 lx 4
+param 2 lx2 5
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 1
+param 2 lspeed 123
+param 2 ldest 7
+param 2 lx 4
+param 2 lx2 5
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 0
+param 2 ldest 6
+param 2 lx 4
+param 2 lx2 0
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 8
+param 2 ldest 1
+param 2 lx 1
+param 2 lx2 0
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 1
+param 2 ldest 0
+param 2 lx 1
+param 2 lx2 1
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 31
+param 2 ldest 3
+param 2 lx 3
+param 2 lx2 1
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 2
+param 2 ldest 2
+param 2 lx 3
+param 2 lx2 2
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 54
+param 2 ldest 5
+param 2 lx 0
+param 2 lx2 2
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 2
+param 2 lspeed 54
+param 2 ldest 5
+param 2 lx 0
+param 2 lx2 2
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 3
+param 2 ldest 4
+param 2 lx 0
+param 2 lx2 3
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 77
+param 2 ldest 7
+param 2 lx 2
+param 2 lx2 3
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 4
+param 2 ldest 6
+param 2 lx 2
+param 2 lx2 4
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 100
+param 2 ldest 1
+param 2 lx 4
+param 2 lx2 4
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 5
+param 2 ldest 0
+param 2 lx 4
+param 2 lx2 5
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 2
+param 2 lspeed 123
+param 2 ldest 3
+param 2 lx 1
+param 2 lx2 5
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 2
+param 2 lspeed 123
+param 2 ldest 3
+param 2 lx 1
+param 2 lx2 5
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 3
+param 2 lspeed 0
+param 2 ldest 2
+param 2 lx 1
+param 2 lx2 0
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 3
+param 2 lspeed 8
+param 2 ldest 5
+param 2 lx 3
+param 2 lx2 0
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 3
+param 2 lspeed 1
+param 2 ldest 4
+param 2 lx 3
+param 2 lx2 1
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 3
+param 2 lspeed 31
+param 2 ldest 7
+param 2 lx 0
+param 2 lx2 1
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 3
+param 2 lspeed 2
+param 2 ldest 6
+param 2 lx 0
+param 2 lx2 2
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+usb unplug
+wait 30
+usb plug
+wait 750
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 3
+param 2 lspeed 54
+param 2 ldest 1
+param 2 lx 2
+param 2 lx2 2
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 3
+param 2 lspeed 54
+param 2 ldest 1
+param 2 lx 2
+param 2 lx2 2
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 50
+param 2 lx 60
+param 2 lx2 0
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+tap PLAY
+wait 2500
+tap PLAY
+wait 500
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 53
+param 2 lx 60
+param 2 lx2 0
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 52
+param 2 lx 60
+param 2 lx2 1
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 55
+param 2 lx 60
+param 2 lx2 1
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 54
+param 2 lx 60
+param 2 lx2 2
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+tap PLAY
+wait 2500
+tap PLAY
+wait 500
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 57
+param 2 lx 60
+param 2 lx2 2
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 57
+param 2 lx 60
+param 2 lx2 2
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 56
+param 2 lx 60
+param 2 lx2 3
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 51
+param 2 lx 60
+param 2 lx2 3
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 50
+param 2 lx 60
+param 2 lx2 4
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+tap PLAY
+wait 2500
+tap PLAY
+wait 500
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 53
+param 2 lx 60
+param 2 lx2 4
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 52
+param 2 lx 60
+param 2 lx2 5
+param 2 lamt 100
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+bpm 120
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 55
+param 2 lx 60
+param 2 lx2 5
+param 2 lamt 20
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 1200
+turn K1 4
+wait 450
+turn K2 4
+wait 450
+turn K3 4
+wait 450
+turn K4 4
+wait 450
+undo
+wait 450
+turn PRESET 1
+wait 750
+turn PRESET -1
+wait 750
+param 2 ltype 4
+param 2 lspeed 0
+param 2 ldest 55
+param 2 lx 60
+param 2 lx2 5
+param 2 lamt 20
+bpm 90
+wait 750
+turn SELECT 1
+expect page LFO_2
+wait 900
+param 2 ltype 1
+param 2 lspeed 20
+param 2 ldest 2
+param 2 lx 0
+param 2 lx2 2
+param 2 lamt 110
+tap EDIT
+forget
+tap LFO
+expect page LFO
+wait 9000
+usb unplug
+wait 30
+usb plug
+wait 750
+wait 3000
+param 2 lspeed 21
+wait 3000
+param 2 lspeed 3
+wait 3000
+tap EDIT
+wait 900
+tap EDIT
+forget
+tap LFO
+wait 3000
+key w1 down
+wait 2000
+key w1 up
+wait 900

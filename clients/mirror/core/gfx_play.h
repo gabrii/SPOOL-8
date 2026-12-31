@@ -41,7 +41,9 @@ static void gl_play(const int16_t *v, int32_t n)
     static const loom_font_t *const F[] = {&LFONT_XS, &LFONT_S, &LFONT_B, &LFONT_M, &LFONT_L, &LFONT_L18, &LFONT_L20};
     const int16_t *end = v + n;
     uint32_t rx = 0, ry = 0;
-    int open = 0;
+    int open = 0, at = 0;
+    struct { int16_t x, y, px, py, steep; uint16_t c; } pen[4] = {{0}};    /* (curves drawn a step each in turn: a line that starts
+                                                                            * where one of these ended goes on from it) */
 #define I(k) (v[k] / 64)
 #define Fl(k) ((float)v[k] / 64.0f - 0.5f)
     while (v < end) {
@@ -52,6 +54,7 @@ static void gl_play(const int16_t *v, int32_t n)
             if (open)
                 px_to(1, rx, ry);
             rx = (uint32_t)v[2], ry = (uint32_t)v[3], open = 1;
+            memset(pen, 0, sizeof pen);
             (cv_begin)((uint32_t)v[4], (uint32_t)v[5], (uint16_t)v[6]);
             v += 7;
             break;
@@ -64,14 +67,23 @@ static void gl_play(const int16_t *v, int32_t n)
             break;
         case GL_LINE: cv_line_ex(Fl(1), Fl(2), Fl(3), Fl(4), (uint16_t)v[6], (float)v[5] / 64.0f, 0); v += 7; break;
         case GL_POLY: {
-            int steep = -1;
+            const int16_t *z = v + 2 * v[1];         /* (its last two points) */
+            int steep = -1, k = 0;
+            while (k < 4 && !(pen[k].c && pen[k].c == (uint16_t)v[3] && pen[k].x == v[4] && pen[k].y == v[5]))
+                k++;
+            if (k < 4)
+                steep = pen[k].steep;
             for (int i = 0; i + 1 < v[1]; i++) {
                 const float x0 = Fl(4 + 2 * i), y0 = Fl(5 + 2 * i), x1 = Fl(6 + 2 * i), y1 = Fl(7 + 2 * i);
                 const int st = f_abs(y1 - y0) > f_abs(x1 - x0);
                 if (steep >= 0 && st != steep)
-                    cv_line_ex(Fl(2 + 2 * i), Fl(3 + 2 * i), x0, y0, (uint16_t)v[3], (float)v[2] / 64.0f, 1);
+                    cv_line_ex(i ? Fl(2 + 2 * i) : (float)pen[k].px / 64.0f - 0.5f, i ? Fl(3 + 2 * i) : (float)pen[k].py / 64.0f - 0.5f, x0, y0,
+                               (uint16_t)v[3], (float)v[2] / 64.0f, 1);
                 steep = cv_line_ex(x0, y0, x1, y1, (uint16_t)v[3], (float)v[2] / 64.0f, 0);
             }
+            if (k == 4)
+                k = at++ & 3;
+            pen[k].px = z[0], pen[k].py = z[1], pen[k].x = z[2], pen[k].y = z[3], pen[k].steep = (int16_t)steep, pen[k].c = (uint16_t)v[3];
             v += 4 + 2 * v[1];
             break;
         }

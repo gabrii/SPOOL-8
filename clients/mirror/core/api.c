@@ -34,7 +34,14 @@ static uint32_t ntodo, nslots, clock_off, app_ms, drew_ms;
 static int state;                                    /* MIR_* */
 static uint8_t tracing, miss;
 static uint8_t band_open;                            /* a bit a band that waits for something */
-static uint8_t hit_trk[NTRK];
+static uint16_t level[NTRK];                         /* the tracks' levels, as the last message had them */
+#ifdef MIR_PLAY
+static const uint16_t *exact;                        /* (the tests: not rounded, each frame's) */
+static const uint8_t *flash;                         /* (and the kit's pads as lit as the FM-1's) */
+#else
+#define exact ((const uint16_t *)0)
+#define flash ((const uint8_t *)0)
+#endif
 static uint32_t reads_n;
 static uint16_t reads[1024];                         /* the chunks read by this frame's draws */
 static uint8_t reading[MIR_N];
@@ -114,7 +121,7 @@ int mir_need_smp(int i)
 static void mir_wait(void) { miss = 1; }
 static int mir_grains(int32_t *pos, uint8_t *lvl, uint32_t n)
 {
-    const smp_t *sm = smp_get(smp_index(proj.trk[inst_trk()].par));
+    const smp_t *sm = smp_get(smp_shown(inst_trk()));
     int k = 0;
     for (; k < MIR_GRAINS && k < (int)n && sm && mir_lv.grain[k][1]; k++)
         pos[k] = (int32_t)(((float)mir_lv.grain[k][0] + 0.5f) * (float)sm->n / (float)SLV_W), lvl[k] = mir_lv.grain[k][1];
@@ -320,18 +327,20 @@ NOTRACE static int shown(uint32_t c)
             return 1;
     return 0;
 }
-NOTRACE static int is_shown_bar(uint32_t c)          /* a step of the bar that Steps shows, the one that is edited */
+NOTRACE static int in_pats(uint32_t c, const void *p, uint32_t n)   /* chunk c has some of these n bytes of pats */
+{
+    const uint32_t o = (uint32_t)((uintptr_t)p - (uintptr_t)&pats);
+    return o < sizeof pats && c >= MIR_PATS + o / MIR_CH && c <= MIR_PATS + (o + n - 1u) / MIR_CH;
+}
+NOTRACE static int is_edited(uint32_t c)             /* what Steps edits: the pattern's settings (its length), the bar shown */
 {
     const int t = sel_trk();
-    if (!is_seqt(t))
-        return 0;
-    const uint32_t o = (uint32_t)((uintptr_t)pst(tpat(t), ui.bar * 16) - (uintptr_t)&pats);
-    return o < sizeof pats && c >= MIR_PATS + o / MIR_CH && c <= MIR_PATS + (o + 16u * sizeof(step_t) - 1u) / MIR_CH;
+    return is_seqt(t) && (in_pats(c, tpat(t), sizeof(tpat_t)) || in_pats(c, pst(tpat(t), ui.bar * 16), 16u * sizeof(step_t)));
 }
 NOTRACE static int can_hold(uint32_t s)              /* slot s's chunk may wait for its turn: 2 a step, 1 if it must */
 {
     const uint32_t c = slot[s].chunk;
-    return c < MIR_N && IN_PATS(c) && got[c] == 1 && !is_shown_bar(c) ? 1 + IN_STEPS(c) : 0;
+    return c < MIR_N && IN_PATS(c) && got[c] == 1 && !is_edited(c) ? 1 + IN_STEPS(c) : 0;
 }
 NOTRACE static int is_free(uint32_t s) { return slot[s].chunk >= MIR_N || (KEPT(slot[s].chunk) && got[slot[s].chunk]); }
 NOTRACE static void slot_free(uint32_t s)
@@ -406,6 +415,7 @@ NOTRACE API void mir_reset(void)
     memset(slot_of, 0, sizeof slot_of);
     memset(slot, 0xFF, sizeof slot);
     memset(read_ms, 0, sizeof read_ms);
+    memset(level, 0, sizeof level);
     ntodo = nslots = nheld = hurry = 0;
     band_open = 31;                                  /* (until each is drawn again: what is shown is the last link's) */
     state = MIR_WAITING;
@@ -429,10 +439,8 @@ NOTRACE API int mir_feed(int msg, const uint8_t *b, int n)
     if (state != MIR_RUNNING)
         return state;
     if (msg == LCP_MSG_TRACK_METERS && n > NTRK) {
-        for (int t = 0; t < NTRK; t++) {
-            const uint16_t v = (uint16_t)unlog_pk(b[1 + t]);
-            eng_peak[t] = v > eng_peak[t] ? v : eng_peak[t];
-        }
+        for (int t = 0; t < NTRK; t++)
+            level[t] = (uint16_t)unlog_pk(b[1 + t]);
     } else if (msg == LCP_MSG_DRUM_HITS && n >= 3 && b[0] < NTRK) {
         if (b[0] == inst_trk())
             for (int k = 0; k < NDRUM; k++)
@@ -569,7 +577,11 @@ NOTRACE API int mir_frame(uint32_t ms)
         return 0;
     drew_ms = ms;
     live_back();
+    for (int t = 0; t < NTRK; t++)                   /* (sent as they change: one that holds is there all the while) */
+        eng_peak[t] = exact ? exact[t] : level[t];
     drum_fade();
+    if (flash)
+        memcpy(pad_lvl, flash, sizeof pad_lvl);
     reads_n = nreads = 0;
     stack_top = (uintptr_t)__builtin_frame_address(0) + 256u;
     SP_SAVE();
@@ -623,7 +635,7 @@ NOTRACE API int mir_ask(uint8_t *out)
                          : hold ? (hold + 1u) << 28 | (since < 1u << 28 ? since : (1u << 28) - 1u) : age < 2u << 28 ? age : (2u << 28) - 1u;
         if (v > best)
             best = v, at = s;
-        soon |= c < MIR_N && IN_STEPS(c) && got[c] != 1 && !is_shown_bar(c);
+        soon |= c < MIR_N && IN_STEPS(c) && got[c] != 1 && !is_edited(c);
     }
     if (soon && best < 3u << 28)
         return 0;
@@ -656,12 +668,9 @@ NOTRACE API int mir_ask(uint8_t *out)
 #ifdef MIR_PLAY
 API const int mir_app = IN_APP;
 API void mir_play(void) { gl_play(gl, gl_n); }
-uint32_t mir_pic[2];                                 /* (given; the clock of the engines' pictures) */
-API void mir_peaks(const uint16_t *p, uint32_t f)    /* (the meters as they are, not rounded) */
-{
-    memcpy((void *)eng_peak, p, NTRK * 2);
-    mir_pic[0] = 1, mir_pic[1] = f;
-}
+API const uint16_t *mir_peaks(const uint16_t *p) { exact = p; return level; }   /* (the meters as they are; -> as they were sent) */
+API const uint8_t *mir_pads(const uint8_t *p) { flash = p; return (const uint8_t *)eng_drum_hit; }   /* (the pads' flashes, the same) */
+API void mir_tick(uint32_t n) { ui.frame = n; }      /* (its frames counted as the FM-1's: what moves every second one, on the same) */
 #endif
 API int mir_waits(void) { return state != MIR_RUNNING ? 31 : band_open; }
 #if defined(MIR_JNI) || defined(MIR_TABLE)            /* (this edition's table) */
