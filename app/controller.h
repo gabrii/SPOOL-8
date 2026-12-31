@@ -72,8 +72,8 @@ enum {
                                        * track's engine */
     LCP_CMD_WATCH            = 0x20   /* req, slot, up to 3 x (count, chunk_lo, chunk_hi): the screen mirror's slots from
                                        * slot on watch these chunks (mirror.h; past the last: nothing), each sent now and whenever it changes.
-                                       * With the slot alone: 0 ends the mirror, 1 starts it (no chunk watched yet);
-                                       * both answered with MIRROR_INFO */
+                                       * With the slot alone: 0 ends the mirror, 1 starts it (no chunk watched yet), 2
+                                       * asks for its clock (nothing else changes); each answered with MIRROR_INFO */
 };
 
 /* Firmware -> Controller replies & state notifications (0x40..0x7F) */
@@ -103,11 +103,11 @@ enum {
     LCP_MSG_MENU_ROW         = 0x55,  /* gen, row, type (LCP_MR_*), nlen, name..., vlen, val... */
     LCP_MSG_MENU_OPTS        = 0x56,  /* gen, row, n, cur (0x7F: none), from, count, count x (len, name...); n 0:
                                        * an amount, its first's and last's texts ("": none), hi2, val2 */
-    LCP_MSG_CHUNK            = 0x57,  /* one or more x (chunk_lo, chunk_hi (5 bits), n, then n bytes as 7-bit ones: each 7
+    LCP_MSG_CHUNK            = 0x57,  /* one or more x (chunk_lo, chunk_hi, n, then n bytes as 7-bit ones: each 7
                                        * of them, or fewer at the end, after a byte with their top bits, the first's in
                                        * bit 0); the chunk's bytes past n are 0 */
-    LCP_MSG_MIRROR_INFO      = 0x58   /* id_lo, id_hi (mirror.h MIR_ID), slots (0: ended), ms (the FM-1's clock, 5 x 7
-                                       * bits, low first) */
+    LCP_MSG_MIRROR_INFO      = 0x58   /* id_lo, id_hi (mirror.h MIR_ID), slots (0: ended), ms (the FM-1's clock, 32 bits
+                                       * in 5 x 7, low first; the last one's bit 4: the SD card edition) */
 };
 
 /* ACK / ERROR status codes */
