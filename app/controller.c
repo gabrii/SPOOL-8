@@ -345,7 +345,7 @@ static void ctl_emit_hello_reply(uint32_t to, uint8_t req)
 {
     int kt = ctl_kit_trk(inst_trk());
     uint8_t kn0 = kt >= 0 ? (uint8_t)(kit_note0(proj.trk[kt].par) & 0x7Fu) : KIT_NOTE0;
-    uint8_t rep[12] = {req, LCP_VER, 0u, 46u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
+    uint8_t rep[12] = {req, LCP_VER, 0u, 47u, CTL_CAPS_SUP & 0x7Fu, CTL_CAPS_SUP >> 7,
                        NTRK, NSCENE, kn0, ctl.proj_gen, proj_slot < NPROJ ? proj_slot : LCP_NONE_7, ctl.rev};
     ctl_emit(to, LCP_MSG_HELLO_REPLY, rep, 12u, 0);
 }
@@ -1439,7 +1439,7 @@ static void ctl_sync_menu(uint32_t to)
         } else
 #endif
         {
-            const char *v = lst.row[i].val;
+            const char *v = list_value(i);
             b[2] = ctl_menu_type(i);
             p = b + 3 + ctl_put_str(b + 3, lst.row[i].name, 40u);
             if ((b[2] & 7u) > LCP_MR_HEAD)       /* (a row's in capitals, as list_paint shows it) */
@@ -1934,7 +1934,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         } else if (a[0] == 8u || a[0] == 9u) {
             ctl.flags = (uint8_t)((ctl.flags & ~CTL_F_REC_HOLD) | (a[0] == 8u ? CTL_F_REC_HOLD : 0u));
         } else if (a[0] == 10u || a[0] == 11u) {
-            if (!step_held()) rc = LCP_ERR_STATE;
+            if (!step_held() || ui.sel_steps) rc = LCP_ERR_STATE;   /* (the step menu open: as OCT-, OCT+) */
             else {
                 step_move(a[0] == 11u ? 1 : -1);
                 t = sel_trk();
@@ -2042,6 +2042,14 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
                 ctl.flags &= (uint8_t)~CTL_F_STEP_HLD;
                 ui.touched = -1;
             }
+        } else if (ui.sel_steps) {               /* the step menu open, or SEL held on a lock page: its steps stay,
+                                                  * let go or not (key_down, key_up) */
+            if (ui.sel_lock_pat != PAT_NONE && (ui.sel_steps >> w & 1u)) {
+                if (down) ui.sel_released &= (uint16_t)~(1u << w);
+                else ui.sel_released |= (uint16_t)(1u << w);
+                if (!down && !lst.step_sel) ui.btn_used |= 1u << B_SEL;
+            }
+            if (!(ui.sel_steps & ~ui.sel_released)) ctl.flags &= (uint8_t)~CTL_F_STEP_HLD;
         } else if (down) {
             if (ui.held && smv.keys) break;
             ui.touched = -1;
@@ -2056,13 +2064,14 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
                 ctl.step_t = (uint16_t)plat_ms();
             }
             ui.held |= (uint16_t)(1u << w);
+            ui.key_t[WHITE_K[w]] = plat_ms();    /* (step_length_pending's) */
             ctl.flags |= CTL_F_STEP_HLD;
         } else if (smv.keys >> w & 1u) {
             smv.keys &= (uint16_t)~(1u << w);
             if (!smv.keys) { ctl_end_step_hold(); ui.touched = -1; }
         } else if (ui.held >> w & 1u) {
-            if (ui.len_key && (ui.held >> (ui.len_key - 1) & 1u) && (w == ui.len_key - 1 || w == ui.held_first)) {
-                if (!ui.held_used)
+            if (ui.len_key && (w == ui.len_key - 1 || w == ui.held_first)) {
+                if (step_length_pending())
                     step_length_to(ui.len_key - 1);
                 ui.held_used = 1;
                 ui.len_key = 0;
