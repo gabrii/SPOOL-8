@@ -102,4 +102,5 @@ compose.resources {
 tasks.withType<Test>().configureEach {
     dependsOn(mirrorJvm)
     systemProperty("java.library.path", firmware.resolve("clients/mirror/build/jvm").path)
+    inputs.dir(firmware.resolve("clients/mirror/build/jvm"))   // (a new one: the tests run again)
 }
