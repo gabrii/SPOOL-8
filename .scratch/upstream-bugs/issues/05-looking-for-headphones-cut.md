@@ -1,6 +1,7 @@
 # "LOOKING FOR HEADPHONES OR SPEAKERS" doesn't fit the header
 
-Status: needs-triage
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 **Steps:** GLO, SEL, AUDIO DEVICE, SEL, LOOK AGAIN, SEL, in small type.
 **Seen:** "LOOKING FOR HEADPHONES OR SPEAKER". The simulator says so itself ("too wide").

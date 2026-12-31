@@ -1,6 +1,7 @@
 # Slices: the name of a missing sample stays when the knob goes to another missing one
 
-Status: ready-for-agent
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 **Steps:** a slice track on a user sample that isn't there, its steps locked to another one, playing, the Slices page. Turn
 Sample to a third that is missing too.

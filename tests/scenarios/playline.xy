@@ -127,3 +127,22 @@ play 2 70 off
 play 2 73 off
 play 2 75 off
 wait 120
+
+# two keys 16 semitones apart, held on a track with no player: their line and their keys (the page's hash took them for
+# none held)
+tap HOME
+projnew
+wait 300
+track 4
+tap ARP
+expect page Players
+wait 300
+play 4 64 on
+play 4 80 on
+wait 200
+expect playnotes 64 80
+expect playline Held E4 Ab5
+expect playhi
+play 4 64 off
+play 4 80 off
+wait 120

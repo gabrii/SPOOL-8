@@ -86,3 +86,18 @@ tap SEL
 wait 700
 tap HOME
 wait 700
+# a weave by rhythm takes its notes from anywhere in the other pattern: one changed outside the bar shown
+projnew
+wait 300
+track 2
+pat 2 1 32
+pat 5 1 32
+step 2 1 1 60
+step 5 1 20 60
+weaveset 2 5 1 rhythm
+tap ARP
+turn SELECT 1
+expect page Weave
+wait 1000
+step 5 1 20 64
+wait 1000

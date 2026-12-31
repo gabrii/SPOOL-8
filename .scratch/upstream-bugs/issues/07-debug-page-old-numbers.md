@@ -1,6 +1,7 @@
 # Debug page: voices and peak load can stay at an old number
 
-Status: ready-for-agent
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 Development builds only: a release has no Debug page.
 

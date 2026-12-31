@@ -1,6 +1,7 @@
 # Multisample: an instrument that isn't loaded says "reading" for ever (SD card edition)
 
-Status: ready-for-agent
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 **Steps:** a multi track, EDIT, its Instrument at a number where nothing was loaded (a lock can have one too).
 **Seen:** the knob says "-", the picture "reading", and goes on saying it (seen for 8 seconds; nothing is being read).

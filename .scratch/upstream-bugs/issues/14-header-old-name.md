@@ -1,6 +1,7 @@
 # Header: the page keeps the name of the engine or player before
 
-Status: ready-for-agent
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 **Steps:** T4, ARP, KNOB 1 two on, SELECT three on (Players 3). SEL, then ALGORITHM two back (the player is "arp").
 **Seen:** the page is called "Hold" with that player, the header still says "Players 3" (391 pixels wrong).

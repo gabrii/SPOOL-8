@@ -1,6 +1,7 @@
 # WEAVE track: the pattern's number stays when another empty one is chosen
 
-Status: ready-for-agent
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 **Steps:** track WEAVE, SEQ, KNOB 1 three on.
 **Seen:** the page still has the number of the pattern before (43 pixels wrong).

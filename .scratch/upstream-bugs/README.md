@@ -1,7 +1,11 @@
 # Bugs in upstream's firmware, found while building the screen mirror
 
 Each was reproduced in the simulator of `charlesvestal/fm1-loom` itself, at `284d9db2` (2026-12-31), without any of this
-fork's code. Line numbers are of that commit. None has been reported yet. One file each under `issues/`.
+fork's code. Line numbers are of that commit. One file each under `issues/`.
+
+**01 to 20 are in one draft pull request: https://github.com/charlesvestal/fm1-loom/pull/193** (2026-12-31, branch
+`fix/screens-and-undo`, a commit for each kind). It waits for a person to look at it and for its 18 before/after pictures.
+"Open" below: this fork gets the fix with the next merge from upstream. 21 was found after it.
 
 | | What one sees | Fix | In this fork |
 |---|---|---|---|
@@ -25,12 +29,17 @@ fork's code. Line numbers are of that commit. None has been reported yet. One fi
 | 18 | Slices: a knob's bar stays after an undo | tried on upstream, works | fixed |
 | 19 | Steps: only looking at a step's chord takes 64 steps of pattern memory | tried on upstream, works | fixed |
 | 20 | LFO on "pump": opened again just after a hit, the curve has a dip that wasn't so long | tried on upstream, works | fixed |
+| 21 | Players on a kit track (NEW PROJECT with the page open): the full stop of "Kits play sounds, not notes, so they have no player." is cut off | needs a shorter text | open |
 
-13 matters most: it takes nothing but the buttons, and what isn't saved is lost. It should go upstream first, alone.
+13 matters most: it takes nothing but the buttons, and what isn't saved is lost.
 
 01 to 04, 07 to 10 and 14 to 18 are one kind: a page is drawn again only when a number made of what it shows changes, and there two
 values share the same bits of it, or one is missing. The picture stays wrong until something else has the page drawn (seen:
-8 seconds and more). They could go upstream as one `Bugfix:` pull request, 05, 06 and 11 as another, 12, 13 and 19 each alone.
+8 seconds and more).
+
+What the pull request's review found in this fork's own fixes: 02's took two keys 16 semitones apart for none, and 17's
+looked at the bar shown only, while a weave by rhythm or pitch takes its notes from anywhere in the other pattern. Both
+are as in the pull request now.
 
 ## Looked at, not for upstream
 

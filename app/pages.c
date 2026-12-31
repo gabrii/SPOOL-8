@@ -3356,7 +3356,8 @@ static __attribute__((noinline)) void draw_knobs(void)
     for (i = 0; i < 4; i++) {
         h = hash_s(h, k[i].val);
         h = hash_s(h, k[i].name);
-        h = hash_u(h, ((uint32_t)k[i].num << 8 | (uint32_t)(k[i].name != 0) | (uint32_t)(k[i].live + 1) << 20) ^ (uint32_t)k[i].max << 13);
+        h = hash_u(h, (uint32_t)k[i].num << 8 | (uint32_t)(k[i].name != 0) | (uint32_t)(k[i].live + 1) << 20);
+        h = hash_u(h, (uint32_t)k[i].max);
         if (k[i].mod)
             h = hash_u(h, (uint32_t)k[i].mod);
     }
@@ -5683,9 +5684,9 @@ static void draw_arrange(int trk)
     }
     char t[16];
     for (int tr = 0; tr < NSEQT; tr++)
-        h = hash_u(h, (uint32_t)seq.ppat[tr] + ((uint32_t)pat_none(tr) << 7) + ((uint32_t)eng_step[tr] << 8) + ((uint32_t)(seq.mute >> tr & 1u) << 16) +
-                          ((uint32_t)tp_len(tpat(tr)) << 20) + ((uint32_t)tpat(tr)->lstart << 24) + ((uint32_t)tpat(tr)->lend << 16));   /* (added:
-                                                  * a mute's bit under a loop's end was lost) */
+        h = hash_u(hash_u(h, (uint32_t)seq.ppat[tr] | (uint32_t)pat_none(tr) << 7 | (uint32_t)eng_step[tr] << 8 |
+                                 (uint32_t)(seq.mute >> tr & 1u) << 16),
+                   (uint32_t)tp_len(tpat(tr)) | (uint32_t)tpat(tr)->lstart << 16 | (uint32_t)tpat(tr)->lend << 24);
     for (int i = 0; i < NSCENE; i++)
         h = hash_u(h, pats.scene[i].used);
     h = hash_u(h, (uint32_t)pats.scene_mod[sc] | (uint32_t)seq.mod_pos << 8 | (uint32_t)seq.mod_pat << 16 |
@@ -8915,9 +8916,10 @@ static void draw_players(int trk)
     for (int i = 0; i < 16; i++)
         h = hash_u(h, pr->held[i]);
     h = hash_bytes(h, pr->chord, SN * 2);
-    for (int i = 0; i < 4; i++)                      /* (a key's note is in both: turned, or two top bits at once, D#4's,
-                                                      * leave h as it was) */
-        h = hash_u(h, pr->phys[i] ^ (play_m[i] << 16 | play_m[i] >> 16));
+    for (int i = 0; i < 4; i++) {
+        h = hash_u(h, pr->phys[i]);
+        h = hash_u(h, play_m[i] << 16 | play_m[i] >> 16);   /* (turned: note 63's top bit twice left h as it was) */
+    }
     h = hash_u(h, (uint32_t)ui.oct + 8u | (uint32_t)proj.trk[trk].par[TP_P3] << 8 | (uint32_t)LARGE << 16);   /* (strum's chord knob: its line) */
     if (!begin_main(h))
         return;
@@ -9506,10 +9508,10 @@ static void draw_weave(int trk)
                                           (uint32_t)wv_cued(trk) << 25 | (uint32_t)ui.bar << 26);
     char t[56], an[12], bn[12], *e;
     if (f) {
-        const tpat_t *q[2] = {tpat(trk), &pats.pat[f - 1][wv_pat(trk)]};
-        h = hash_pat(hash_pat(h, q[0]), q[1]);
-        for (int j = 0; j < 32; j++)                 /* (and the steps of the bar shown: a step written here) */
-            h = hash_bytes(h, pst(q[j & 1], (ui.bar * 16 + j / 2) % tp_len(q[j & 1]))->note, sizeof(step_t));
+        const tpat_t *a = tpat(trk), *b = &pats.pat[f - 1][wv_pat(trk)];
+        h = hash_pat(hash_pat(h, a), b);
+        for (int i = 0; i < tp_len(a) || i < tp_len(b); i++)   /* (and their steps: one written here, an undo) */
+            h = hash_bytes(hash_bytes(h, (const uint8_t *)pst(a, i), sizeof(step_t)), (const uint8_t *)pst(b, i), sizeof(step_t));
     }
     if (!begin_main(h))
         return;

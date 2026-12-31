@@ -1,6 +1,7 @@
 # "NO SAMPLES PUT WAVS IN /SAMPLES ON THE CARD" doesn't fit the header
 
-Status: needs-triage
+Status: ready-for-human
+Pull request: https://github.com/charlesvestal/fm1-loom/pull/193 (draft)
 
 **Steps:** SD card edition, a card with no WAVs, a track with the slice engine: EDIT, SEL, SAMPLE, SEL.
 **Seen:** "NO SAMPLES PUT WAVS IN /SAMPLES O". The simulator says so itself ("too wide").
