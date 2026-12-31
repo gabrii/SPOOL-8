@@ -1,0 +1,186 @@
+# a track's chords and COND: an instrument with a set stops following, and follows as before with it off; a set on COND brings
+# its own scale, so the tracks that follow move to its chords; FOLLOWS COND "chord" is all a tartan track needs
+wait 350
+projnew
+wait 100
+master 0
+bpm 120
+listen
+# COND on F; T3 follows it as every new track, and its F is F once it has a set (it was a B diminished)
+track 9
+brainkey 53 on
+brainkey 57 on
+brainkey 60 on
+wait 40
+brainkey 53 off
+brainkey 57 off
+brainkey 60 off
+track 3
+expect par3.brain 1
+tap ARP
+turn SELECT 1
+expect page Chords
+turn K1 1
+said T3 not following
+expect par3.brain 0
+key 3 down
+wait 60
+expect heldnotes 3 53 57 60
+key 3 up
+wait 60
+expect heldnotes 3
+# another set: as it is; off: as it was
+turn K1 1
+expect par3.brain 0
+wait 1200
+turn K1 -2
+said T3 follows conductor
+expect par3.brain 1
+# undone, done again: the set and the following together
+wait 1200
+undo
+wait 60
+expect par3.brain 0
+key 3 down
+wait 60
+expect heldnotes 3 53 57 60 67
+key 3 up
+redo
+wait 60
+expect par3.brain 1
+# its own way of following comes back too, after a save and a restart; "no" stays no
+param 3 brain 3
+wait 1200
+turn PRESET 1
+expect par3.brain 0
+projsave 1 CHORDS
+wait 100
+reboot
+wait 350
+master 0
+track 3
+expect par3.brain 0
+tap ARP
+turn SELECT 1
+expect page Chords
+turn PRESET -1
+expect par3.brain 3
+param 3 brain 0
+turn K1 2
+expect par3.brain 0
+turn K1 -2
+expect par3.brain 0
+# told to follow with a set on: it does, and keeps to that with the set off
+turn K1 1
+param 3 brain 2
+turn K1 1
+expect par3.brain 2
+turn K1 -2
+expect par3.brain 2
+param 3 brain 1
+# COND, C major: a minor set makes it C minor, and T3's C moves to A flat with the A flat (it was a G)
+track 9
+tap ARP
+expect page Chords
+expect par9.e3 0
+listen
+turn K1 3
+said SCALE minor
+expect par9.e3 1
+key 1 down
+wait 60
+key 1 up
+track 3
+tap EDIT
+key 7 down
+wait 60
+expect heldnotes 3 56
+key 7 up
+wait 60
+# a major set: major again; undone: the set and the scale together; off (by way of the major ones): the scale stays
+track 9
+tap ARP
+wait 1200
+turn K1 -1
+said SCALE major
+expect par9.e3 0
+wait 1200
+undo
+wait 60
+expect par9.e3 1
+wait 1200
+turn K1 -3
+expect par9.e3 0
+# one chosen with a chord held: COND's chord is the new set's own, not a triad of the scale (HEAR: T3; T4 follows in "chord")
+param 9 e4 3
+param 3 brain 0
+knob 4 engine knit
+param 4 brain 5
+wait 1200
+turn K1 9
+expect par9.e3 1
+key 0 down
+wait 60
+expect heldnotes 3 60 63 67 70
+turn K1 -1
+wait 60
+expect par9.e3 0
+expect heldnotes 3 60 64 67 69
+key 0 up
+wait 60
+track 4
+tap EDIT
+key 7 down
+wait 60
+expect heldnotes 4 60 64 67 69
+key 7 up
+wait 60
+# tartan at "major", following in "chord": one voice, COND's chord; its knob says so and stays as it was
+param 9 e4 0
+track 3
+knob 3 engine tartan
+knob 3 e1 6
+param 3 brain 5
+wait 100
+expect page Engine
+shot pads_cond_tartan.png
+key 7 down
+wait 60
+expect heldnotes 3 60 64 67 69
+expect held3 1
+key 7 up
+wait 60
+expect heldnotes 3
+expect held3 0
+listen
+turn K1 2
+said T3 follows conductor
+expect par3.e1 6
+large 1
+wait 100
+shot pads_cond_tartan_large.png
+large 0
+# the track the chords come from: its own CHORD, a key a voice
+param 9 e1 3
+wait 60
+key 7 down
+wait 60
+expect heldnotes 3 60
+key 7 up
+wait 60
+param 9 e1 0
+param 3 brain 1
+wait 60
+turn K1 1
+expect par3.e1 7
+key 7 down
+key 9 down
+wait 60
+expect held3 2
+key 7 up
+key 9 up
+wait 60
+expect held3 0
+expect heldnotes 3
+expect keysheld 0
+expect tkmiss 0

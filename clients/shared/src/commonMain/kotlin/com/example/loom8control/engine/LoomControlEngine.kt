@@ -2792,7 +2792,7 @@ class LoomControlEngine(
         }
     }
 
-    private fun isOnArpPage(): Boolean = link == LinkStatus.LINKED && r2Page in 24..27
+    private fun isOnArpPage(): Boolean = link == LinkStatus.LINKED && (r2Page in 24..27 || r2Page == 42)
     private fun isOnLfoPage(): Boolean = link == LinkStatus.LINKED && (r2Page == 22 || r2Page == 23)
     private fun isOnGloPage(): Boolean = link == LinkStatus.LINKED && (r2Page == 19 || r2Page == 20 || r2Page in 28..36)
     private fun isOnFxPage(): Boolean = link == LinkStatus.LINKED && (

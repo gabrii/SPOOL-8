@@ -673,7 +673,7 @@ def test_pattern_clone():
 
 
 def test_ui_nav_global_arp():
-    # P_FX1 = 19, P_PLAYERS = 24, P_WEAVE = 27, P_MIX = 28, P_SENDS = 18, P_ENV = 10, P_LFO = 22
+    # P_FX1 = 19, P_PLAYERS = 24, P_CHORDS = 42, P_WEAVE = 27, P_MIX = 28, P_SENDS = 18, P_ENV = 10, P_LFO = 22
     sx = lambda cmd, req, *a: f"sysex {lcp_hex(cmd, req, *a)}"
     _, msgs = run_scenario([
         "wait 100",
@@ -683,7 +683,9 @@ def test_ui_nav_global_arp():
         "wait 60",
         sx(CMD_UI_NAV, 3, 5),               # op=5 -> B_ARP (P_PLAYERS=24)
         "wait 80",
-        sx(CMD_UI_NAV, 4, 1),               # op=1 -> next Arp view (P_WEAVE=27)
+        sx(CMD_UI_NAV, 4, 1),               # op=1 -> next Arp view (P_CHORDS=42)
+        "wait 80",
+        sx(CMD_UI_NAV, 13, 1),              # op=1 -> the next (P_WEAVE=27)
         "wait 80",
         sx(CMD_UI_NAV, 5, 14),              # op=14 -> UI_NAV_GLO_MIX (P_MIX=28)
         "wait 80",
@@ -703,12 +705,13 @@ def test_ui_nav_global_arp():
         "wait 40",
     ])
     acks = {m["req"]: m for m in msgs if m.get("msg") == MSG_ACK}
-    for r in (3, 4, 5, 6, 8, 9, 10, 11, 12):
+    for r in (3, 4, 5, 6, 8, 9, 10, 11, 12, 13):
         assert acks[r]["status"] == 0, f"UI_NAV req={r} failed: {acks[r]}"
     assert acks[7]["status"] == 5, f"expected ERR_FORMAT for op=19: {acks[7]}"
     pages = [m["page"] for m in msgs if m.get("msg") == MSG_TRACK_SEL and m.get("page") is not None]
-    for p in (24, 27, 28, 19, 18, 4, 10, 22, 2):
+    for p in (24, 42, 27, 28, 19, 18, 4, 10, 22, 2):
         assert p in pages, f"expected wire page {p} in {pages}"
+    assert [p for p in pages if p in (24, 42, 27)] == [24, 42, 27], pages
     print("  ok   LCP_CMD_UI_NAV (0x18): Global/Mix/FX Sends/Arp/LFO/Edit/Env/Seq nav & op>=19 ERR_FORMAT")
 
 
@@ -1679,6 +1682,34 @@ def test_picks():
         for v in {0, len(names) - 1}:
             rc, d = pick(lfo, pid, v)
             assert rc == 0 and d["val"] == v and d["txt"] == names[v], (pid, v, rc, d, names)
+    # ARP's Chords: PRESETS and KNOB 1 the sets by name, KNOBS 2 to 4 the chord's; the first change makes "user" the last
+    chords = [sx(CMD_SELECT_TRACK, 2, 1), "wait 60", sx(CMD_UI_NAV, 3, 5), "wait 60", sx(CMD_UI_NAV, 4, 1), "wait 100"]
+    for pid in (2, 4):
+        names, cur = options_of(ask(chords, pid), 0x40 + pid)
+        assert (len(names), cur, names[:2], names[-1]) == (25, 0, ["off", "pop 1"], "dark 3"), (names, cur)
+        rc, d = pick(chords, pid, 14)
+        assert rc == 0 and d["val"] == 14 and d["txt"] == names[14] == "jazz 2", (rc, d)
+    on = [*chords, sx(CMD_PARAM_SET, 5, 0x7F, 4, *len14(1)), "wait 200"]
+    names, cur = options_of(ask(on, 6), 0x46)
+    assert len(names) == 22 and cur == 0 and names[0] == "maj" and "m7" in names, (names, cur)
+    for pid, v, txt in ((5, 9, "A"), (6, names.index("m7"), "m7"), (7, 1, "1st")):
+        rc, d = pick(on, pid, v)
+        assert rc == 0 and d["val"] == v and d["txt"] == txt, (pid, rc, d)
+    own = [*on, sx(CMD_PARAM_SET, 6, 0x7F, 7, *len14(1)), "wait 200"]
+    names, cur = options_of(ask(own, 2), 0x42)
+    assert len(names) == 26 and cur == 25 and names[-1] == "user", (names, cur)
+    # a set picked from the app, by either: what comes with it as on the FM-1 (the track stops following COND, and follows with
+    # it off; COND's scale is the set's)
+    cond = [*chords, sx(CMD_SELECT_TRACK, 8, 8), "wait 100"]
+    for pid in (2, 4):
+        run_scenario([*hello, *chords, "expect par2.brain 1", sx(CMD_PARAM_SET, 9, 0x7F, pid, *len14(14)), "wait 100", "expect par2.brain 0",
+                      sx(CMD_PARAM_SET, 10, 0x7F, pid, *len14(0)), "wait 100", "expect par2.brain 1"])
+        run_scenario([*hello, *cond, "expect par9.e3 0", sx(CMD_PARAM_SET, 9, 0x7F, pid, *len14(3)), "wait 100", "expect par9.e3 1",
+                      sx(CMD_PARAM_SET, 10, 0x7F, pid, *len14(2)), "wait 100", "expect par9.e3 0"])
+    # COND from there: its Chords, the first of its ARP; from another page of ARP its Engine, as before
+    for way, page in ((chords, 42), (chords[:4], 4)):
+        msgs = run_scenario([*hello, *way, sx(CMD_SELECT_TRACK, 8, 8), "wait 200"])[1]
+        assert [m for m in msgs if m.get("msg") == MSG_TRACK_SEL][-1]["page"] == page, (way, page)
     # a SEL list's amount: its range, then a value past what one byte holds
     way = [*hello, *glo, sx(CMD_UI_NAV, 4, 1), "wait 100", sx(CMD_UI_NAV, 5, 0), "wait 500"]
     seen = 0
@@ -1839,8 +1870,9 @@ def test_app_names():
 
     app = {int(k): v for k, v in re.findall(r'(\d+) to "([^"]*)"', block("PAGE_NAMES"))}
     fw = names("app/pages.c", "PAGE_NAME")
-    assert fw[4] == "Euclid" and fw[-1] == "Effects" and len(fw) == 40, fw   # (controller.c ctl_wire_page)
-    wire = dict(enumerate(fw[:4] + fw[5:-1])) | {38: fw[4], 41: fw[-1]}
+    ch = fw.index("Chords")
+    assert fw[4] == "Euclid" and fw[-1] == "Effects" and ch == 28 and len(fw) == 41, fw   # (controller.c ctl_wire_page)
+    wire = dict(enumerate(fw[:4] + fw[5:ch] + fw[ch + 1:-1])) | {38: fw[4], 41: fw[-1], 42: fw[ch]}
     assert {k: v for k, v in app.items() if k not in (39, 40)} == wire, app   # (39, 40: REC held, a step held)
     aux = re.findall(r'AUX_\w+ to "([^"]*)"', block("AUX_NAMES"))
     assert aux == names("app/pages.c", "TRACK_NAME")[8:] + ["MOD"], aux

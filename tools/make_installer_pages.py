@@ -44,6 +44,7 @@ from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
+MANUAL = "blob/loom-control/docs/MANUAL.md"             # in this repository, whose page draws it
 FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
 M_CARD = "https://github.com/jvitkauskas/m-card"
 APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
@@ -156,7 +157,8 @@ def shared(text, here, news, repo):
     text = re.sub(r'<link [^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\n', "", text)
     if "fonts/fonts.css" not in text:
         text = text.replace("<style>", f'<link rel="stylesheet" href="{up}fonts/fonts.css">\n<style>', 1)
-    text = re.sub(r'(href=\\?")(?:\.\./)+(?=(?:manual|export|presets)/)', rf"\g<1>{LOOM}", text)       # (pages that are only there)
+    text = re.sub(r'(href=\\?")(?:\.\./)+manual/', rf"\g<1>{repo}/{MANUAL}", text)       # (ours: LOOM-8's, and what this fork adds)
+    text = re.sub(r'(href=\\?")(?:\.\./)+(?=(?:export|presets)/)', rf"\g<1>{LOOM}", text)       # (pages that are only there)
     text = re.sub(r"(<title>[^<]*LOOM-8)", r"\1 Control", text, count=1)
     text = text.replace("</head>", f'<link rel="icon" href="data:image/svg+xml,{icon()}">\n{SHARED_CSS}</head>', 1)
     return re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + top, text, count=1)

@@ -53,15 +53,16 @@ Personal tweaks, there with or without a controller, and not meant for upstream 
 - **A bar for `CHANCE` and the arpeggiator's `RATE` (`app/pages.c`)**: names, but more or less of something, so they fill up as amounts do.
 - **A kit's `FIRST NOTE` below C2 (`app/ui.c`, `app/project.c`)**: goes down to C-1 as its range says and stays in the project; upstream it jumps to a note past the last one (`G12 (163)`). *(A bug fix, not proposed upstream yet.)*
 - **Undo of a paste or a clear (`app/ui.c`)**: pasting a pattern, a bar or a scene, or clearing a scene, is always an undo step of its own; upstream it joins an edit made there less than a second before. Undoing a scene's paste or clear also brings back the MOD pattern it had, and all of the scene if it is the one playing.
+- **Chords on the first 8 keys (`app/seq/padsets.h`, `app/pages.c`, `app/ui.c`)**: a Chords page under `ARP`, for each instrument and for COND, with 24 sets of eight chords that go together, from [A22](https://github.com/abektes/a22) by abektes. With it come steps of up to eight notes, `chord` in FOLLOWS COND and `notes` in Tartan's CHORD. An instrument with a set stops following COND, a set on COND makes the scene's scale major or minor to match, and a Tartan track that follows in `chord` plays COND's chord whatever its CHORD. *(Suggested upstream, and left out there.)*
 
 ### Wording
-- **On the FM-1**: every name, message and hint is upstream's (`app/words.tsv` is the same file), but for two: the boot splash says `CONTROL <version>`, and a step's `LENGTH` can be `1 step`, which upstream has no way to set by tapping.
+- **On the FM-1**: every name, message and hint is upstream's (`app/words.tsv` has one line more), but for three: the boot splash says `CONTROL <version>`, a step's `LENGTH` can be `1 step`, which upstream has no way to set by tapping, and the chords have words of their own.
 - **In the app**: knobs, values, presets and `SEL` lists are sent by the FM-1, so they are its own words. Pages, tracks, engines and drums are named in the app, the same as on the FM-1 (`test_app_names` in `tests/host/controller_test.py` checks it). What differs:
   - Preset names are lowercase in the track list, and only there.
   - A special track's full name is next to its tag: `Conductor`, `Throws`, `Weave`, `Modulation`.
   - Views that only the app has are called `Patterns`, `Drum Seq` and `Drum: Kick`; a held step's knobs `Step Edit`, and those of a held `REC` `Record Settings`. Its messages, settings and Visual Guide are its own too.
   - The Random player's third page is titled `Hold`, as the arpeggiator's is; the FM-1 calls it `Players 3`.
-- **In [the manual](docs/MANUAL.md)**: three places, for the step's `LENGTH` (its knob, and tapping the next step twice) and the playing notes on the keys. The other tweaks are described only here.
+- **In [the manual](docs/MANUAL.md)**: a few places, for the step's `LENGTH` (its knob, and tapping the next step twice), the playing notes on the keys, and the chords. The other tweaks are described only here.
 
 ### Code That Changes Nothing by Itself
 Silent until a controller says hello. Most of it is `app/controller.c` and `app/controller.h`; upstream's files have only what those need:
@@ -153,7 +154,7 @@ Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `a
 | `0x40` | `HELLO_REPLY` | `req, ver, fw_maj, fw_min, caps_lo, caps_hi, ntrk(8), nscene(32), kit_note0, proj_gen, proj_slot, rev` (`kit_note0` = active/primary kit's `kit_note0()`, default `36`) |
 | `0x41` | `ACK` | `req, cmd, status, rev` (`status`: `0` OK, `1` RANGE, `2` UNSUP, `3` STATE, `4` EMPTY, `5` FORMAT, `6` KIND, `7` PART) |
 | `0x42` | `STATE_BOUNDARY` | `kind(0=BEGIN,1=END), req, proj_gen, proj_slot, rev` |
-| `0x43` | `TRACK_SELECTED` | `rev, ui_trk(0..13), inst_trk(0..7), dsound(0..10), r2_page(0..41)` (stable wire page IDs: `0..3` Arrange/Song/Steps/Feel, `4..37` Engine..Lanes, `38` Euclid, `39` Record Settings hold, `40` Held Step Edit, `41` Effects/`P_NOFX`) |
+| `0x43` | `TRACK_SELECTED` | `rev, ui_trk(0..13), inst_trk(0..7), dsound(0..10), r2_page(0..42)` (stable wire page IDs: `0..3` Arrange/Song/Steps/Feel, `4..37` Engine..Lanes, `38` Euclid, `39` Record Settings hold, `40` Held Step Edit, `41` Effects/`P_NOFX`, `42` Chords) |
 | `0x44` | `TRACK_INFO` | `rev, trk, ch(0..15), midi_out, eng, kit_slot(0..3|0x7F), r7, g7, b7, pkind, pid_lo, pid_hi, name_str[, kit0]` (optional trailing `kit0` = `kit_note0` `0..127` on drum kits, `0x7F` otherwise) |
 | `0x45` | `PARAM_DESC` | `rev, trk, pid, pflags, lo_lo, lo_hi, hi_lo, hi_hi, val_lo, val_hi, name_str, txt_str` (`pflags`: bit0 `AVAIL`, bit1 `REL_ONLY`, bit2 `BIPOLAR`, bit3 `LIVE`, bit4 `PAGES`: its values are the pages `SELECT` turns, bit5 `LIST`, bit6 `GLOBAL`; `val=0x3FFF`: none of its values, e.g. a kit changed by hand) |
 | `0x46` | `PARAM_STATE` | `rev, trk, pid, pflags, val_lo, val_hi, live_lo, live_hi, txt_str` (`live=0x3FFF` when no lock/modulation active) |
