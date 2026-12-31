@@ -11,6 +11,7 @@ into clients/mirror/build/:
   web/mirror_{std,card}.wasm            a browser
   jvm/libmirror_{std,card}.dylib        this computer's Java (.so on Linux): the app's tests
   test/mirror_{std,card}.dylib          tests/mirror: with the list played back as pixels (gfx_play.h)
+  steps/mirror_{std,card}.wasm          tests/mirror: the browser's, its small signs in steps as test's are
 
 std and card: the firmware's two editions, whose pages differ.
 
@@ -226,11 +227,11 @@ def android(ed):
     return todo
 
 
-def web(ed):
-    objs, jobs = objects(ed, "web", ["--target=wasm32", "-mbulk-memory", *BARE], ["clients/mirror/core/libc.c"])
+def web(ed, name="web", flags=()):
+    objs, jobs = objects(ed, name, ["--target=wasm32", "-mbulk-memory", *BARE, *flags], ["clients/mirror/core/libc.c"])
 
     def link():
-        o = OUT / "web" / f"mirror_{ed}.wasm"
+        o = OUT / name / f"mirror_{ed}.wasm"
         o.parent.mkdir(parents=True, exist_ok=True)
         run([lld("wasm-ld"), "--no-entry", "--gc-sections", "--export-dynamic", "-z", "stack-size=131072", "-s", "-o", o, *objs])
     return [(jobs, link)]
@@ -280,7 +281,8 @@ def ios_library():
 
 TARGETS = {"android": android, "ios": ios, "web": web,
            "jvm": lambda ed: native(ed, "jvm", [*jdk(), "-DMIR_JNI"], ["clients/mirror/jni.c"]),
-           "test": lambda ed: native(ed, "test", ["-g", "-DMIR_PLAY"])}
+           "test": lambda ed: native(ed, "test", ["-g", "-DMIR_PLAY"]),
+           "steps": lambda ed: web(ed, "steps", ["-DMIR_STEPS"])}
 
 
 def main():

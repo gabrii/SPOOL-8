@@ -118,6 +118,9 @@ static void port_saved(void)
 int ui_dirty(void) { return ui.dirty; }
 int ui_asking(void) { return ui.ask; }
 
+#if defined(PLAT_HOST) && !defined(PLAT_WEB) && !defined(MIR_CORE)
+static void host_mirror(void);                      /* (host_mirror.h) */
+#endif
 static uint8_t accel_off;
 #ifdef PLAT_HOST
 #define ACCEL_OFF (accel_off || plat_host_exact)  /* the simulator's "spin": exactly the steps given */
@@ -8545,6 +8548,9 @@ void ui_frame(void)
     speak();
     ann_tick(plat_ms());
     ctl_frame();
+#if defined PLAT_HOST && !defined PLAT_WEB && !defined MIR_CORE
+    host_mirror();
+#endif
     ui.frame++;
 }
 

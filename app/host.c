@@ -2074,6 +2074,9 @@ static int mst_value(int k, const char *v)
         host_die("not a master value", v);
     return clampi(atoi(v), 0, master_max(k));
 }
+#ifndef PLAT_WEB
+#include "host_mirror.h"
+#endif
 static void host_env(void)                          /* LOOM_SOLO, LOOM_MST (once) */
 {
     static int done;

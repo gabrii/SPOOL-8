@@ -24,6 +24,17 @@ static uint8_t hit_trk[NTRK];
 static uint32_t reads_n;
 static uint16_t reads[1024];                         /* the chunks read by this frame's draws */
 static uint8_t reading[MIR_N];
+/* What each band (draw_all) was drawn from, a bit a byte of a chunk. A page draws a band again when a few values that it
+ * checks have moved; on the FM-1 the rest moves with those, here it can come a message later. So of each band: the bytes
+ * its drawing read, and those it reads when it has nothing to draw, its check. One that comes changed and is only
+ * drawn from has the band drawn again (stale) */
+#define BANDS 5
+#define BYTES ((1u << MIR_CH) - 1u)
+static uint32_t drawn[BANDS][MIR_SMPS], checked[BANDS][MIR_SMPS];
+static uint32_t cur[MIR_SMPS];                       /* the bytes the band being drawn has read so far */
+static uint16_t curs[1024];                          /* its chunks */
+static uint32_t curs_n;
+static uint8_t stale;                                /* a bit a band */
 
 /* ---- the reads (every load of the pages' code, clang's trace-loads) */
 static uintptr_t run_lo, run_hi, lock_a, lock_step, gath_lo, gath_hi;
@@ -55,6 +66,28 @@ NOTRACE static void read_chunk(uint32_t c)
         reading[c] = 1;
         reads[reads_n++] = (uint16_t)c;
     }
+}
+/* n bytes from byte o on of the run or structure whose chunks start at c */
+NOTRACE static void read_bytes(uint32_t c, uint32_t o, uint32_t n)
+{
+    c += o / MIR_CH, o %= MIR_CH;
+    read_chunk(c);
+    if (!cur[c] && curs_n < sizeof curs / sizeof curs[0])
+        curs[curs_n++] = (uint16_t)c;
+    cur[c] |= ((1u << n) - 1u) << o & BYTES;
+    if (o + n > MIR_CH)
+        read_bytes(c + 1u, 0, o + n - MIR_CH);
+}
+NOTRACE static void band_read(int bd, int full, int drew)   /* band's reads, as it returned (-1: nobody's) */
+{
+    if (full)
+        memset(drawn[bd], 0, sizeof drawn[bd]);
+    for (uint32_t i = 0; i < curs_n; i++) {
+        if (bd >= 0)
+            *(drew ? &drawn[bd][curs[i]] : &checked[bd][curs[i]]) |= cur[curs[i]];
+        cur[curs[i]] = 0;
+    }
+    curs_n = 0;
 }
 int mir_need_smp(int i)
 {
@@ -108,25 +141,22 @@ NOTRACE static void read_at(uintptr_t a, uint32_t n)
     if (!tracing)
         return;
     if ((o = a - (uintptr_t)&proj) < sizeof proj) {
-        read_chunk(MIR_PROJ + (uint32_t)o / MIR_CH);
-        if ((o + n - 1u) / MIR_CH != o / MIR_CH)
-            read_chunk(MIR_PROJ + (uint32_t)(o + n - 1u) / MIR_CH);
+        read_bytes(MIR_PROJ, (uint32_t)o, n);
         return;
     }
     if ((o = a - gath_lo) < gath_hi - gath_lo)       /* (the lanes, the sequencer's tracks: a few bytes of each) */
         for (uint32_t g = 0; g < MIR_NG; g++) {
             const uintptr_t q = a - (uintptr_t)MIR_G[g].p, j = q / MIR_G[g].step;
             if (j < MIR_G[g].n && q - j * MIR_G[g].step < MIR_G[g].h) {
-                read_chunk(MIR_G[g].at + (uint32_t)j / MIR_G[g].k);
-                if (q - j * MIR_G[g].step + n <= MIR_G[g].h)
+                const uint32_t in = (uint32_t)(q - j * MIR_G[g].step), k = MIR_G[g].k;
+                read_bytes(MIR_G[g].at + (uint32_t)j / k, (uint32_t)j % k * MIR_G[g].h + in, in + n <= MIR_G[g].h ? n : MIR_G[g].h - in);
+                if (in + n <= MIR_G[g].h)
                     return;
                 break;                               /* (and what is after it) */
             }
         }
     if ((o = a - (uintptr_t)&pats) < sizeof pats) {
-        read_chunk(MIR_PATS + (uint32_t)o / MIR_CH);
-        if ((o + n - 1u) / MIR_CH != o / MIR_CH)
-            read_chunk(MIR_PATS + (uint32_t)(o + n - 1u) / MIR_CH);
+        read_bytes(MIR_PATS, (uint32_t)o, n);
         return;
     }
     if ((o = a - (uintptr_t)mir_cut) < sizeof mir_cut) {
@@ -142,7 +172,7 @@ NOTRACE static void read_at(uintptr_t a, uint32_t n)
         if (k >= SYNTH_NLOCK)
             read_other(a);
         else
-            read_chunk(MIR_LOCKS + (uint32_t)(o / lock_step * MIR_CHUNKS(SYNTH_NLOCK) + k / MIR_CH));
+            read_bytes(MIR_LOCKS + (uint32_t)(o / lock_step) * MIR_CHUNKS(SYNTH_NLOCK), (uint32_t)k, n);
         return;
     }
     if (a < run_lo || a >= run_hi) {
@@ -159,9 +189,7 @@ NOTRACE static void read_at(uintptr_t a, uint32_t n)
     }
     const mir_run_t *r = &MIR_RUN[run_by[lo]];
     if ((o = a - (uintptr_t)r->p) < r->n) {
-        read_chunk(r->at + (uint32_t)o / MIR_CH);
-        if ((o + n - 1u) / MIR_CH != o / MIR_CH && o + n <= r->n)
-            read_chunk(r->at + (uint32_t)(o + n - 1u) / MIR_CH);
+        read_bytes(r->at, (uint32_t)o, o + n <= r->n ? n : (uint32_t)(r->n - o));
     } else
         read_other(a);
 }
@@ -208,6 +236,16 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 NOTRACE static void chunk_put(uint32_t i, const uint8_t b[MIR_CH])
 {
     uint8_t *p;
+    if (i < MIR_SMPS) {
+        const uint8_t *was = sh + i * MIR_CH;
+        uint32_t n = MIR_CH, moved = got[i] ? 0 : BYTES;
+        if (i >= MIR_PROJ)
+            n = mir_at(i, &p), was = p;
+        for (uint32_t k = 0; k < n; k++)
+            moved |= (uint32_t)(was[k] != b[k]) << k;
+        for (int k = 0; k < BANDS; k++)
+            stale |= (uint8_t)(((moved & drawn[k][i] & ~checked[k][i]) != 0) << k);
+    }
     if (i < MIR_PROJ)
         memcpy(sh + i * MIR_CH, b, MIR_CH);
     if (MIR_GATHERED(i))
@@ -217,8 +255,8 @@ NOTRACE static void chunk_put(uint32_t i, const uint8_t b[MIR_CH])
         memcpy(p, b, n);
     }
     got[i] = 1;
-    if (KEPT(i) || i == MC_SLOT || i == MIR_CARD || (i >= MC_COLK && i <= MC_COLH_LAST))   /* (what the page's own check of a change does not look at) */
-        ui.sig[1] = 0;
+    if (KEPT(i))
+        stale |= 1u << 1;
 }
 NOTRACE static void res_there(uint32_t has)           /* what the FM-1's resource region has (its installer writes it) */
 {
@@ -350,6 +388,13 @@ static void draw_all(void)
 {
     static void (*const DRAW[5])(void) = {draw_header, draw_page, draw_tag, draw_knobs, draw_footer};
     static const uint8_t SIG[5] = {0, 1, 3, 2, 4};
+    static uint32_t was;                             /* the page */
+    const uint32_t page = ui.page | (uint32_t)lst.open << 8 | (uint32_t)(lst.open ? lst.sub : 0) << 16 | (uint32_t)ui.card << 24;
+    if (page != was) {                               /* (another's checks say nothing of this one's) */
+        was = page;
+        for (int i = 1; i < BANDS; i++)
+            memset(drawn[i], 0, sizeof drawn[i]), memset(checked[i], 0, sizeof checked[i]);
+    }
     miss = 0;
     ink_follow();
     if (miss) {
@@ -362,7 +407,12 @@ static void draw_all(void)
         if ((i == 2 || i == 3) && ((lst.open && !ui.card) || (ui.card && LARGE)))
             continue;
         miss = 0;
+        if (stale >> i & 1u)
+            ui.sig[SIG[i]] = 0, stale &= (uint8_t)~(1u << i);
+        const int full = !ui.sig[SIG[i]];
+        band_read(-1, 0, 0);
         DRAW[i]();
+        band_read(i, full, gl_n > n);
         band_open = (uint8_t)((band_open & ~(1u << i)) | (uint32_t)miss << i);
         if (miss)
             gl_n = n, ui.sig[SIG[i]] = 0;                 /* (drawn from what is not here: again when it is) */
