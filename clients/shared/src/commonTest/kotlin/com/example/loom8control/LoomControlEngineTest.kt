@@ -355,6 +355,12 @@ class LoomControlEngineTest {
         // Release Kick -> sequencer remains open showing ALL DRUMS
         engine.onApcControlMessage(byteArrayOf(0x80.toByte(), kickPad.toByte(), 0), 1300L)
         assertEquals("Drum Seq", engine.buildUiState().headerPageText)
+        // With the FM-1's own screen under it, the header names that one's page
+        engine.isFm1ScreenShown = true
+        val page = engine.buildUiState().run { "$headerSectionText $headerPageText" }
+        assertTrue(page, "Drum" !in page)
+        engine.isFm1ScreenShown = false
+        assertEquals("Drum Seq", engine.buildUiState().headerPageText)
         assertTrue(engine.buildUiState().footerText.contains("ALL DRUMS"))
 
         // Report 32-step drum pattern and playing state, then PLAYHEAD at step 18 (page 1)
@@ -595,6 +601,23 @@ class LoomControlEngineTest {
         legacyReply[3] = 0x43 // deprecated 'C'
         engine.onFm1MidiMessage(legacyReply, 1010L)
         assertEquals(LinkStatus.LINKING, engine.buildUiState().linkStatus)
+    }
+
+    @Test
+    fun anFm1ThatHasDroppedTheAppIsAskedAgainThoughItAnswersTheMirror() {
+        val transport = FakeTransport()
+        val engine = LoomControlEngine(transport)
+        bootLinkedSession(engine, transport, t0 = 1000L)
+        engine.tick(2000L)
+        transport.drainLcpCommands()
+
+        // It has started again: nothing of its own accord, but the mirror's request every 5 s is still answered
+        for (t in 3000L..12_000L step 250L) {
+            if (t % 5000L == 0L) engine.onFm1MidiMessage(lcpFrame(LcpConstants.MSG_MIRROR_INFO, 1, 2, 0, 0, 0, 0, 0), t)
+            engine.tick(t)
+        }
+        val asked = transport.drainLcpCommands().count { (it[5].toInt() and 0xFF) == LcpConstants.CMD_HELLO }
+        assertTrue("asked who is there: $asked", asked > 0)
     }
 
     @Test

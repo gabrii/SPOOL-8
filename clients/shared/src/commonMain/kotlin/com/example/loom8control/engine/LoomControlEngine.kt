@@ -34,6 +34,9 @@ class LoomControlEngine(
     private var cfg: LoomConfig = initialConfig
 
     /** The FM-1's screen, shown in the app. */
+    /** The FM-1's own screen is on this one: the header names its page. */
+    var isFm1ScreenShown: Boolean = false
+
     val mirror: ScreenMirror = ScreenMirror(send = { cmd, args -> if (sink.isFm1TransportReady()) sendLcp(cmd, *args) })
 
     // --- Link & firmware metadata ---
@@ -1423,9 +1426,12 @@ class LoomControlEngine(
             pendingHelloReqId = 0
             prevHelloReqId = 0
         }
-        lastRxMs = nowMs
-        pingSentMs = 0L
-        pingCount = 0
+        // (not the mirror's own answers: the FM-1 gives them to an app it has dropped too, and nothing else would follow)
+        if (mtype != LcpConstants.MSG_MIRROR_INFO) {
+            lastRxMs = nowMs
+            pingSentMs = 0L
+            pingCount = 0
+        }
         rxCount++
 
         when (mtype) {
@@ -2031,25 +2037,29 @@ class LoomControlEngine(
         }
         val hdrEngTxt = if (isAuxUi) "" else engName
 
+        // The view the pads are in has the header, unless the FM-1's own screen is under it: then that page has
+        val padView = if (isFm1ScreenShown) null else middleView
+        val padDrum = if (isFm1ScreenShown) null else hd
+
         val pgSection = when {
             r2Page == 39 -> "REC"
             r2Page == 40 -> "SEQ"
-            hd != null || middleView == MiddleView.DRUM_SEQ || middleView == MiddleView.PATTERNS -> "SEQ"
+            padDrum != null || padView == MiddleView.DRUM_SEQ || padView == MiddleView.PATTERNS -> "SEQ"
             else -> LcpConstants.sectionFor(r2Page, uiTrack)
         }
 
         val pgTitle = when {
             r2Page == 39 -> "Record Settings"
             r2Page == 40 -> "Step Edit"
-            hd != null -> "Drum: ${LcpConstants.DRUM_NAMES.getOrElse(hd - 1) { "#$hd" }}"
-            middleView == MiddleView.DRUM_SEQ -> "Drum Seq"
-            middleView == MiddleView.PATTERNS -> "Patterns"
+            padDrum != null -> "Drum: ${LcpConstants.DRUM_NAMES.getOrElse(padDrum - 1) { "#$padDrum" }}"
+            padView == MiddleView.DRUM_SEQ -> "Drum Seq"
+            padView == MiddleView.PATTERNS -> "Patterns"
             else -> LcpConstants.pageNameFor(r2Page, uiTrack, tr.eng)
         }
 
         // (by its slot, not its model: two sounds can have the same one)
-        val hdrDrum = if (!isAuxUi && tr.eng == LcpConstants.EG_KIT && hd == null &&
-            middleView != MiddleView.DRUM_SEQ && middleView != MiddleView.PATTERNS && LcpConstants.isDrumSoundPage(r2Page)
+        val hdrDrum = if (!isAuxUi && tr.eng == LcpConstants.EG_KIT && padDrum == null &&
+            padView != MiddleView.DRUM_SEQ && padView != MiddleView.PATTERNS && LcpConstants.isDrumSoundPage(r2Page)
         ) {
             val d = (dsound - 1).coerceIn(0, LcpConstants.DRUM_TAGS.lastIndex)
             val rgb = LcpConstants.DRUM_RGB[d]

@@ -820,7 +820,7 @@ static int ctl_sync_param(uint32_t to, int trk, int pid, int mode)
     uint8_t *p = b + 3;
     if (desc) {
         p = ctl_p14(ctl_p14(ctl_p14(p, d.lo), d.hi), d.val);
-        p += ctl_put_str(p, label(d.name, nm), 10u);   /* (as the FM-1 shows it) */
+        p += ctl_put_str(p, label(d.name, nm), 12u);   /* (as the FM-1 shows it: "Drum Filter" whole) */
     } else {
         p = ctl_p14(ctl_p14(p, d.val), d.live >= 0 ? (uint32_t)d.live : LCP_NONE_14);
     }

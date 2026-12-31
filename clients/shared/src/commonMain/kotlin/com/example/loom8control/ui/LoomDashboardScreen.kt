@@ -394,7 +394,7 @@ private fun HeaderBar(
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).onHeaderLine(),
                 )
             }
@@ -773,6 +773,7 @@ private fun TrackColumn(
                 TrackRowItem(
                     row = row,
                     shape = if (i == 0) cornerShape(10.dp, topLeft = topLeft) else RoundedCornerShape(10.dp),
+                    markTop = if (i == 0) ScreenEdges(corner = topLeft).clearOfCorner(SOUND_MARK_LEFT, SOUND_MARK_ROUND) else 0.dp,
                     patternWidth = patternWidth,
                     muteSize = button,
                     palette = palette,
@@ -901,6 +902,7 @@ private fun TrackRowItem(
     onSelectTrack: (Int) -> Unit,
     onToggleTrackMute: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    markTop: Dp = 0.dp, // (where the round corner of the row leaves room for its mark)
     onToggleTrackSolo: ((Int) -> Unit)? = null,
     isSoloed: Boolean = false,
     isTall: Boolean = false,
@@ -923,11 +925,12 @@ private fun TrackRowItem(
 
     Row(
         modifier = modifier
-            // Lit while it sounds. (Over the row, not in it: the first one's corner is as round as the phone's, and would cut it)
+            // Lit while it sounds. (Shorter in the first row, whose corner is as round as the phone's: whole, not cut by the screen)
             .drawWithContent {
                 drawContent()
-                val high = SOUND_MARK.height.toPx()
-                if (level.value > 0f) drawSoundMark(ink, Offset(SOUND_MARK_LEFT.toPx(), (size.height - high) / 2f), high)
+                val top = maxOf((size.height - SOUND_MARK.height.toPx()) / 2f, markTop.toPx())
+                val bottom = (size.height + SOUND_MARK.height.toPx()) / 2f
+                if (level.value > 0f) drawSoundMark(ink, Offset(SOUND_MARK_LEFT.toPx(), top), bottom - top)
             }
             .clip(shape)
             .background(if (row.isSelected) palette.panel else Color.Transparent)

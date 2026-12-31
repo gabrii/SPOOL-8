@@ -93,9 +93,10 @@ private fun LoomScreens(
         }
     }
 
-    DisposableEffect(svc, app.showMirror) {
-        if (app.showMirror) svc?.setMirrorShown(true)
-        onDispose { if (app.showMirror) svc?.setMirrorShown(false) }
+    val isMirrorShown = app.showMirror // (as it was, when the effect ends: the state has changed by then)
+    DisposableEffect(svc, isMirrorShown) {
+        if (isMirrorShown) svc?.setMirrorShown(true)
+        onDispose { if (isMirrorShown) svc?.setMirrorShown(false) }
     }
 
     LaunchedEffect(config.keepScreenOn) { onKeepScreenOn(config.keepScreenOn) }

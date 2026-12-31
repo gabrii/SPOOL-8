@@ -190,11 +190,11 @@ static int32_t gl_text(int32_t x, int32_t y, const loom_font_t *f, const char *s
     static int32_t was, was_x, was_y;                /* the text before, for one drawn twice to look bold */
     char nm[TXT_MAX];
     int16_t w[TXT_MAX / 2 + 1];
-    int32_t n = 0, ink = 0;
+    int32_t n = 0, ink = 0;                          /* (ink: the letters up to the last that shows) */
     const int32_t x1 = x + loom_text_w(f, s);
     PX((loom_text)(x, y, f, s, c));
     for (s = txt(s, nm); s[n] && n < TXT_MAX - 1; n++) {
-        ink |= s[n] != ' ';
+        ink = s[n] != ' ' ? n + 1 : ink;
         if (n & 1)
             w[n / 2] = (int16_t)(w[n / 2] | (uint8_t)s[n] << 8);
         else
@@ -203,13 +203,16 @@ static int32_t gl_text(int32_t x, int32_t y, const loom_font_t *f, const char *s
     gl_new();
     if (!ink || y + f->h <= cv_y0 || y >= cv_y1 || x >= (int32_t)cv_w || x1 <= 0)
         return x1;                                   /* (a list's rows out of sight: not said) */
+    /* (spaces after it are only room for what follows, "KEYS play T3": the app fits the letters to the width) */
+    const int32_t w1 = x1 - x - (n - ink) * (loom_adv(f, ' ') - loom_track);
+    n = ink;
     if (was && was >= gl_at && was + 7 + (n + 1) / 2 == gl_n && x == was_x + 1 && y == was_y && gl[was + 6] == n &&
         !memcmp(gl + was + 7, w, (uint32_t)(n + 1) / 2u * 2u) && (uint16_t)gl[was + 5] == c) {
         gl[was + 1] |= GL_BOLD;
         return x1;
     }
     was = gl_n, was_x = x, was_y = y;
-    GL(GL_TEXT, (int16_t)gl_face(f), gl_i(x), gl_i(y + f->base), gl_i(x1 - x), (int16_t)c, (int16_t)n);
+    GL(GL_TEXT, (int16_t)gl_face(f), gl_i(x), gl_i(y + f->base), gl_i(w1), (int16_t)c, (int16_t)n);
     gl_put(w, (n + 1) / 2);
     return x1;
 }

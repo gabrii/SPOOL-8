@@ -431,6 +431,12 @@ NOTRACE static void live_back(void)
     cfb.on = 0;
 #endif
 #endif
+    if (got[MC_MOD] == OLD) {                        /* (a pump's record keeps what it is given: not the duck there was when
+                                                      * the page was left, none until it comes) */
+        mir_lv.mod.duck = 0;
+        if (proj.trk[AUX_BRAIN].par[TP_LTYPE] == 1 + GS_PUMP)
+            mir_lv.mod.glfo = 0;
+    }
     mir_nsmp = mir_lv.sys.nsmp, mir_nwt = mir_lv.sys.nwt;
     res_there(mir_lv.sys.has & 3u);
     if (smp_gen != mir_lv.sys.smp_gen) {

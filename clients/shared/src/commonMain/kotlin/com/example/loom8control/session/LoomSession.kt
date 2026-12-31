@@ -319,7 +319,9 @@ class LoomSession(
     fun setMirrorShown(shown: Boolean) {
         loop.post {
             isMirrorShown = shown
+            engine.isFm1ScreenShown = shown
             engine.mirror.show(shown && uiVisible)
+            _dashboardState.value = engine.buildUiState()
         }
     }
 
