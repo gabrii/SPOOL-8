@@ -12,7 +12,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 - **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it))
 - **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
-- **LOOM-8 Manual**: [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
+- **LOOM-8 Manual**: [gabrii.com/loom/manual](https://gabrii.com/loom/manual/), made from [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
 > Installing custom firmware is at your own risk. Back up your projects first: it's step 2 of the install, and [the backup page](https://gabrii.com/loom/backup/) restores them. [LOOM-8's installer](https://charlesvestal.github.io/fm1-loom/install/) takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
 

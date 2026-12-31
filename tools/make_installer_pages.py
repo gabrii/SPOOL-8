@@ -14,6 +14,7 @@ Outputs:
                                      for the FM-1's sample bank (factory.bin, breaks.bin, breaks/), kitdata.json
   samples/card/                      LOOM-8 SD's samples page (app/web/card_samples/)
   backup/                            backup and restore, for both (base/web/backup/)
+  manual/                            docs/MANUAL.md as a page (tools/make_manual.py), and its screenshots
   firmware/*.txt                     the licences
   install/, install/card/            to index.html (the installers' addresses until 0.38-rc1)
   backup/card/                       to backup/
@@ -27,6 +28,7 @@ import html
 import json
 import re
 import shutil
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -44,7 +46,6 @@ from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
-MANUAL = "blob/loom-control/docs/MANUAL.md"             # in this repository, whose page draws it
 FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
 M_CARD = "https://github.com/jvitkauskas/m-card"
 APC_KEY_25 = "https://www.akaipro.com/apc-key-25-mk2/"
@@ -151,14 +152,13 @@ body { padding-top: 0; }
 def shared(text, here, news, repo):
     """one of LOOM-8's pages as a page of this site; here: its folder"""
     up = "../" * here.count("/")
-    links = [(up + "#install", "Install"), (up + "#app", "App"), (up + "samples/", "Samples"), (up + "backup/", "Backup"), (f"{repo}/{MANUAL}", "Manual"), (news, "What's new"), (repo, "Source")]
+    links = [(up + "#install", "Install"), (up + "#app", "App"), (up + "samples/", "Samples"), (up + "backup/", "Backup"), (up + "manual/", "Manual"), (news, "What's new"), (repo, "Source")]
     nav = "".join(f'<a href="{to}"' + (' aria-current="page"' if to == up + here.split("/")[0] + "/" else "") + f">{name}</a>" for to, name in links)
     top = (f'<header class="lc-top"><div><a class="lc-brand" href="{up}">{draw.mark()}<span>LOOM-8 <i>CONTROL</i></span></a>'
            f'<nav aria-label="LOOM-8 Control">{nav}</nav></div></header>')
     text = re.sub(r'<link [^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\n', "", text)
     if "fonts/fonts.css" not in text:
         text = text.replace("<style>", f'<link rel="stylesheet" href="{up}fonts/fonts.css">\n<style>', 1)
-    text = re.sub(r'(href=\\?")(?:\.\./)+manual/', rf"\g<1>{repo}/{MANUAL}", text)       # (ours: LOOM-8's, and what this fork adds)
     text = re.sub(r'(href=\\?")(?:\.\./)+(?=(?:export|presets)/)', rf"\g<1>{LOOM}", text)       # (pages that are only there)
     text = re.sub(r"(<title>[^<]*LOOM-8)", r"\1 Control", text, count=1)
     text = text.replace("</head>", f'<link rel="icon" href="data:image/svg+xml,{icon()}">\n{SHARED_CSS}</head>', 1)
@@ -183,6 +183,20 @@ def shared_pages(out, tools, news, repo):
     (out / "samples" / "breaks").mkdir()
     for name, f, _, _ in gen_samples.RECORDINGS:
         shutil.copy(gen_samples.SAMPLE_DIR / f, out / "samples" / "breaks" / f"{name}.wav")
+
+
+def manual_page(out, news, repo):
+    """manual/: docs/MANUAL.md as LOOM-8's site has it, the pages it sends to that are here too being these"""
+    at = out / "manual"
+    (at / "img").mkdir(parents=True)
+    subprocess.run([sys.executable, str(SRC / "tools" / "make_manual.py"), str(SRC / "docs" / "MANUAL.md"), str(at / "index.html")], check=True)
+    text = (at / "index.html").read_text(encoding="utf-8")
+    text = text.replace(':root:not([data-theme="light"])', ":root")       # (its dark colors: the site's, which come after, win)
+    text = text.replace(f'href="{LOOM}install/card/"', 'href="../#install"')       # (install/ stays: it has M-VAVE's firmware too)
+    text = re.sub(rf'href="{re.escape(LOOM)}(?=(?:samples|backup)/)', 'href="../', text)
+    for name in set(re.findall(r'src="img/([^"]+)"', text)):
+        shutil.copy(SRC / "docs" / "img" / name, at / "img" / name)
+    (at / "index.html").write_text(shared(text, "manual/", news, repo), encoding="utf-8")
 
 
 def check_links(out):
@@ -234,7 +248,7 @@ def page(version, release, base, builds, conf, day, backup):
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
-        "LOOM": LOOM, "REPO": repo, "MANUAL": f"{repo}/{MANUAL}", "NEWS": f"{repo}/releases/tag/lc-{release}",
+        "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{release}",
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
         "LINKEDIN": LINKEDIN,
         "ART_FM1": draw.alone(draw.fm1, draw.FM1_W, draw.FM1_H, 240), "ART_APC": draw.alone(draw.apc, draw.APC_W, draw.APC_H, 320),
@@ -277,7 +291,9 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     loom_site.factory_files(out)
     loom_site.sampler_files(out)
     tools = loom_site.backup_tools(conf)
-    shared_pages(out, tools, f"{conf['repo']}/releases/tag/lc-{release or version}", conf["repo"])
+    news = f"{conf['repo']}/releases/tag/lc-{release or version}"
+    shared_pages(out, tools, news, conf["repo"])
+    manual_page(out, news, conf["repo"])
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
