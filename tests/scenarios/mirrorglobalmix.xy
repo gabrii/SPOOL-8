@@ -1,0 +1,468 @@
+# the screen mirror on GLO's Mix, FX 1 and FX 2, in each state they have, each for 700 ms or more (what stays different is a
+# fault: tests/mirror/run.py): mutes, wet only, solo, every strip's knobs, notes, undo; every effect with its knobs turned,
+# its list, a send's memory full; the FX button on the tracks that take no effects; levels, pans and sends by MIDI
+wait 300
+projnew
+wait 200
+tap GLO
+expect page Mix
+wait 700
+# mutes, wet only, solo
+tapkey b2
+wait 900
+press SEL
+tapkey b4
+wait 40
+release SEL
+wait 900
+key b0 down
+wait 100
+tapkey w0
+wait 900
+tapkey w1
+wait 900
+tapkey w1
+key b0 up
+wait 900
+press HOME
+tapkey b1
+wait 900
+release HOME
+wait 900
+press HOME
+tapkey b1
+release HOME
+wait 900
+# hold to solo (momentary)
+key b3 down
+wait 1500
+key b3 up
+wait 900
+# the knobs of every strip
+turn ALGO 1
+wait 800
+turn K1 5
+wait 800
+turn K2 5
+wait 800
+turn K3 -5
+wait 800
+turn K4 -9
+wait 800
+turn ALGO 7
+wait 800
+turn ALGO 1
+wait 800
+turn ALGO 1
+wait 800
+turn ALGO 1
+wait 800
+turn K4 -9
+wait 800
+turn ALGO 1
+wait 800
+turn K4 9
+wait 800
+turn ALGO 1
+wait 800
+# notes: meters
+turn ALGO -11
+wait 200
+key w3 down
+wait 1500
+key w3 up
+wait 4000
+tap PLAY
+wait 3000
+tap PLAY
+wait 3000
+# ghost: a note-muted track with steps, playing
+tap HOME
+tapkey b0
+wait 800
+tap GLO
+wait 800
+tap PLAY
+wait 3000
+tap PLAY
+wait 3000
+press HOME
+tap REC
+release HOME
+wait 900
+press HOME
+tap PLAY
+release HOME
+wait 900
+# FX 1: every effect, its list
+tap GLO
+expect page Mix
+turn SELECT 1 200
+expect page FX_1
+wait 700
+turn PRESET -30 200
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT 3 200
+wait 700
+turn ALGO 1 200
+wait 700
+tap HOME
+# FX 2
+turn SELECT 1 200
+expect page FX_2
+wait 700
+turn PRESET -30 200
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+turn PRESET 1 200
+wait 700
+turn K1 6
+turn K2 -5
+turn K3 7
+turn K4 -6
+wait 700
+tap SEL
+wait 800
+turn SELECT -3 200
+wait 700
+tap SEL
+wait 1500
+tap HOME
+# the effects' memory full (as poolfull.xy): dimmed in the list
+projnew
+bpm 60
+param 12 s1x1 8
+param 4 ctype 18
+param 4 cmix 100
+param 5 ctype 18
+param 5 cmix 100
+wait 900
+tap GLO
+expect page FX_2
+turn SELECT -1 200
+expect page FX_1
+tap SEL
+wait 900
+param 5 ctype 0
+param 4 ctype 0
+wait 900
+tap HOME
+turn SELECT -1 200
+expect page Mix
+wait 700
+# by MIDI, the page open
+midi B0 07 14
+midi B0 0A 0A
+midi B0 5B 1E
+midi B0 5D 05
+midi B1 07 1D
+midi B1 0A 13
+midi B1 5B 27
+midi B1 5D 0E
+midi B2 07 26
+midi B2 0A 1C
+midi B2 5B 30
+midi B2 5D 17
+midi B3 07 2F
+midi B3 0A 25
+midi B3 5B 39
+midi B3 5D 20
+midi B4 07 38
+midi B4 0A 2E
+midi B4 5B 42
+midi B4 5D 29
+midi B5 07 41
+midi B5 0A 37
+midi B5 5B 4B
+midi B5 5D 32
+midi B6 07 4A
+midi B6 0A 40
+midi B6 5B 54
+midi B6 5D 3B
+midi B7 07 53
+midi B7 0A 49
+midi B7 5B 5D
+midi B7 5D 44
+wait 900
+tap FX
+spin ALGO 8
+wait 900
+spin ALGO 2
+expect page Effects
+wait 900
+spin ALGO -20
+wait 900

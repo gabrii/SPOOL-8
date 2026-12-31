@@ -1,0 +1,138 @@
+# the screen mirror on GLO's SETTINGS and its lists (USB port and audio, MIDI, the clock, SCREEN with every theme, the lights,
+# large type, PLAYING, ADVANCED), each row at each of its values for 700 ms or more
+wait 300
+projnew
+wait 1500
+tap GLO
+tap SEL
+wait 800
+row USB PORT
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 900
+row USB AUDIO
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+row CLOCK
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row NOTES OUT
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row SYNC
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row LIGHTS
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row THEME
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row LARGE TYPE
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row SHOW MODULATION
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row AUTOSAVE
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row AUDITION
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row CPU
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+row CORES
+wait 800
+turn ALGO 1 200
+wait 900
+turn ALGO 1 200
+wait 900
+turn ALGO -1 200
+wait 800
+tap HOME
+wait 800
+tap HOME
+wait 800
+tap HOME
+wait 800

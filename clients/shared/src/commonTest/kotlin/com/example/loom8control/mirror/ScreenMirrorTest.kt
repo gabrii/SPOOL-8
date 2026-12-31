@@ -208,6 +208,37 @@ class ScreenMirrorTest {
     }
 
     @Test
+    fun anFm1ThatForgotOnASilentLinkIsAskedAgain() {
+        val core = FakeCore()
+        start(core)
+        core.words = 8
+        tick()
+        // still on there: only its clock
+        mirror.onHelloAgain()
+        assertEquals(listOf(listOf(2)), sent())
+        info()
+        tick()
+        assertEquals(1, core.resets)
+        assertEquals(emptyList(), sent())
+        // off there, though the core waits for nothing
+        mirror.onHelloAgain()
+        info(slots = 0)
+        assertEquals(MirrorStatus.WAITING, mirror.status.value)
+        assertTrue(mirror.picture.value.regions.isNotEmpty(), "the last picture stays meanwhile")
+        tick()
+        assertEquals(listOf(listOf(2), listOf(1)), sent())
+        info()
+        tick()
+        assertEquals(2, core.resets)
+        assertEquals(MirrorStatus.RUNNING, mirror.status.value)
+        // not looked at, or not running: nothing to ask
+        mirror.show(false)
+        sent()
+        mirror.onHelloAgain()
+        assertEquals(emptyList(), sent())
+    }
+
+    @Test
     fun aPictureKeepsWhatIsNotDrawnOver() {
         fun region(x: Int, y: Int, w: Int, h: Int, vararg words: Int) =
             (listOf(1, 5 + words.size, x, y, w, h, 0xFFFF) + words.toList()).map { it.toShort() }

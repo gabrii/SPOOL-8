@@ -73,7 +73,8 @@ enum {
     LCP_CMD_WATCH            = 0x20   /* req, slot, up to 3 x (count, chunk_lo, chunk_hi): the screen mirror's slots from
                                        * slot on watch these chunks (mirror.h; past the last: nothing), each sent now and whenever it changes.
                                        * With the slot alone: 0 ends the mirror, 1 starts it (no chunk watched yet), 2
-                                       * asks for its clock (nothing else changes); each answered with MIRROR_INFO */
+                                       * asks for its clock (nothing else changes); each answered with MIRROR_INFO,
+                                       * whose slots are 0 while the mirror is off */
 };
 
 /* Firmware -> Controller replies & state notifications (0x40..0x7F) */

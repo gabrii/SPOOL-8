@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-WORK = 9                                             # simulators at once
+WORK = int(os.environ.get("MIRROR_JOBS", 9))           # simulators at once
 WAIT_MS = 400                                        # the longest a page may lack a value (its link has no delay here)
 TYPE_MS = 300                                        # as long may the FM-1's two types be drawn apart (a change on its way)
 LIST_PX = 40                                         # the list's 1/64 pixels, played back
@@ -44,9 +44,9 @@ LIST_PX = 40                                         # the list's 1/64 pixels, p
 OWN = set("""
     LFONT_L LFONT_M band_open bot_short cv_h cv_oy cv_w cv_y1 dk_at gl_at gl_n gl_pen gl_run gl_runc kn_of loom_track lparam lpname
     lst lt_f lt_on mix_db mv_dot mv_sus pad_lvl pic_f pic_lvl setup_f tl_ng tl_gpos tl_glvl bt_note amp_ef amp_names amp_nm amp_p mid_names mid_p
-    mir_large mir_lg mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
+    mir_large mir_lg mir_pic mir_ms mir_nwt mir_smp miss stale tracing app_ms ctl smp_gen
     dk_ring eknob eknob_ready smp_wt_far synth_wt cd_chord cd_key cd_mask
-    eng_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
+    eng_peak status_peak ui_ghost ui_peak user_bytes user_n synth_ms""".split())
 
 
 def unknown_reads(core, files):
@@ -75,6 +75,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scenario", nargs="*")
     ap.add_argument("--card", action="store_true")
+    ap.add_argument("--built", action="store_true", help="the core is built already (two editions at once: each would build it)")
     ap.add_argument("--rate", type=int, help="a link of so many bytes a frame (Bluetooth: 48 to 96), --lag frames late: how long it waits")
     ap.add_argument("--lag", type=int, default=1)
     a = ap.parse_args()
@@ -82,7 +83,8 @@ def main():
     sim = ROOT / f"app/build/host/loom{'-card' if a.card else ''}_host"
     assert sim.exists(), f"missing {sim}: run ./build.sh {'--card ' if a.card else ''}--host first"
     node = shutil.which("node") if not a.rate else None
-    subprocess.run([sys.executable, ROOT / "clients/mirror/build.py", "test", *(["steps"] if node else [])], check=True, stdout=subprocess.DEVNULL)
+    if not a.built:
+        subprocess.run([sys.executable, ROOT / "clients/mirror/build.py", "test", *(["steps"] if node else [])], check=True, stdout=subprocess.DEVNULL)
     core = ROOT / f"clients/mirror/build/test/mirror_{ed}.{'dylib' if platform.system() == 'Darwin' else 'so'}"
     files = sorted((ROOT / "tests/scenarios").glob("*.xy"))
     image = None
@@ -143,14 +145,14 @@ def main():
                     q = pages[p]
                     q[0], q[1], q[2] = q[0] + bad, q[1] + stuck, max(q[2], worst)
                     q[3] += [f.stem] * (stuck > 0)
-        kept, typed = collections.defaultdict(dict), 0
+        kept, typed, names = collections.defaultdict(dict), 0, page_names()
         if not a.rate:                               # the app has the small type whatever the FM-1 has: the same picture
             def types(f):                            # (not the menus': they start at the FM-1's row)
                 for _ in range(3):                   # (again: a clock from outside goes by the computer's, never twice the same)
                     small, large, since, apart = one((f, "0")), one((f, "1")), 0, {}
                     both = sorted(small.keys() & large.keys())
                     for t in both:
-                        since = 0 if small[t] == large[t] else since or t
+                        since = 0 if small[t] == large[t] or names[small[t][0]] in COUNTS else since or t
                         if since and t - since > TYPE_MS:
                             apart.setdefault(small[t][0], since)
                     if not apart:
@@ -163,10 +165,12 @@ def main():
                     typed += n
                     for p, t in apart.items():
                         kept[p][f.stem] = t
-        frames, settled, bad, worst, lbad, lworst, waited, tx, msgs, rx, wait, _ = tot
+        frames, settled, bad, worst, lbad, lworst, waited, tx, msgs, rx, wait, halfway = tot
         print(f"{len(files)} scenarios, {frames} frames ({waited} waiting for a value, {wait} ms at most), {settled} compared: {bad} not as the FM-1's; "
               f"the list played back at most {lworst} pixels off")
         print(f"  the FM-1 sent {tx} B in {msgs} messages, the app {rx} B")
+        if halfway:                                  # (guard.h: a read outside of the core, or no end)
+            print(f"  LEFT HALFWAY: {halfway} frames")
         names = page_names()
         if a.rate:
             waits.sort()
@@ -177,7 +181,7 @@ def main():
         for ms, p, by in sorted(waits, reverse=True):
             if not a.rate and ms > WAIT_MS:
                 print(f"  A WAIT OF {ms} ms: {'list over ' if p >= 64 else ''}{names[p % 64]} ({by})")
-        ok = lworst <= LIST_PX and wait <= WAIT_MS and not (set(failed) - NO_FILES)
+        ok = lworst <= LIST_PX and wait <= WAIT_MS and not halfway and not (set(failed) - NO_FILES)
         for p, (b, stuck, w, where) in sorted(pages.items(), key=lambda x: -x[1][0]):
             name = names[p % 64] if p % 64 < len(names) else str(p % 64)
             print(f"  {'list over ' if p >= 64 else ''}{name} ({p}): {b} frames, at most {w} pixels" +
@@ -235,7 +239,9 @@ def main():
 
 
 BANKS = "user_bank.bin user_bank.syx cuts_bank.bin cuts_full.bin cuts_sizes.bin breaks.bin".split()
-PACED = {"lib", "prep"}                              # (a wave comes from the card as the FM-1 draws: in large type at another pace)
+PACED = {"lib", "prep", "mirrorglobalcard",          # (a wave comes from the card as the FM-1 draws: in large type at another pace)
+         "slicespage"}                               # (the FM-1 says a time in fewer digits there: "0.09 S")
+COUNTS = {"VOICES", "STATUS"}                        # (what has sounded and tripped so far: never twice the same)
 NO_FILES = {"migrate37", "upload"}                   # (these need a file that run_tests.sh makes first)
 
 if __name__ == "__main__":

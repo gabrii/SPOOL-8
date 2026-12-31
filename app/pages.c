@@ -530,7 +530,11 @@ NAMES(WEAVE_NAME, NWV, "bars", "steps", "rhythm", "pitch");
 #define FB_MAX 256                                   /* a folder's rows, at most (".." included) */
 #define FB_NAME 64                                   /* a row's name kept for drawing (the screen shows ~30: its end kept) */
 #define FB_FULL_H (2 * LIST_RH)                      /* (the picked row's whole name: two lines under the rows) */
+#ifdef MIR_CORE                                      /* (the rows whose names the FM-1 has read: by its type, not the app's) */
+#define FB_ROWS (large_type() ? 5 : 8)
+#else
 #define FB_ROWS ((LIST_SHOWN * 20 - FB_FULL_H) / LIST_RH)   /* (LIST_VIS: in large type, fewer) */
+#endif
 static struct {
     uint8_t on, trk, up;                             /* up: a ".." row first (a folder inside /samples) */
     uint8_t sfz;                                     /* 1: a multisample's instruments (the card's .sfz files), not WAVs */
@@ -4407,25 +4411,29 @@ static void list_note(const char *t)
     s_cat(bt_note, t);
     list_add(bt_note, 0, LK_NOTE, 0);
 }
-static void list_bt_audio(void)
+static int bt_names(int *known)                    /* the audio devices into bt_nm, the remembered first: how many (the
+                                                    * mirror's too: controller.c mir_get) */
 {
-    int st = BTA(state)(), n = 0, i, k, look = st == PLAT_BTA_SCANNING;
-    list_note("");
-    for (i = 0; n < BT_ROWS && BTA(known)(i, bt_nm[n]); i++, n++) {
-        bt_ix[n] = (uint8_t)(0x80 | i);
-        list_add(bt_nm[n], i == bt.cur && st != PLAT_BTA_OFF && st != PLAT_BTA_SCANNING && st != PLAT_BTA_NONE &&
-                           st != PLAT_BTA_FOUND ? bt_state_word(st) : T(paired), LK_ACTION, A_BT_DEV);
-    }
-    k = n;
-    for (i = 0; n < BT_ROWS && BTA(found)(i, bt_nm[n]); i++) {
+    int n = 0, k;
+    for (; n < BT_ROWS && BTA(known)(n, bt_nm[n]); n++)
+        bt_ix[n] = (uint8_t)(0x80 | n);
+    *known = k = n;
+    for (int i = 0; n < BT_ROWS && BTA(found)(i, bt_nm[n]); i++) {
         int seen = 0;
         for (int j = 0; j < k; j++)                  /* (a remembered one found again: its row already) */
             seen |= s_eq(bt_nm[j], bt_nm[n]);
-        if (seen)
-            continue;
-        bt_ix[n] = (uint8_t)i;
-        list_add(bt_nm[n++], T(new), LK_ACTION, A_BT_DEV);
+        if (!seen)
+            bt_ix[n++] = (uint8_t)i;
     }
+    return n;
+}
+static void list_bt_audio(void)
+{
+    int k, st = BTA(state)(), n = bt_names(&k), look = st == PLAT_BTA_SCANNING;
+    list_note("");
+    for (int i = 0; i < n; i++)
+        list_add(bt_nm[i], i >= k ? T(new) : i == bt.cur && st != PLAT_BTA_OFF && st != PLAT_BTA_SCANNING && st != PLAT_BTA_NONE &&
+                           st != PLAT_BTA_FOUND ? bt_state_word(st) : T(paired), LK_ACTION, A_BT_DEV);
     bpe_cat(bt_note, look ? (n ? S_CHOOSE_ONE_AND_PRESS_SEL : S_LOOKING_FOR_DEVICES) : n ? S_CHOOSE_ONE_AND_PRESS_SEL : S_NONE_FOUND_TURN_ON_PAIRING);
     list_act(A_BT_LOOK, look ? T(looking) : "");
     if (k) {
@@ -7441,6 +7449,10 @@ static void pic_clock(int trk)                       /* (the clock eases out: it
     if (ft >= 16777216.0f)                           /* (a float counts whole frames exactly to 2^24) */
         ft -= 16777216.0f;
     pic_f = (uint32_t)ft;
+#ifdef MIR_PLAY                                      /* (the mirror's tests: the FM-1's own, not one as good) */
+    extern uint32_t mir_pic[2];
+    pic_f = mir_pic[0] ? mir_pic[1] : pic_f;
+#endif
     last = ui.frame;
 }
 /* a track's parameters as they sound now: its own, a lock's or a motion's value over each (engine_live): what the
@@ -9354,16 +9366,18 @@ static void draw_voices(void)
     ui_t(1, ty + 2 * rh, t, FSPEC(FT_XS, AL_L, CK_DIM));
 }
 #endif
+static uint32_t status_load[3];                       /* the load, its peak (since it was asked), the dropouts, as last
+                                                      * shown (mirror.h LOAD) */
 static uint32_t status_peak;                          /* the highest peak shown since the screen reader said it (ui.c) */
 static void draw_status(void)
 {
     char t[24], *e;
     if (!LOOM_DEBUGPG)                               /* (a release has no Debug page: diag.h) */
         return;
-    uint32_t cpu = plat_cpu_pct(), peak = plat_cpu_peak_pct(), xr = plat_xruns();
+    const uint32_t cpu = status_load[0] = plat_cpu_pct(), peak = status_load[1] = plat_cpu_peak_pct(), xr = status_load[2] = plat_xruns();
     if (peak > status_peak)
         status_peak = peak;
-    uint32_t h = hash_tag(0x57A00u | cpu | peak << 8 | (uint32_t)eng_voices << 16 | (uint32_t)eng_voices_max << 24);
+    uint32_t h = hash_tag2(0x57Au, cpu | peak << 8 | (uint32_t)eng_voices << 16 | (uint32_t)eng_voices_max << 24);
     h = hash_u(h, xr ^ eng_guard_count << 8 ^ (uint32_t)engine_core2_state() << 28 ^ (uint32_t)CYMBALS_OK() << 31);
     if (!begin_main(h))
         return;
@@ -9604,8 +9618,8 @@ static __attribute__((noinline)) void draw_mod(void)
     const lane_t *L = l >= 0 ? &pats.lane[l] : 0;
     const int tg = L ? lane_mod_tgt(L) : 0, v0 = L ? mod_val(tg, L->param) : 0;
     const int32_t gx = 0, gw = 240, gy = LY(20, 18), fy = MAIN_H - F_CAP->h - 1, gh = fy - gy - 7;
-    uint32_t h = hash_tag2(0x4Du, (uint32_t)pt | (uint32_t)(l + 1) << 4 | (uint32_t)len << 12 |
-                                          (uint32_t)(pos + 1) << 20 | (uint32_t)ui.bar << 28);
+    uint32_t h = hash_u(hash_tag2(0x4Du, (uint32_t)pt | (uint32_t)(l + 1) << 4 | (uint32_t)ui.bar << 12),
+                        (uint32_t)len | (uint32_t)(pos + 1) << 16);
     int16_t cv[MOD_STEPS];
     uint8_t mv[MOD_STEPS];                           /* (the lane's values, its pages' lanes together) */
     char t[40];

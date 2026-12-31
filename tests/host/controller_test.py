@@ -1925,6 +1925,19 @@ def test_screen_mirror():
                             "wait 40", sx(CMD_HELLO, 9, 0, 0), "wait 200", "tap EDIT", "wait 200"])
     back = next(i for i, m in enumerate(msgs) if m["msg"] == MSG_HELLO_REPLY and m["req"] == 9)
     assert not [m for m in msgs[back:] if m["msg"] == MSG_CHUNK]
+    # and an app that did not see it go finds out as it asks for the clock: no slots, the mirror is off
+    _, msgs = run_scenario(["wait 40", hello, sx(CMD_WATCH, 2, 1), "wait 40", sx(CMD_WATCH, 3, 2), "usb unplug", "wait 60", "usb plug",
+                            "wait 40", sx(CMD_HELLO, 9, 0, 0), sx(CMD_WATCH, 10, 2), "wait 40", sx(CMD_WATCH, 11, 1), "wait 40"])
+    assert [m["raw"][2] for m in msgs if m["msg"] == MSG_MIRROR_INFO] == [96, 96, 0, 96]
+    # the names of the Bluetooth devices are put where the list's rows have theirs: with a device known already found again
+    # among new ones, the menu's rows keep their own (whichever chunk has the names: each of the first 480 watched)
+    for first in range(0, 480, 96):
+        _, msgs = run_scenario(["btnear Kitchen", "btnear Flip", "wait 1000", sx(CMD_HELLO, 1, 0x7F, 1), sx(CMD_WATCH, 2, 1),
+                                sx(CMD_WATCH, 3, 0, 96, *len14(first)), "tap GLO", "tap SEL", "row AUDIO DEVICE", "tap SEL", "wait 1000",
+                                "listgo Speaker", "tap SEL", "wait 1000", "tap SEL", "row BT AUDIO", "tap SEL", "wait 200",
+                                "row AUDIO DEVICE", "tap SEL", "wait 1500"])
+        head, rows = menu_state(msgs)
+        assert [r["name"] for r in rows if r][1:4] == ["SPEAKER", "KITCHEN", "FLIP"], (first, head, rows)
     print("  ok   The screen mirror's link (0x20): off until asked, chunks now and on change, its clock, bad slots and chunks, unplugged")
 
 

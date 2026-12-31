@@ -30,7 +30,7 @@ static uint8_t slot_of[MIR_N];                       /* its slot + 1, 0 not watc
 static uint32_t read_ms[MIR_N];                      /* when a draw last read it (0 never) */
 static struct { uint16_t chunk; uint32_t asked; } slot[SLOTS_MAX];
 static uint16_t todo[SLOTS_MAX];                     /* chunks to ask for, in order */
-static uint32_t ntodo, nslots, clock_off, app_ms;
+static uint32_t ntodo, nslots, clock_off, app_ms, drew_ms;
 static int state;                                    /* MIR_* */
 static uint8_t tracing, miss;
 static uint8_t band_open;                            /* a bit a band that waits for something */
@@ -400,7 +400,8 @@ NOTRACE API void mir_reset(void)
     memset(slot_of, 0, sizeof slot_of);
     memset(slot, 0xFF, sizeof slot);
     memset(read_ms, 0, sizeof read_ms);
-    ntodo = nslots = nheld = hurry = band_open = 0;
+    ntodo = nslots = nheld = hurry = 0;
+    band_open = 31;                                  /* (until each is drawn again: what is shown is the last link's) */
     state = MIR_WAITING;
     k_th = 0;
     ctl.ports = 1;                                   /* (ctl_rec_held: its flags are the FM-1's) */
@@ -558,6 +559,9 @@ NOTRACE API int mir_frame(uint32_t ms)
         miss = 0;
         return 0;
     }
+    if (ms - drew_ms < 12u)                          /* (a screen of 120 Hz: what blinks and fades counts the FM-1's frames) */
+        return 0;
+    drew_ms = ms;
     live_back();
     drum_fade();
     reads_n = nreads = 0;
@@ -645,7 +649,12 @@ NOTRACE API int mir_ask(uint8_t *out)
 }
 #ifdef MIR_PLAY
 API void mir_play(void) { gl_play(gl, gl_n); }
-API void mir_peaks(const uint16_t *p) { memcpy((void *)eng_peak, p, NTRK * 2); }   /* (the meters as they are, not rounded) */
+uint32_t mir_pic[2];                                 /* (given; the clock of the engines' pictures) */
+API void mir_peaks(const uint16_t *p, uint32_t f)    /* (the meters as they are, not rounded) */
+{
+    memcpy((void *)eng_peak, p, NTRK * 2);
+    mir_pic[0] = 1, mir_pic[1] = f;
+}
 #endif
 API int mir_waits(void) { return state != MIR_RUNNING ? 31 : band_open; }
 #if defined(MIR_JNI) || defined(MIR_TABLE)            /* (this edition's table) */

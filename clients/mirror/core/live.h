@@ -11,19 +11,19 @@ int plat_ble_linked(void) { return mir_lv.sys.ble_linked; }
 int plat_ble_device(void) { return mir_lv.sys.ble_dev; }
 int32_t plat_ble_passkey(void) { return mir_lv.sys.passkey; }
 int plat_bta_state(void) { return mir_lv.sys.bta_st; }
-static int mir_bt_name(int i, int n, char *t)       /* (into its own place: it is there) */
+static int mir_bt_name(int i, int n, char *t, int len)   /* (into its own place: it is there) */
 {
     extern char mir_bt_nm(int row, int k);
     int k = 0;
     if (i >= n)
         return 0;
-    for (; k < 16 && mir_bt_nm(i, k); k++)           /* (t has 17 bytes: plat.h) */
+    for (; k < len && mir_bt_nm(i, k); k++)          /* (t has a byte more: plat.h) */
         t[k] = mir_bt_nm(i, k);
     t[k] = 0;
     return 1;
 }
-int plat_bta_known(int i, char *t) { return mir_bt_name(i, mir_lv.sys.bta_known, t); }
-int plat_bta_found(int i, char *t) { return mir_bt_name(mir_lv.sys.bta_known + i, mir_lv.sys.bta_known + mir_lv.sys.bta_found, t); }
+int plat_bta_known(int i, char *t) { return mir_bt_name(i, mir_lv.sys.bta_known, t, 16); }
+int plat_bta_found(int i, char *t) { return mir_bt_name(mir_lv.sys.bta_known + i, mir_lv.sys.bta_known + mir_lv.sys.bta_found, t, 16); }
 char mir_ver[12];
 #ifdef MIR_PLAY                                      /* (the tests: as the FM-1 shows it) */
 __attribute__((visibility("default"))) int mir_large;

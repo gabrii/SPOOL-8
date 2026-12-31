@@ -20,7 +20,9 @@
 #ifdef MIR_CORE                                      /* (the app's build: into what the pages take these from) */
 #define MIR_PEAK eng_peak
 #define MIR_GHOST eng_ghost
+#define MIR_LOAD status_load
 #else
+#define MIR_LOAD (LOOM_DEBUGPG ? (void *)status_load : (void *)&mir_lv)   /* (no Debug page, no such values: any place will do) */
 #define MIR_PEAK ui_peak
 #define MIR_GHOST ui_ghost
 static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) */
@@ -124,6 +126,8 @@ static const char mir_ver[12] = APP_VERSION;        /* (cut: what Setup shows) *
     R(COLL, smp_col_lo, sizeof smp_col_lo) \
     R(COLH, smp_col_hi, sizeof smp_col_hi) \
     R(BTNM, bt_nm, sizeof bt_nm) \
+    R(SPAN, &seq.bar_six, 8)                         /* (track 1's span, a scene that waits for its end) */ \
+    R(LOAD, MIR_LOAD, 12) \
     MIR_CARD_RUNS(R)
 
 #define MIR_CHUNKS(n) (((uint32_t)(n) + MIR_CH - 1u) / MIR_CH)

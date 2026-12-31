@@ -153,7 +153,12 @@ static void ctl_clear_ext_notes(int release_brain)
 #define MIR_OFF 0xFFFFu
 #include "mirror.h"
 static struct { uint16_t chunk, sent; } mir_slot[MIR_SLOTS];
-static uint8_t mir_on, mir_next;                     /* (the slot looked at first: one that keeps changing holds no other up) */
+static uint8_t mir_on, mir_next, mir_due;           /* (the slot looked at first; how many of this pass are left) */
+static uint16_t mir_t;                               /* when the pass began */
+#ifndef MIR_MS
+#define MIR_MS 100u                                  /* a value that keeps changing goes out so often; */
+#define MIR_IN_MS 32u                                /* just after a key, a button or a knob, so often */
+#endif
 
 static void ctl_mirror_set(int on)
 {
@@ -1678,8 +1683,7 @@ static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
         *p = (uint8_t *)(uintptr_t)smp_pts(s, 0, CUTS_SMP).p + o;
         return all - o < MIR_CH ? all - o : MIR_CH;
     }
-    memset(m, 0, sizeof *m);
-    *p = (uint8_t *)m;
+    *p = (uint8_t *)m;                               /* (zeros: mir_get) */
     i -= MIR_SMPS;
     const char *nm = "";
     if (i >= MIR_NSMP) {
@@ -1696,6 +1700,22 @@ static uint32_t mir_smp_at(uint32_t i, uint8_t **p)
     return MIR_CH;
 }
 #endif
+/* the names a Bluetooth page shows, in bt_nm where its rows have them; how many found, after the known ones */
+static int mir_bt(int *known)
+{
+    int n = 0;
+    *known = 0;
+    if (lst.bt == 2 && !btdev_busy()) {
+        while (n < BT_ROWS && btdev_found(n, bt_nm[n], 0))
+            n++;
+        return n;
+    }
+    n = bt_names(known);
+    if (lst.bt == 1)
+        return n - *known;
+    memcpy(bt_nm[BT_ROWS - 1], btdev_name(), sizeof bt_nm[0]);   /* (no list of them: the MIDI device's name last) */
+    return 0;
+}
 static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
 {
     uint8_t *p;
@@ -1704,26 +1724,21 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
         mir_gather(i, (uint8_t *)w, 0);
         return;
     }
+    memset(&mir_lv, 0, sizeof mir_lv);               /* (what none of these sets: else the last chunk's, sent for nothing) */
     if (i == MC_SYS) {
         mir_lv.sys.batt = (int8_t)plat_battery();
         mir_lv.sys.ble_linked = (uint8_t)plat_ble_linked();
         mir_lv.sys.ble_dev = (uint8_t)plat_ble_device();
         mir_lv.sys.passkey = BT_PASSKEY();
         mir_lv.sys.bta_st = (uint8_t)BTA(state)();
-        mir_lv.sys.bta_known = mir_lv.sys.bta_found = 0;
-        for (char nm[21]; mir_lv.sys.bta_known < BT_ROWS && BTA(known)(mir_lv.sys.bta_known, nm);)
-            mir_lv.sys.bta_known++;
-        for (char nm[21]; mir_lv.sys.bta_found < BT_ROWS && (lst.bt == 2 ? btdev_found(mir_lv.sys.bta_found, nm, 0)
-                                                                         : BTA(found)(mir_lv.sys.bta_found, nm));)
-            mir_lv.sys.bta_found++;
+        int known;
+        mir_lv.sys.bta_found = (uint8_t)mir_bt(&known), mir_lv.sys.bta_known = (uint8_t)known;
         mir_lv.sys.nsmp = (uint8_t)smp_user_slots(), mir_lv.sys.nwt = (uint8_t)smp_wt_count();
         mir_lv.sys.smp_gen = smp_gen;
         mir_lv.sys.has = (uint8_t)((loom_l != 0) | !wt_missing(0) << 1 | (CYMBALS_OK() != 0) << 2 | (plat_cpu_396() != 0) << 3 |
                                      (LOOM_DEBUGPG ? 1 << 4 | engine_core2_state() << 5 : 0));
-        mir_lv.sys.away = 0;
         for (int k = 0; k < NPROJ; k++)
             mir_lv.sys.away |= (uint16_t)((project_away(k) != 0) << k);
-        mir_lv.sys.room = 0;
         for (int s = 0; s < 2 * NTRK + 3; s++)
             mir_lv.sys.room |= (uint32_t)((s < 2 * NTRK ? engine_slot_room(s >> 1, s & 1) : s < 2 * NTRK + 2
                                            ? engine_fx_room(s & 1) : engine_master_room()) != 0) << s;
@@ -1734,7 +1749,6 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
         mir_lv.slice.smp = -1;
     else if (i == MC_SLOT) {
         int st, q = slot_page(ui.page, &st);
-        mir_lv.slot.fits = 0;
         mir_lv.slot.dlen = q >= 0 ? engine_delay_len(st, q) : 0;
         for (int ef = 0; ef < NEF && q >= 0 && lst.open; ef++)
             mir_lv.slot.fits |= (uint32_t)(slot_fits(ui.page, ef, EFX[ef].xdef[0]) != 0) << ef;
@@ -1746,7 +1760,6 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
         uint8_t lvl[MIR_GRAINS];
         const int t = inst_trk(), n = engine_tulle_grains(t, pos, lvl, MIR_GRAINS);
         const smp_t *sm = smp_get(smp_index(proj.trk[t].par));
-        memset(mir_lv.grain, 0, sizeof mir_lv.grain);
         for (int k = 0; k < n && sm; k++) {
             mir_lv.grain[k][0] = (uint8_t)((float)pos[k] * (float)SLV_W / (float)sm->n);
             mir_lv.grain[k][1] = lvl[k] | 1u;
@@ -1755,37 +1768,34 @@ static void mir_get(uint32_t i, uint32_t w[MIR_CH / 4u])
     } else if (i == MC_CARD) {
         const int t = inst_trk(), in = proj.trk[t].par[TP_E1];
         engine_trk_notes(t, mir_lv.card.on);
-        mir_lv.card.got = 0;
         for (int r = 0; r < MS_NREG; r++)
             mir_lv.card.got += (uint8_t)(synth_ms[r].e && synth_ms[r].inst == in);
         mir_lv.card.sd = (uint8_t)plat_sd_state();
         mir_lv.card.load = (uint8_t)(synth_card_load() + 0.5f);
 #endif
     } else if (i >= MC_BTNM && i <= MC_BTNM_LAST) {  /* the names a Bluetooth page shows: as pages.c list_bt_audio */
-        int n = 0;                                   /* fills them, or the MIDI device's, the one connected last */
-        if (lst.bt != 2)
-            while (n < BT_ROWS && BTA(known)(n, bt_nm[n]))
-                n++;
-        for (int k = 0; n < BT_ROWS && (lst.bt == 2 ? btdev_found(k, bt_nm[n], 0) : BTA(found)(k, bt_nm[n])); k++)
-            n++;
-        if (n < BT_ROWS)
-            memcpy(bt_nm[BT_ROWS - 1], btdev_name(), sizeof bt_nm[0]);
+        int known;                                   /* fills them, or the MIDI device's, the one connected last */
+        mir_bt(&known);
     }
     const uint32_t n = mir_at(i, &p);
     if (n)
         memcpy(w, p, n);
 }
 
-/* a pass over the slots: what changed since it was sent goes out, several chunks to a message, as long as there is
- * room (over Bluetooth a message a frame, about 60 bytes of it: the rest at the next ones, the first slots first) */
+/* a pass over the slots, every MIR_MS: what changed since it was sent goes out, several chunks to a message, as long as
+ * there is room (over Bluetooth a message a frame, about 60 bytes of it: the rest at the next ones). A chunk just asked
+ * for goes at once */
 static void ctl_mirror(uint32_t to)
 {
     uint8_t b[MIR_MSG + MIR_PACKED];
     uint32_t n = 0, most = 0;                        /* the message being made; the most it may have */
+    const uint32_t now = plat_ms();
+    if (!mir_due && (uint16_t)(now - mir_t) >= (now - ui_input_ms() < 300u ? MIR_IN_MS : MIR_MS))
+        mir_due = MIR_SLOTS, mir_t = (uint16_t)now;
     for (uint32_t i = 0, s = mir_next; i < MIR_SLOTS; i++, s = s + 1u < MIR_SLOTS ? s + 1u : 0u) {
         uint32_t w[MIR_CH / 4u], h = 2166136261u;
         const uint8_t *d = (const uint8_t *)w;
-        if (mir_slot[s].chunk == MIR_OFF)
+        if (mir_slot[s].chunk == MIR_OFF || (i >= mir_due && mir_slot[s].sent != 0xFFFFu))
             continue;
         mir_get(mir_slot[s].chunk, w);
         for (uint32_t k = 0; k < MIR_CH / 4u; k++)
@@ -1817,16 +1827,18 @@ static void ctl_mirror(uint32_t to)
                 b[k] = b[n + k];
             n = 0;
         }
-        mir_next = (uint8_t)s;
         if (!n) {
             most = ctl_tx_free(to);
-            if (most < used + 7u)
+            if (most < used + 7u) {                  /* (from here on the next time) */
+                mir_next = (uint8_t)s, mir_due = (uint8_t)(mir_due > i ? mir_due - i : 0u);
                 return;
+            }
             most = most - 7u < MIR_MSG ? most - 7u : MIR_MSG;
         }
         mir_slot[s].sent = (uint16_t)h;
         n = used;
     }
+    mir_due = 0;
     if (n)
         ctl_emit(to, LCP_MSG_CHUNK, b, n, 0);
 }
@@ -1890,10 +1902,10 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_WATCH: {
         uint32_t s = a[0];
         if (na < 4u) {
-            uint8_t m[8] = {MIR_ID & 0x7Fu, MIR_ID >> 7, s ? MIR_SLOTS : 0u};
-            uint32_t ms = plat_ms();
-            if (s < 2u)                              /* (2: only what its clock says) */
+            if (s < 2u)                              /* (2: only what its clock says, and whether it is on) */
                 ctl_mirror_set(s != 0);
+            uint8_t m[8] = {MIR_ID & 0x7Fu, MIR_ID >> 7, mir_on ? MIR_SLOTS : 0u};
+            uint32_t ms = plat_ms();
             for (int i = 3; i < 8; i++, ms >>= 7)
                 m[i] = (uint8_t)ms;
             m[7] |= (uint8_t)(LOOM_CARD << 4);       /* (the clock's last bits, and the edition) */

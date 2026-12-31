@@ -11,7 +11,7 @@
 static struct {
     int (*feed)(int, const uint8_t *, int), (*frame)(uint32_t), (*ask)(uint8_t *), (*waits)(void);
     const int16_t *(*list)(void);
-    void (*reset)(void), (*play)(void), (*peaks)(const uint16_t *);
+    void (*reset)(void), (*play)(void), (*peaks)(const uint16_t *, uint32_t);
     const uint32_t *stats;                          /* (frames left halfway) */
     const uintptr_t *seen;                          /* (reads of what no chunk has) */
     uint16_t (*px)[240 * 240];                      /* what its pages draw, and its list played back (core/gfx_play.h) */
@@ -27,6 +27,7 @@ static struct {
     long frames, settled, bad, list_bad, waited, tx, rx, msgs;
     int worst, list_worst, wait_ms;
     uint32_t told, asked;                           /* the FM-1 answered; when it was asked to */
+    int drew, old;                                  /* something drawn since the link; or not, and it said it waits for nothing */
     struct { long n, bad, stuck; int worst; } page[128];   /* (stuck: neither picture moved for STUCK_MS, or a pixel of a still page is wrong so long) */
 } hm;
 #define HM_BLE 96                                    /* (controller.c CTL_BQ: what waits for Bluetooth at most) */
@@ -41,7 +42,7 @@ static void hm_send(const uint8_t *a, uint32_t n, uint8_t cmd)
 }
 static void hm_link(void)                           /* as the app when it links: hello, and the mirror on */
 {
-    hm.quiet = 0, hm.told = 0, hm.asked = plat_ms();
+    hm.quiet = 0, hm.told = hm.drew = 0, hm.asked = hm.lacks = plat_ms();   /* (no link: nothing to wait for yet) */
     hm.at = hsx_n, hm.asks_r = hm.asks_w;
     for (int i = 0; i < 8; i++)
         hm.had[i] = hsx_n;
@@ -59,7 +60,8 @@ static void hm_out(void)
     if (!f)
         return;
     fprintf(f, "%ld %ld %ld %d %ld %d %ld %ld %ld %ld %d %u\n", hm.frames, hm.settled, hm.bad, hm.worst, hm.list_bad, hm.list_worst,
-            hm.waited, hm.tx, hm.msgs, hm.rx, hm.told || !plat_usb_session() ? hm.wait_ms : 9999, *hm.stats);   /* (never answered: a fault) */
+            hm.waited, hm.tx, hm.msgs, hm.rx, (hm.told || !plat_usb_session()) && !hm.old ? hm.wait_ms : 9999, *hm.stats);
+    /* (never answered, or the last link's picture given for this one's: a fault) */
     for (int i = 0; i < hm.nwaits; i++)
         fprintf(f, "%d:%d%c", hm.waits_ms[i], hm.waits_at[i], i == hm.nwaits - 1 ? '\n' : ' ');
     if (!hm.nwaits)
@@ -153,8 +155,9 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     if (hsx_n > HSX_KEEP / 2u && hm.at == hsx_n)
         hsx_n = hm.at = 0, memset(hm.had, 0, sizeof hm.had);
     if (!hm.rec)
-        hm.peaks(ui_peak);                          /* (the meters come rounded: compared as they are) */
+        hm.peaks(ui_peak, pic_f);                   /* (the meters come rounded; the pictures' clock is each side's own) */
     const int words = hm.frame(plat_ms());
+    hm.drew |= words > 0, hm.old |= !hm.drew && !hm.waits();
     if (hm.rec) {
         uint32_t h = 2166136261u;
         const uint8_t *l = (const uint8_t *)hm.list();
@@ -204,10 +207,11 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
         return;
     }
     /* since when each pixel differs: a wrong step beside a playhead that moves on. Only on the pages of the sequencer,
-     * where nothing runs by itself (an LFO's wave, a kit's flashes fading, the meters: each side has its own) */
+     * where nothing runs by itself (an LFO's wave, a kit's flashes fading, the meters: each side has its own; Arrange's
+     * fall from the top when it is drawn within 250 ms of a start, as only this one can) */
     static uint32_t odd[240 * 240];
-    const int still = lst.open || ui.page <= P_EUC || (ui.page >= P_PLAYERS && ui.page <= P_WEAVE) || ui.page == P_THROWS ||
-                      ui.page == P_MOD || ui.page == P_NOFX;
+    const int still = lst.open || (ui.page <= P_EUC && (ui.page != P_ARRANGE || plat_ms() > 2500u)) || ui.page == P_THROWS ||
+                      (ui.page >= P_PLAYERS && ui.page <= P_WEAVE) || ui.page == P_MOD || ui.page == P_NOFX;
     for (int i = 0; i < 240 * 240; i++)
         odd[i] = !still || fb[i] == hm.px[0][i] ? 0 : odd[i] ? odd[i] : hm.quiet < 2 ? 0 : plat_ms();
     if (hm.quiet < 2)

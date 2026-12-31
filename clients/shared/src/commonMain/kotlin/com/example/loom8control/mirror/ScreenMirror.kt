@@ -72,6 +72,11 @@ class ScreenMirror(
         restart()
     }
 
+    /** The FM-1 said hello again on a link that was silent: it may have dropped its side meanwhile, the mirror with it. */
+    fun onHelloAgain() {
+        if (core != null) send(LcpConstants.CMD_WATCH, intArrayOf(2))
+    }
+
     private fun restart() {
         core = null
         askedMs = Long.MIN_VALUE
@@ -94,7 +99,11 @@ class ScreenMirror(
     }
 
     private fun onInfo(body: ByteArray, nowMs: Long) {
-        if (body.size < INFO_BYTES || body[2].toInt() == 0) return // (the answer to turning it off)
+        if (body.size < INFO_BYTES) return
+        if (body[2].toInt() == 0) { // off there: the answer to turning it off, or the FM-1 forgot
+            if (core != null) restart()
+            return
+        }
         core?.let {
             if (it.feed(LcpConstants.MSG_MIRROR_INFO, body) != MirrorCore.Fed.RUNNING) restart()
             return

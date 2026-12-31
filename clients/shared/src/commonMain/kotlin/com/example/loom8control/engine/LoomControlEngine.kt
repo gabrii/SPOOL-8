@@ -1438,6 +1438,7 @@ class LoomControlEngine(
                 val slot = b(msg, 16)
                 val newRev = b(msg, 17)
                 lastSyncRxMs = nowMs
+                if (link == LinkStatus.LINKED) mirror.onHelloAgain()
                 if (link != LinkStatus.LINKED) {
                     if (link != LinkStatus.SYNCING) mirror.onLinked(caps)
                     projGen = gen
