@@ -3,8 +3,9 @@
 // part of the package read back as an FM-1 reads it, the resource region after it, and what step 2 (backup.js) puts in the
 // file from the backup page's own code (tests/host/backup_web.mjs tests that). What the update loader does with it
 // is fm1-base's to test (base/tests/installer_fast_test.mjs, against the real one), and LOOM-8's sounds are
-// tests/host/install_web.mjs's.
+// tests/host/install_web.mjs's. And the chords the Features page plays (chords.c), against the firmware's names and the manual.
 //   node tests/host/installer_page_test.mjs
+import { execFileSync } from "node:child_process";
 import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -162,6 +163,19 @@ async function backup() {
   check(same(std.bars, [null, 50]) && std.said.length === 2 && !std.link.open, "its progress said, the FM-1 let go of after");
   check(same(sd.file, [5, "LSD11"]) && sd.notes.length === 3, "of LOOM-8 SD: its mark, and what isn't in it said");
   check(bad.err === "gone" && !bad.link.open, "one that fails: said, the FM-1 let go of");
+}
+// ---- the Features page's chords
+{
+  const exe = path.join(path.dirname(file), "chords"), at = (f) => path.join(ROOT, f), text = (f) => readFileSync(at(f), "utf8");
+  execFileSync(process.env.CC || "cc", ["-I", at("app/seq"), "-o", exe, at("tools/installer_page/chords.c"), at("app/seq/pattern.c")]);
+  const sets = JSON.parse(execFileSync(exe, { encoding: "utf8" })), all = sets.flatMap(([, chords]) => chords);
+  const words = (src, table) => src.match(new RegExp(`${table}[^"{]*([^;]*);`))[1].match(/"[^"]*"/g).join();
+  const app = text("app/pages.c"), page = text("tools/installer_page/chords.c");
+  check(words(app, "NAMES\\(CH_SUF,") === words(page, "SUF\\[CQ_N - 1\\] = ") && words(app, "NAMES\\(NOTE_NAME,") === words(page, "NOTE\\[12\\] = "), "chords: the notes' and the chords' names are the FM-1's");
+  check(sets.length === 24 && all.length === 192 && all.every(([name, notes, next]) => name && notes.length > 2 && notes[0] > 52 && next.toString(2).replaceAll("0", "").length <= 3),
+    "chords: 24 sets of eight, three to go on to at most");
+  const NOTE = JSON.parse(`[${words(page, "NOTE\\[12\\] = ")}]`), row = text("docs/MANUAL.md").match(/^chord  (C4 E4 G4 .*)$/m)[1].split("|").map((c) => c.trim());
+  check(sets[0][0] === "pop 1" && same(sets[0][1].map(([, notes]) => notes.map((n) => NOTE[n % 12] + (Math.floor(n / 12) - 1)).join(" ")), row), "chords: pop 1 as the manual has it");
 }
 await Promise.all([whole(), fromStock(), cutOff(), region(), backup()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");

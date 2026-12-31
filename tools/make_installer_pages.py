@@ -6,7 +6,7 @@ app/web/install_*.js), and LOOM-8's own samples and backup pages under this site
 
 Outputs:
   .nojekyll, index.html, app.webp, ipad.webp, ipad-pads.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
-  features/                          what it adds to LOOM-8 (tools/installer_page/features.html)
+  features/                          what it adds to LOOM-8 (tools/installer_page/features.html), with its chords to play (chords.js, chords.c)
   screens.json                       the FM-1's screens that both play (tools/installer_page/make_screens.mjs)
   firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
   firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
@@ -34,6 +34,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 from urllib.parse import quote
@@ -285,15 +286,37 @@ def demo(up):
             '<button class="pause plain" type="button">Pause</button></div></div>')
 
 
+def chord_sets():
+    """the FM-1's sets of chords (tools/installer_page/chords.c, from the firmware's own table), as JSON"""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([os.environ.get("CC", "cc"), "-I", str(SRC / "app" / "seq"), "-o", f"{tmp}/chords", str(PAGE / "chords.c"), str(SRC / "app" / "seq" / "pattern.c")], check=True)
+        return subprocess.run([f"{tmp}/chords"], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def chords(sets):
+    """the FM-1's keys, to play the sets on (chords.js): buttons for the eight with chords, from its first, an F"""
+    names = [name.rsplit(" ", 1)[0] for name, _ in json.loads(sets)[::3]]
+    tabs = [f'<div role="group" aria-label="{label}">' + "".join(f'<button type="button" data-{to}>{name}</button>' for name in some) + "</div>"
+            for label, to, some in (("Which kind of set", "family", names), ("Which of the three", "third", (1, 2, 3)))]
+    keys, white = [], 0
+    for k in range(27):
+        black = (k + 5) % 12 in (1, 3, 6, 8, 10)
+        at = f'data-k="{k}" style="--x: {2 * white - black}"' + (' class="black"' if black else "")
+        keys.append(f'<button type="button" {at}><small>{k + 1}</small><b></b></button>' if k < 8 else f'<span {at}></span>')
+        white += not black
+    return (f'<div class="chords"><div class="tabs">{"".join(tabs)}</div><div class="keys">{"".join(keys)}</div><div class="told"><p class="said" aria-live="polite"></p>'
+            '<p><span><i></i>Plays a chord</span><span><i class="more"></i>Goes well next</span><span><u>Name</u> From another key</span></p></div></div>')
+
+
 def features(index, fill):
     """features/: its text (features.html) between the header and the footer of index.html, as filled in, and with its styles"""
     text = (PAGE / "features.html").read_text(encoding="utf-8")
     text = re.sub(r"(?s)<main>.*</main>", lambda m: whole_names(m.group(0)), text)
     cut = lambda begin, end: re.sub(r'href="(?![a-z]+:)(?:\./)?', 'href="../', re.search(rf"(?s){begin}.*?{end}", index).group(0))
-    here = {"CSS": re.search(r"(?s)<style>\n(.*?)</style>", index).group(1).replace("url(Barlow", "url(../Barlow"), "DEMO": demo("../"),
+    here = {"CSS": re.search(r"(?s)<style>\n(.*?)</style>", index).group(1).replace("url(Barlow", "url(../Barlow"), "DEMO": demo("../"), "CHORDS": chords(sets := chord_sets()),
             "HEADER": cut("<header ", "</header>").replace('href="../features/"', 'href="./" aria-current="page"'), "FOOTER": cut("<footer ", "</footer>")}
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: {**fill, **here}[m.group(1)], text)
-    return text.replace("/*SCREENS*/", fill["SCREENS"])
+    return text.replace("/*SCREENS*/", fill["SCREENS"]).replace("/*CHORDS*/", (PAGE / "chords.js").read_text(encoding="utf-8").replace("/*SETS*/[]", sets))
 
 
 def redirect(to):

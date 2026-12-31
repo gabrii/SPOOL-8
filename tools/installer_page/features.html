@@ -38,16 +38,45 @@
   .points > .broad { grid-column: 1 / -1; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: 1rem 2.4rem; padding-top: 1.4rem; }
   .broad > img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 12px; }
   .broad > div { max-width: 44rem; }
-  .broad b { color: var(--ink); }
+  .points b { color: var(--ink); }
   .both { margin-top: 1.1rem; font-size: .95rem; color: var(--muted); }
   .both img { display: block; width: 100%; height: auto; margin: .3rem 0 .8rem; border-radius: 8px; }
   .both b { display: block; color: var(--ink); }
   .wire { max-width: 40rem; }
+  /* the FM-1's keys, to play its chords (chords.js): 16 white ones and the black ones between them, or only the 8 with chords */
+  .chords { --glow: #56565f; --name: 1.5cqw; margin-top: 2.4rem; container-type: inline-size; }   /* (the longest name, Bb7sus4, fits its key) */
+  .chords .tabs { gap: 8px 1.6rem; margin: 0; }
+  .chords .tabs > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chords .tabs button { --track: #f4c83c; }
+  .keys { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 7px 0; margin: 1.1rem 0 1rem; padding: 14px 11px; border: 1px solid var(--rule); border-radius: 22px; background: #26262c;
+          touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .keys > * { grid-column: calc(var(--x) + 1) / span 2; grid-row: 2; height: 7.4rem; margin: 0 3px; padding: .5rem 0 .7rem; border-radius: 12px; background: #101014; color: #a2a2aa; cursor: pointer;
+              display: flex; flex-direction: column; justify-content: space-between; align-items: center; box-shadow: none; }
+  .keys > .black { grid-row: 1; height: 5rem; }
+  .keys > :hover { filter: none; }
+  .keys small { font: 500 .85rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; opacity: .75; }
+  .keys b { font: 700 min(1.05rem, var(--name))/1.3 "Barlow Semi Condensed", "Barlow", sans-serif; color: inherit; }
+  .keys .borrowed b { box-shadow: 0 2px; }
+  .keys [data-lit=glow] { background: var(--glow); color: #fff; }
+  .keys [data-lit=more] { background: #ebebee; color: #101014; box-shadow: 0 0 16px rgb(235 235 238 / .35); }
+  .keys [data-lit=full] { background: #f4c83c; color: #101014; box-shadow: 0 0 20px rgb(244 200 60 / .5); }
+  .told { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2.4rem; font-size: .95rem; color: var(--muted); }
+  .told p { margin: 0; }
+  .told .said { font-size: 1.125rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .told i { display: inline-block; width: .85em; height: .85em; margin-right: .4em; border-radius: 3px; vertical-align: -.08em; background: var(--glow); }
+  .told i.more { background: #ebebee; }
+  .told p + p { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+  .told span { white-space: nowrap; }
   .fixes { margin: 1rem 0 0; padding-left: 1.2rem; max-width: 46rem; }
   .fixes li { margin-bottom: .5rem; }
   .last { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2.4rem; }
   .jump a:focus-visible { border-radius: 2rem; }
-  @media (max-width: 60rem) { .points.three { grid-template-columns: 1fr; } }
+  @media (max-width: 60rem) {
+    .points.three { grid-template-columns: 1fr; }
+    .chords { --name: 4.4cqw; }
+    .keys { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: 34rem; }
+    .keys > :not(button) { display: none; }
+  }
   @media (max-width: 44rem) {
     .intro { padding-block: 2.6rem 2rem; }
     .part { padding-block: 3.5rem; }
@@ -129,11 +158,6 @@
     <h2>On the FM-1 itself</h2>
     <p>These are there with nothing connected.</p>
     <div class="points">
-      <div class="broad" id="chords" style="--c: #f4c83c"><img src="../manual/img/screen-chords.png" width="480" height="480" loading="lazy" alt="The FM-1's Chords page: eight chords laid out as its keys, each with its name, and four knobs: set, root, type and inversion.">
-        <div><h3>Chords on the first 8 keys</h3><p>A Chords page under <span class="nb">ARP</span>, for the synth tracks and for the conductor. It has 24 sets of eight chords that go together: pop, ballad, soul, lofi, jazz, cinema, house and dark, three of each. On a track you can change each chord's root, type and inversion. A track with a set stops following the conductor.</p>
-        <p>A set on the conductor moves the tracks that follow it, and makes the scene's scale major or minor to match. FOLLOWS COND has a new choice, <b>chord</b>: one key plays the conductor's whole chord. So has Tartan's CHORD: <b>notes</b> makes one chord of the keys you hold.</p>
-        <p>A step holds up to eight notes, where LOOM-8's holds four. Five or more have to be within two octaves.</p>
-        <p>The sets are those of <a href="https://github.com/abektes/a22" target="_blank" rel="noopener">A22<span class="sr"> (opens in a new tab)</span></a>, by abektes. <a href="../manual/#chords">How to use them</a> is in the manual.</p></div></div>
       <div style="--c: #ff5caa"><h3>Choices look like switches</h3><p>A knob that picks from a list shows a piece sliding along a track, the same for two choices or fifty.</p>
         <div class="both"><span>LOOM-8</span><img src="knobs-loom.webp" width="960" height="200" alt="Four knobs. Mode, a choice, has a dot for each one."><b>With Control</b><img src="knobs-control.webp" width="960" height="200" alt="The same knobs. Mode has a piece at one end of a track."></div></div>
       <div style="--c: #28ccc0"><h3>Chance fills up</h3><p>A step's chance and the arpeggiator's rate are more or less of something, so they have a bar, as amounts do.</p>
@@ -147,7 +171,25 @@
     </div>
   </section>
 
-  <section class="part in" id="fixes" style="padding-top: 0">
+  <section class="part screen" id="chords">
+    <div class="in">
+      <h2>A whole chord under one finger</h2>
+      <p>The FM-1's first 8 keys can each play a chord, from a set of eight that go together. Try them here: press a key, then one that glows brighter.</p>
+      {{CHORDS}}
+      <div class="points">
+        <div class="broad" style="--c: #f4c83c"><img src="../manual/img/screen-chords.png" width="480" height="480" loading="lazy" alt="The FM-1's Chords page: eight chords laid out as its keys, each with its name, and four knobs: set, root, type and inversion.">
+          <div><h3>24 sets, and yours</h3><p>They are on the Chords page, under <span class="nb">ARP</span>: pop, ballad, soul, lofi, jazz, cinema, house and dark, three of each, in the key of your scene. Each synth track can have its own, played with the track's sound.</p>
+          <p>Change a chord's root, type or inversion, and the set is kept as your own.</p>
+          <p>The sets are those of <a href="https://github.com/abektes/a22" target="_blank" rel="noopener">A22<span class="sr"> (opens in a new tab)</span></a>, by abektes. <a href="../manual/#chords">How to use them</a> is in the manual.</p></div></div>
+        <div style="--c: #ff5caa"><h3>One key moves the band</h3><p>Choose a set on the conductor, and each key changes the chord of every track that follows it. The scene's scale turns major or minor to match.</p><p>A track that follows in the new way, <b>chord</b>, plays that whole chord from a single note.</p></div>
+        <div style="--c: #28ccc0"><h3>Straight into a pattern</h3><p>Hold <span class="nb">SEQ</span>, press a chord, let go and tap a step. You can record them as you play, too.</p><p>A step holds up to eight notes, where LOOM-8's holds four. Five or more have to be within two octaves.</p></div>
+        <div style="--c: #6898ff"><h3>An arpeggio from one key</h3><p>Set Players to arp, and it runs through the chord while you hold its key. The other keys light up with each note as it plays.</p></div>
+        <div style="--c: #ff8840"><h3>With Tartan too</h3><p>Tartan makes a chord of every note by itself. With its CHORD at <b>notes</b>, it plays the ones of your set.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part in" id="fixes">
     <h2>Fixes</h2>
     <p>Small faults of LOOM-8's that are put right here.</p>
     <ul class="fixes">
@@ -178,7 +220,7 @@
     <h2>What stays the same</h2>
     <div class="points" style="margin-top: 2rem">
       <div><h3>The sound</h3><p>The engines, effects, presets and kits are LOOM-8's, unchanged but for Tartan's part in the chords.</p></div>
-      <div><h3>Your projects</h3><p>The format is LOOM-8's. A project made in one opens in the other, as long as they are of the same version. Only a step of five notes or more plays other notes in LOOM-8.</p></div>
+      <div><h3>Your projects</h3><p>The format is LOOM-8's. A project made in one opens in the other, as long as they are of the same version. Three things of the chords play differently in LOOM-8: a step of five notes or more, a track that follows the conductor as <b>chord</b>, and Tartan at <b>notes</b>.</p></div>
       <div><h3>The manual</h3><p>Names and pages are LOOM-8's, but for Chords. <a href="../manual/">The manual</a> is LOOM-8's too, with the chords, the step lengths and the keys' lights as they are here.</p></div>
       <div><h3>Playing without the app</h3><p>The FM-1 sends nothing for the app until the app connects.</p></div>
     </div>
@@ -189,6 +231,7 @@
 {{FOOTER}}
 <script type="module">
 /*SCREENS*/
+/*CHORDS*/
 </script>
 </body>
 </html>
