@@ -142,6 +142,7 @@ body { padding-top: 0; }
 .lc-top .lc-brand svg { height: 1.4rem; width: auto; }
 .lc-top .lc-brand i { font: 400 1em "Barlow", sans-serif; letter-spacing: .09em; color: #a2a2aa; }
 .lc-top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; }
+@media (max-width: 53rem) { .lc-top > div { column-gap: 1rem; } .lc-top nav { column-gap: .9rem; } }
 @media (max-width: 40rem) { .lc-top nav { margin-left: 0; } }
 </style>
 """ % (loom_site.tokens(COLORS["light"]), loom_site.tokens(COLORS["dark"]))
@@ -150,7 +151,7 @@ body { padding-top: 0; }
 def shared(text, here, news, repo):
     """one of LOOM-8's pages as a page of this site; here: its folder"""
     up = "../" * here.count("/")
-    links = [(up + "#install", "Install"), (up + "#app", "App"), (up + "samples/", "Samples"), (up + "backup/", "Backup"), (news, "What's new"), (repo, "Source")]
+    links = [(up + "#install", "Install"), (up + "#app", "App"), (up + "samples/", "Samples"), (up + "backup/", "Backup"), (f"{repo}/{MANUAL}", "Manual"), (news, "What's new"), (repo, "Source")]
     nav = "".join(f'<a href="{to}"' + (' aria-current="page"' if to == up + here.split("/")[0] + "/" else "") + f">{name}</a>" for to, name in links)
     top = (f'<header class="lc-top"><div><a class="lc-brand" href="{up}">{draw.mark()}<span>LOOM-8 <i>CONTROL</i></span></a>'
            f'<nav aria-label="LOOM-8 Control">{nav}</nav></div></header>')
@@ -233,7 +234,7 @@ def page(version, release, base, builds, conf, day, backup):
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
         **{f"WARP_{n}": draw.warp(n) for n in (1, 2, 3)},
-        "LOOM": LOOM, "REPO": repo, "NEWS": f"{repo}/releases/tag/lc-{release}",
+        "LOOM": LOOM, "REPO": repo, "MANUAL": f"{repo}/{MANUAL}", "NEWS": f"{repo}/releases/tag/lc-{release}",
         "DIFF": repo + "#differences-from-upstream", "FM1": FM_1, "MCARD": M_CARD, "APC": APC_KEY_25,
         "LINKEDIN": LINKEDIN,
         "ART_FM1": draw.alone(draw.fm1, draw.FM1_W, draw.FM1_H, 240), "ART_APC": draw.alone(draw.apc, draw.APC_W, draw.APC_H, 320),
