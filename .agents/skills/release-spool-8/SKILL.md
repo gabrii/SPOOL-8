@@ -1,15 +1,15 @@
 ---
 name: release-spool-8
 description: >-
-  Build, package, and publish a LOOM-8 Control release: Standard and SD Card firmware
-  packages, signed Android APK, SHA256SUMS, GitHub Release under the lc-* tag convention,
+  Build, package, and publish a SPOOL-8 release: Standard and SD Card firmware
+  packages, signed Android APK, SHA256SUMS, GitHub Release under the spool-* tag convention,
   and the updated GitHub Pages site. Use when the user asks to cut or publish a
-  new LOOM-8 Control release.
+  new SPOOL-8 release.
 ---
 
-# Release LOOM-8 Control
+# Release SPOOL-8
 
-Follow this runbook to publish a complete **LOOM-8 Control** release (firmware + Android APK + GitHub Release + site).
+Follow this runbook to publish a complete **SPOOL-8** release (firmware + Android APK + GitHub Release + site).
 
 > **Execution, Review & Release Ownership:** Delegate mechanical builds, APK compiles, checksums, and flashing to **fresh single-use cheaper subagents** *(Antigravity: `flash`; Claude Code: **Haiku** for builds/verification/flashing, **Sonnet** for routine edits)*. The main/stronger model *(Antigravity main model; Claude Code **Opus**)* reviews all build sizes/checksums and authors the release notes. Whenever restoring FM-1 backups over USB, use `tools/perf/verify_hw.py` (`FM1B_AUTO_RESTORE=1` restorer, zero physical `SEL` presses — never enable `FM1B_AUTO_RESTORE` in release builds).
 
@@ -17,12 +17,15 @@ Follow this runbook to publish a complete **LOOM-8 Control** release (firmware +
 
 - **Version string:** `<upstream_ver>` (e.g. `0.43`) or `<upstream_ver>-rc<N>` for pre-releases (e.g. `0.43-rc1`).
 - **New apps for the same firmware:** `<upstream_ver>-<N>` (e.g. `0.45-2`). Its firmware files are the last release's own, neither built again nor
-  renamed (compare them with its `SHA256SUMS`); the APK and the IPA are new and carry the release's name; the site is
+  changed (compare them with its `SHA256SUMS`); the APK and the IPA are new and carry the release's name; the site is
   `tools/publish_installer.sh 0.45 0.45-2`.
-- **Git tag:** **`lc-<version>`** (e.g. `lc-0.43`).
+- **Git tag:** **`spool-<version>`** (e.g. `spool-0.48`). Until 0.47-3 they were `lc-<version>`, with the name LOOM-8 Control: those tags, releases and
+  files stay as they are, and the site reads both.
   - **Never** use a `v*` tag on `gabrii/SPOOL-8` — `v[0-9]*` triggers upstream's `.github/workflows/release.yml`.
-- **Release title:** `LOOM-8 Control <version>`.
+- **Release title:** `SPOOL-8 <version>`.
 - Always pass the exact `<version>` string to `./build.sh --release <version>` because `<version>` is embedded inside `loom.bin` (`VERSION 0.43`).
+- **Files:** the build's are called `loom-*`, after upstream's `name` in `app/fm1.toml`; a release's are `spool-8-<version>.fwsc`, `spool-8-sd-<version>.fwsc`, each
+  with its `-res.bin`, and `spool-8-<version>.apk` (step 4 copies them under these names).
 
 ## Environment Defaults
 
@@ -90,36 +93,36 @@ invite goes in `TESTFLIGHT` in `tools/make_installer_pages.py`, with its QR code
 ### 4. Assemble Release Assets, Tag, and Publish GitHub Release
 
 ```sh
-REL_DIR="/tmp/loom-release-$VER"
+REL_DIR="/tmp/spool-release-$VER"
 APK_PATH="clients/android/app/build/outputs/apk/release/app-release.apk"
 
 rm -rf "$REL_DIR" && mkdir -p "$REL_DIR"
-cp "app/build/loom-$VER.fwsc" "$REL_DIR/"
-cp "app/build/loom-$VER-res.bin" "$REL_DIR/"
-cp "app/build/loom-card-$VER.fwsc" "$REL_DIR/"
-cp "app/build/loom-card-$VER-res.bin" "$REL_DIR/"
-cp "$APK_PATH" "$REL_DIR/loom-control-$VER.apk"
+cp "app/build/loom-$VER.fwsc" "$REL_DIR/spool-8-$VER.fwsc"
+cp "app/build/loom-$VER-res.bin" "$REL_DIR/spool-8-$VER-res.bin"
+cp "app/build/loom-card-$VER.fwsc" "$REL_DIR/spool-8-sd-$VER.fwsc"
+cp "app/build/loom-card-$VER-res.bin" "$REL_DIR/spool-8-sd-$VER-res.bin"
+cp "$APK_PATH" "$REL_DIR/spool-8-$VER.apk"
 
 (cd "$REL_DIR" && shasum -a 256 \
-  "loom-$VER.fwsc" "loom-$VER-res.bin" \
-  "loom-card-$VER.fwsc" "loom-card-$VER-res.bin" \
-  "loom-control-$VER.apk" > SHA256SUMS)
+  "spool-8-$VER.fwsc" "spool-8-$VER-res.bin" \
+  "spool-8-sd-$VER.fwsc" "spool-8-sd-$VER-res.bin" \
+  "spool-8-$VER.apk" > SHA256SUMS)
 
-git tag -a "lc-$VER" -m "LOOM-8 Control $VER"
-git push origin "lc-$VER"
+git tag -a "spool-$VER" -m "SPOOL-8 $VER"
+git push origin "spool-$VER"
 
 # Add --prerelease for -rc releases; omit for stable releases.
 # Note: avoid bare "#N" commit indices in notes so GitHub does not auto-link unrelated issues.
-gh release create "lc-$VER" \
+gh release create "spool-$VER" \
   -R gabrii/SPOOL-8 \
   --verify-tag \
-  --title "LOOM-8 Control $VER" \
+  --title "SPOOL-8 $VER" \
   --notes "<release notes covering upstream changes, LCP adaptations, Android changes, and asset list>" \
-  "$REL_DIR/loom-$VER.fwsc" \
-  "$REL_DIR/loom-$VER-res.bin" \
-  "$REL_DIR/loom-card-$VER.fwsc" \
-  "$REL_DIR/loom-card-$VER-res.bin" \
-  "$REL_DIR/loom-control-$VER.apk" \
+  "$REL_DIR/spool-8-$VER.fwsc" \
+  "$REL_DIR/spool-8-$VER-res.bin" \
+  "$REL_DIR/spool-8-sd-$VER.fwsc" \
+  "$REL_DIR/spool-8-sd-$VER-res.bin" \
+  "$REL_DIR/spool-8-$VER.apk" \
   "$REL_DIR/SHA256SUMS"
 
 rm -rf "$REL_DIR"
@@ -129,13 +132,13 @@ Verify the published release shows all 6 assets and zero leftover drafts:
 
 ```sh
 gh release list -R gabrii/SPOOL-8
-gh release view "lc-$VER" -R gabrii/SPOOL-8 --json tagName,name,isPrerelease,assets
+gh release view "spool-$VER" -R gabrii/SPOOL-8 --json tagName,name,isPrerelease,assets
 ```
 
-### 5. Publish the Site (gabrii.com/loom)
+### 5. Publish the Site (gabrii.com/spool)
 
 After the release, as the page links to its APK (the script checks that it's there). The app in a browser goes with it, to
-<https://gabrii.com/loom/app/>:
+<https://gabrii.com/spool/app/>:
 
 ```sh
 clients/web/build.sh
@@ -143,16 +146,16 @@ clients/web/build.sh
 ```
 
 Between releases the same two commands, with the last release's `VER`, publish a changed page or browser app alone. The packages in
-`app/build/` have to be that release's own: compare them with its `SHA256SUMS` first.
+`app/build/` have to be that release's own: compare their sums with its `SHA256SUMS` first (their names differ).
 
 Its Features page (`tools/installer_page/features.html`) lists what this fork adds to LOOM-8: bring it up to date with the README's
 "Differences From Upstream" and with this release's changes, and take out of "Fixes" what upstream has fixed since. When the look of
 the FM-1's screens has changed, record the ones that both pages play again: `node tools/installer_page/make_screens.mjs` (its first
 lines say what to build before).
 
-It goes to the folder `loom/` of [gabrii/gabrii.github.io](https://github.com/gabrii/gabrii.github.io), which GitHub Pages serves as gabrii.com. This repository's own `gh-pages` branch only sends the address the page had until 0.45, <https://gabrii.github.io/fm1-loom-control/>, on to it: leave it as it is.
+It goes to the folder `spool/` of [gabrii/gabrii.github.io](https://github.com/gabrii/gabrii.github.io), which GitHub Pages serves as gabrii.com. The folder `loom/`, its address until 0.47-3, gets a page for each of the site's that goes on to the new one (`tools/forward_site.py`). This repository's own `gh-pages` branch only sends the address the page had until 0.45, <https://gabrii.github.io/fm1-loom-control/>, on to it: leave it as it is.
 
-The page, <https://gabrii.com/loom/>, connects, backs up (step 2, with the backup page's own code) and installs: it writes `loom-$VER.fwsc` or `loom-card-$VER.fwsc` (the person picks) over any firmware, checks the resource region (`loom-$VER-res.bin`, `loom-card-$VER-res.bin`, beside the packages in `app/build/`) and adds LOOM-8's sounds with upstream's own steps (`app/web/install_app.js`, `install_card.js`). Beside it, `manual/` is this tree's `docs/MANUAL.md` as a page (publish again after changing it), `changes/` is every release's notes without their Install and Files sections (publish again after editing them), and `samples/`, `samples/card/` and `backup/` are upstream's pages from this tree under our header, so publish from a tree whose backup format (`APP_BACKUP_VERSION`) and `PROJ_FORMAT` are the release's. It says "Updated to `$VER` on" the day the release was published. Once the app is in a store, put its address in `GOOGLE_PLAY` or `APP_STORE` in `tools/make_installer_pages.py`: the page's Android and iPhone buttons follow. Its source is `tools/installer_page/`; test it with `node tests/host/installer_page_test.mjs`. Both packages must carry their resource region (every `--release` build does).
+The page, <https://gabrii.com/spool/>, connects, backs up (step 2, with the backup page's own code) and installs: it writes `spool-8-$VER.fwsc` or `spool-8-sd-$VER.fwsc` (the person picks) over any firmware, checks the resource region (`loom-$VER-res.bin`, `loom-card-$VER-res.bin`, beside the packages in `app/build/`) and adds LOOM-8's sounds with upstream's own steps (`app/web/install_app.js`, `install_card.js`). Beside it, `manual/` is this tree's `docs/MANUAL.md` as a page (publish again after changing it), `changes/` is every release's notes without their Install and Files sections (publish again after editing them), and `samples/`, `samples/card/` and `backup/` are upstream's pages from this tree under our header, so publish from a tree whose backup format (`APP_BACKUP_VERSION`) and `PROJ_FORMAT` are the release's. It says "Updated to `$VER` on" the day the release was published. Once the app is in a store, put its address in `GOOGLE_PLAY` or `APP_STORE` in `tools/make_installer_pages.py`: the page's Android and iPhone buttons follow. Its source is `tools/installer_page/`; test it with `node tests/host/installer_page_test.mjs`. Both packages must carry their resource region (every `--release` build does).
 
 ### 6. Optional: Flash & Sanity-Check Attached FM-1
 

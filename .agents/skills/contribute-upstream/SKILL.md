@@ -171,7 +171,7 @@ EOF
 
 ### 7. Optional: Dogfooding an Open Upstream PR on Our Fork (`loom-control`)
 
-When the user wants to test an open upstream PR on real hardware alongside LOOM-8 Control:
+When the user wants to test an open upstream PR on real hardware alongside SPOOL-8:
 1. Branch off `origin/loom-control` in `/Users/gab/side/fm1-loom-controller` (`feat/merge-upstream-pr<N>`).
 2. Merge the upstream PR branch cleanly and remove any overlapping fork-only implementation of the same feature so our fork tracks the exact upstream proposal.
 3. Run fork host + LCP + Android + Standard/SD release checks, open & merge the fork PR targeting `loom-control`, and flash the FM-1.

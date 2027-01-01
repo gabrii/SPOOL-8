@@ -1,7 +1,7 @@
 ---
 name: ux-control-change
 description: >-
-  End-to-end cross-stack workflow for adding or changing LOOM-8 Control UX across the
+  End-to-end cross-stack workflow for adding or changing SPOOL-8 UX across the
   FM-1 firmware (LCP v1 & UI hooks), Android companion app (SpoolEngine, APC LEDs,
   dashboard, and animated Visual Guide), README spec, automated host/unit tests, and
   live FM-1 USB / Android ADB deployment. Use when changing APC Key 25 MK2 mappings,

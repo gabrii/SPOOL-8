@@ -1,20 +1,20 @@
-# LOOM-8 Control
+# SPOOL-8
 
-**Mirror LOOM-8's controls to your phone and an external controller.**
+**Mirror the FM-1's controls to your phone and an external controller.**
 
-A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), plus a companion app for external controllers, and [a few other changes](#differences-from-upstream).
+SPOOL-8 is made from Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), plus a companion app for external controllers, and [a few other changes](#differences-from-upstream).
 
 [![An FM-1, a phone with the app and an APC Key 25 MK2 side by side, playing the same drum pattern](https://img.youtube.com/vi/bbFwvlO99q8/maxresdefault.jpg)](https://youtu.be/bbFwvlO99q8)
 
 [▶ Watch it in action on YouTube](https://youtu.be/bbFwvlO99q8)
 
-- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>. Connect, back up, install: LOOM-8 Control, or LOOM-8 Control SD for an m-card or a USB drive, goes over any firmware, with LOOM-8's sounds, its drum breaks and its wavetables. Samples of your own go on later, from [the samples page](https://gabrii.com/loom/samples/) (or [LOOM-8 Control SD's](https://gabrii.com/loom/samples/card/)).
-- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/SPOOL-8/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it))
+- **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/spool>. Connect, back up, install: SPOOL-8, or SPOOL-8 SD for an m-card or a USB drive, goes over any firmware, with LOOM-8's sounds, its drum breaks and its wavetables. Samples of your own go on later, from [the samples page](https://gabrii.com/spool/samples/) (or [SPOOL-8 SD's](https://gabrii.com/spool/samples/card/)).
+- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/SPOOL-8/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it)). On Android, SPOOL-8 is another app than LOOM-8 Control, as it was called until 0.47-3: uninstall that one
 - **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
 - **Protocol Specification**: [Live Control Protocol (LCP v1)](#live-control-protocol-lcp-v1) (below)
-- **LOOM-8 Manual**: [gabrii.com/loom/manual](https://gabrii.com/loom/manual/), made from [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
+- **LOOM-8 Manual**: [gabrii.com/spool/manual](https://gabrii.com/spool/manual/), made from [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
-> Installing custom firmware is at your own risk. Back up your projects first: it's step 2 of the install, and [the backup page](https://gabrii.com/loom/backup/) restores them. [LOOM-8's installer](https://charlesvestal.github.io/fm1-loom/install/) takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
+> Installing custom firmware is at your own risk. Back up your projects first: it's step 2 of the install, and [the backup page](https://gabrii.com/spool/backup/) restores them. [LOOM-8's installer](https://charlesvestal.github.io/fm1-loom/install/) takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
 
 ## Supported Devices
 
@@ -35,7 +35,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 - **The FM-1's screen in the app**: the button with a small screen on it, at the top right, puts the page the FM-1 shows in the app, sharp at any size and in its small type, over the page's own four knobs, which can be tapped as ever. Beside it is a tab for each page of the button it is on, and over them `SEL`, which opens the page's menu; a swipe to the left or right turns to the next page or the one before. The header stays the app's (what the FM-1 says for a moment, such as `MUTED T1`, takes its place meanwhile), and `SEL`'s lists open in the app's own. It needs this firmware and an app of the same version ([how it works](#the-screen-mirror)).
 
   ![The app on a phone with the FM-1's screen in it: the Steps page of a kit, playing](docs/img/app-mirror.png)
-- **In a browser** (Chrome or Edge, on a computer: phones and tablets have the app) it is the same app with nothing to install, at <https://gabrii.com/loom/app/>: the FM-1 and the APC over USB, or the FM-1 over Bluetooth, which the browser asks about once. `Space` plays, `R` records, `1`–`8` pick a track, the arrows are the APC's, `Shift` is its Shift and the mouse wheel turns a knob (keyboards work with an iPad and a tablet too). It keeps the APC going behind other windows, and opens without a network once it was there. ([What works where](clients/web/README.md))
+- **In a browser** (Chrome or Edge, on a computer: phones and tablets have the app) it is the same app with nothing to install, at <https://gabrii.com/spool/app/>: the FM-1 and the APC over USB, or the FM-1 over Bluetooth, which the browser asks about once. `Space` plays, `R` records, `1`–`8` pick a track, the arrows are the APC's, `Shift` is its Shift and the mouse wheel turns a knob (keyboards work with an iPad and a tablet too). It keeps the APC going behind other windows, and opens without a network once it was there. ([What works where](clients/web/README.md))
 
   ![The same app in a browser's window, with a groove playing](docs/img/app-browser.png)
 
@@ -47,7 +47,8 @@ In step with upstream **v0.47** ([`284d9db`](https://github.com/charlesvestal/fm
 Personal tweaks, there with or without a controller, and not meant for upstream unless a line says so:
 
 - **Switch-style list-knob indicators (`app/pages.c`, mirrored in Android `KnobValueBar`)**: Discrete choice/list knobs render as a pill sliding inside a same-sized `6 px` rounded track with a `1.5 px` sub-pixel feathered outline (`K_LINE` border, `col_mix(K_LINE, K_PANEL, 8u)` inset, transparent `K_PANEL` interior) — proportional with shared end-circle overlap for `<= 5` options (so 2-option toggles look like hardware switches) and a minimum `2:1` pill (`12 × 6 px`) for `> 5` options. *([Proposed upstream](https://github.com/charlesvestal/fm1-loom/pull/109) and closed; upstream has its own design, a pill for each option or a thumb on a thin line: stays a difference of this fork.)*
-- **LOOM-8 Control boot splash (`app/app.c`)**: Two-strip boot splash displaying `CONTROL <version>` beneath the woven tracks so fork builds and versions are visually distinct at power-on.
+- **SPOOL-8's start screen (`app/app.c`)**: the name, a spool wound with the eight tracks' colors, and the version under it. Until 0.47-3 it was upstream's, with `CONTROL <version>` under the woven tracks.
+- **SPOOL-8 over USB (`app/fm1.toml`, `tools/card_conf.py`)**: the computer shows `SPOOL-8 FM-1`, or `SPOOL-8 SD FM-1`. What the FM-1 answers a program stays `LOOM-8 <version>` (the `HELLO` of fm1-base's screen reader, `SB_INFO` in `app/samples.c`), as upstream's pages find it by that; and its packages keep upstream's identity, so that either firmware installs over the other and takes its backups.
 - **Playing notes on the keys (`app/ui.c`)**: Upstream LOOM-8 lights the notes the selected track plays only on Players; here the keys light them on EDIT, ENV, FX and LFO too, with no key held. Not for kits, nor on Throws, Weave, Mix, the steps or Arrange. *(Proposed upstream and declined: stays a difference of this fork.)*
 - **Conductor-snap key LEDs (`app/ui.c`)**: Lights sounding/Conductor-snapped pitches full and pressed keys dim via `play_m` across all melodic pages (not just Players), including Steps while freeplay or external keys are held. *(Proposed upstream and closed, as the lights stay with Players there: stays a difference of this fork.)*
 - **A kit's keys while it plays (`app/ui.c`)**: on Steps and EDIT each black key lights as its sound plays, the one chosen like the others; it is lit steadily only when stopped. Upstream it stays lit and goes dark for its own hits. The white keys show its steps either way.
@@ -61,7 +62,7 @@ Personal tweaks, there with or without a controller, and not meant for upstream 
 - **Chords on the first 8 keys (`app/seq/padsets.h`, `app/pages.c`, `app/ui.c`)**: a Chords page under `ARP`, for each instrument and for COND, with 24 sets of eight chords that go together, from [A22](https://github.com/abektes/a22) by abektes. With it come steps of up to eight notes, `chord` in FOLLOWS COND and `notes` in Tartan's CHORD. An instrument with a set stops following COND, a set on COND makes the scene's scale major or minor to match, and a Tartan track that follows in `chord` plays COND's chord whatever its CHORD. *(Suggested upstream, and left out there.)*
 
 ### Wording
-- **On the FM-1**: every name, message and hint is upstream's (`app/words.tsv` has one line more), but for three: the boot splash says `CONTROL <version>`, a step's `LENGTH` can be `1 step`, which upstream has no way to set by tapping, and the chords have words of their own.
+- **On the FM-1**: every name, message and hint is upstream's (`app/words.tsv` has one line more), but for three: the start screen has this fork's name, a step's `LENGTH` can be `1 step`, which upstream has no way to set by tapping, and the chords have words of their own.
 - **In the app**: knobs, values, presets and `SEL` lists are sent by the FM-1, so they are its own words. Pages, tracks, engines and drums are named in the app, the same as on the FM-1 (`test_app_names` in `tests/host/controller_test.py` checks it). What differs:
   - Preset names are lowercase in the track list, and only there.
   - A special track's full name is next to its tag: `Conductor`, `Throws`, `Weave`, `Modulation`.
@@ -82,18 +83,18 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 
 | File | What |
 | --- | --- |
-| `app/app.c`, `app/project.c` | The controller's code included, its SysEx read, and word of a project opened |
+| `app/app.c`, `app/project.c` | The start screen, the controller's code included, its SysEx read, and word of a project opened |
 | `app/app.h` | The volume a controller sets (`app_gain`), on top of the `MASTER` knob |
 | `app/engine.c`, `app/engine.h`, `app/midicc.c` | SysEx over Bluetooth, the kits' hits, and notes played from a controller |
 | `app/pages.c` | A few knobs' values as lists of names, so the app can offer them; `REC` held from a controller |
 | `app/ui.c` | Functions split so that the controller can call their parts for any track or scene: encoders, presets, kits, paste, pattern length |
 | `app/host.c` | Simulator commands for the tests: `blesx`, `knobfeel` |
 | `tools/size_fns.py` | `app/controller.c` among the files built small |
-| `base/` | [gabrii/fm1-base](https://github.com/gabrii/fm1-base): `FM1B_AUTO_RESTORE`, three lines for unattended tests, never in a release; and the lower load's part (RAM code that only a start or an update runs, `asm_pass`, where an m-app's stack begins) |
+| `base/` | [gabrii/fm1-base](https://github.com/gabrii/fm1-base): `FM1B_AUTO_RESTORE`, three lines for unattended tests, never in a release; a name of the app's own for the screen reader's `HELLO` (`ANN_NAME`); and the lower load's part (RAM code that only a start or an update runs, `asm_pass`, where an m-app's stack begins) |
 
 ### Around the Firmware
 - **Links**: `app/fm1.toml`, `firmware.json` and `.gitmodules` point to this fork's site and repositories.
-- **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual (`docs/MANUAL.md`) and what's new (the releases' notes) are pages of their own there; presets, export, m-bootloader and M-VAVE's firmware are on upstream's site. A tab at the side of every page reports an issue: it asks for the synth, the device and the firmware's version, and opens GitHub with them filled in (`report.html`). Another, [Features](https://gabrii.com/loom/features/), says what this fork adds (`features.html`); there and on the first page, some of the FM-1's screens play as the app draws them (`screens.js`, recorded by `make_screens.mjs`), and the chord sets can be played on the FM-1's keys (`chords.js`, from the firmware's own table).
+- **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual (`docs/MANUAL.md`) and what's new (the releases' notes) are pages of their own there; presets, export, m-bootloader and M-VAVE's firmware are on upstream's site. A tab at the side of every page reports an issue: it asks for the synth, the device and the firmware's version, and opens GitHub with them filled in (`report.html`). Another, [Features](https://gabrii.com/spool/features/), says what this fork adds (`features.html`); there and on the first page, some of the FM-1's screens play as the app draws them (`screens.js`, recorded by `make_screens.mjs`), and the chord sets can be played on the FM-1's keys (`chords.js`, from the firmware's own table).
 - **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `fx_test.c` (a send's effect changed for another), `loops_test.py` and `seq_same.sh` (new, for the lower load), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
 - **Tools and notes**: `clients/`, `tools/perf/`, `tools/touchosc/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `SPOOL-8-Specification-v0.1.md` and in `docs/superpowers/` the handoffs of the flash and the CPU work (`2026-12-26-flash-size-handoff.md`, `2027-01-01-cpu-handoff.md`, `2026-12-31-flash-ideas.md`).
 
@@ -101,7 +102,7 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 
 ## Live Control Protocol (LCP v1)
 
-Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `app/controller.c`).
+Wire protocol implemented by SPOOL-8's firmware (`app/controller.h`, `app/controller.c`).
 
 ### Transport & Framing
 
@@ -242,7 +243,7 @@ Clone with submodules (`base/` and `base/bsp/`):
 git clone --recursive https://github.com/gabrii/SPOOL-8.git
 ```
 
-- **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.47-lc` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).
+- **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.47` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).
 - **Android app**: open `clients/android/` in Android Studio or build directly from CLI: `cd clients/android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest assembleDebug assembleRelease`. Most of its code is in `clients/shared/`.
 - **The app in a browser**: `clients/web/build.sh serve` builds it and serves it on this computer; see [`clients/web/README.md`](clients/web/README.md).
 - **iPhone and iPad app**: see [`clients/ios/README.md`](clients/ios/README.md); it needs a Mac with Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).

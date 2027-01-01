@@ -1,13 +1,13 @@
 ---
 name: build-android-apk
 description: >-
-  Build, test, verify, sign, and install the LOOM-8 Control Android companion app APK
+  Build, test, verify, sign, and install the SPOOL-8 Android companion app APK
   (clients/android/) directly from the CLI without needing Android Studio. Use when
   making Kotlin/Compose changes alongside firmware changes, running Android unit tests,
   installing over ADB, or building debug/release APKs.
 ---
 
-# Build, Sign & Install the LOOM-8 Control Android APK
+# Build, Sign & Install the SPOOL-8 Android APK
 
 The companion app's engine, protocol and screens are in `clients/shared/` (Kotlin Multiplatform, the same for Android and iPhone); `clients/android/` is the Android app around them and the Gradle project of both. It builds completely from the CLI with Gradle, OpenJDK 21, and the installed Android SDK — allowing one agent session to edit both firmware (`app/controller.c`) and app (`clients/`) together in lockstep. The iPhone app: `clients/ios/README.md`.
 
@@ -72,7 +72,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease --console=pla
 # clients/android/app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-### Signing for Distribution (`loom-control-<ver>.apk`)
+### Signing for Distribution (`spool-8-<ver>.apk`)
 
 **Start the release app once before publishing it** (emulator or phone): R8 has broken it at its start while the build, the unit tests and the debug app were all fine (`clients/android/app/keep-rules.pro` says how).
 

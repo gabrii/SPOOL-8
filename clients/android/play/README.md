@@ -1,27 +1,28 @@
-# LOOM-8 Control on Google Play
+# SPOOL-8 on Google Play
 
 What to give Google for the app's page and its forms, in the order the Play Console asks. The pictures are in this folder. Google
 changes its questions now and then: where one reads differently, what the app does is at the end of this page.
 
 ## Before the first upload
 
-1. Publish the site, for <https://gabrii.com/loom/privacy/> to be there. Google checks the address, and the app's Settings link to it.
+1. Publish the site, for <https://gabrii.com/spool/privacy/> to be there. Google checks the address, and the app's Settings link to it.
 2. Build and sign the app: `clients/android/play.sh`. It asks for the keystore's password and makes
-   `clients/android/build/play/loom-control-VERSION.aab`. Every upload needs a higher `versionCode` than the one before.
-3. **Create app** in the Play Console: name `LOOM-8 Control`, language English (United States), App, Free. The package name,
-   `com.gabrii.loom8control`, comes from the file and can't be changed afterwards.
+   `clients/android/build/play/spool-8-VERSION.aab`. Every upload needs a higher `versionCode` than the one before.
+3. **Create app** in the Play Console: name `SPOOL-8`, language English (United States), App, Free. The package name,
+   `com.gabrii.spool8`, comes from the file and can't be changed afterwards.
 4. Before anybody installs it, give Google the key that signs the APK of our releases: Protected with Play → Play Store distribution →
    Play app signing → Change key, and follow its steps with the same keystore. Then the APK and the app from Google Play update one
    another. With a key of Google's own, people with the APK would have to uninstall it first. It can only be changed before the first open
    test or production release.
-5. Internal test first (up to 100 people, by e-mail address), then the closed test: 12 people for 14 days in a row, which a new personal
-   account needs before it can apply for production.
+5. Internal test first (up to 100 people, by e-mail address), then the closed test, whose testers are the members of
+   <https://groups.google.com/a/gabrii.com/g/spool-8-testers>: 12 people for 14 days in a row, which a new personal account needs before
+   it can apply for production.
 
 ## Store listing
 
 **App name** (30 characters at most)
 
-    LOOM-8 Control
+    SPOOL-8
 
 **Short description** (80 at most)
 
@@ -29,10 +30,10 @@ changes its questions now and then: where one reads differently, what the app do
 
 **Full description** (4000 at most)
 
-    LOOM-8 Control puts your M-VAVE FM-1 on your phone or tablet: its screen, its knobs, its tracks and its steps, large and live while you play.
+    SPOOL-8 puts your M-VAVE FM-1 on your phone or tablet: its screen, its knobs, its tracks and its steps, large and live while you play.
 
     WHAT YOU NEED
-    • An M-VAVE FM-1 with the LOOM-8 Control firmware, made from Charles Vestal's LOOM-8. You install it once, from a computer, at gabrii.com/loom. The page backs up your projects first.
+    • An M-VAVE FM-1 with the SPOOL-8 firmware, made from Charles Vestal's LOOM-8. You install it once, from a computer, at gabrii.com/spool. The page backs up your projects first.
     • Bluetooth, or a USB cable.
     Without an FM-1 you can look around and read the guide, but there is nothing to control.
 
@@ -59,14 +60,14 @@ changes its questions now and then: where one reads differently, what the app do
     PRIVATE AND OPEN
     No account, no ads, no analytics, and no access to the internet. The source is on GitHub: github.com/gabrii/SPOOL-8
 
-    Installing custom firmware on your FM-1 is at your own risk. LOOM-8 Control is an independent project, not affiliated with M-VAVE, Akai or LOOM-8. FM-1 and APC Key 25 are trademarks of their owners.
+    Installing custom firmware on your FM-1 is at your own risk. SPOOL-8 is an independent project, not affiliated with M-VAVE, Akai or LOOM-8. FM-1 and APC Key 25 are trademarks of their owners.
 
-**Category**: Music & Audio. **Website**: `https://gabrii.com/loom`. **E-mail**: `me@gabrii.com`, which everybody sees. **Phone**: leave
+**Category**: Music & Audio. **Website**: `https://gabrii.com/spool`. **E-mail**: `me@gabrii.com`, which everybody sees. **Phone**: leave
 it empty.
 
 **Release notes** of the first version
 
-    The first version on Google Play. It needs the LOOM-8 Control firmware of the same version on your FM-1: gabrii.com/loom
+    The first version on Google Play. It needs the SPOOL-8 firmware of the same version on your FM-1: gabrii.com/spool
 
 ### Pictures
 
@@ -87,11 +88,11 @@ it empty.
 | `tablet-3-drums.png` | 7-inch and 10-inch tablet | On a tablet: the drums of a kit on the pads |
 | `tablet-4-mix.png` | 7-inch and 10-inch tablet | On a tablet: the mixer across the whole screen |
 
-They are the release app itself, in Android's emulator, linked to LOOM-8 Control running in its simulator.
+They are the release app itself, in Android's emulator, linked to SPOOL-8 running in its simulator. `tools/make_mark.py` draws the icon, and `banner.py` the banner.
 
 ## App content
 
-**Privacy policy**: `https://gabrii.com/loom/privacy/`
+**Privacy policy**: `https://gabrii.com/spool/privacy/`
 
 **Ads**: no.
 
@@ -145,6 +146,6 @@ collected what leaves the device. The settings and the FM-1's Bluetooth address 
 
 ## To settle before everybody can find it
 
-- **The name.** LOOM-8 is Charles Vestal's project, and Google takes apps down that could be mistaken for somebody else's. A yes from Charles in
-  writing, to this name on Google Play, answers that before it is asked.
+- **The name.** LOOM-8 is Charles Vestal's project, and Google takes apps down that could be mistaken for somebody else's. SPOOL-8 is a name
+  of its own, and the description says what it is made from: keep both so.
 - **The pictures and texts** go with app 0.18.0. Look at them again when the app's first screen changes.
