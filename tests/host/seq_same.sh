@@ -1,13 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# The sequencer plays as it did at an older commit (REF, main's before the work on its load by default), event for event:
+# The sequencer plays as it did at an older commit (REF, loom-control's before the work on its load by default), event for event:
 # tests/host/seq_same.c built against both, random projects and hands, a hash a seed compared.
 #   sh tests/host/seq_same.sh [SEEDS] [REF]
 set -eu
 cd "$(dirname "$0")/../.."
 CC="${CC:-cc}"
 N="${1:-600}"
-REF="${2:-284d9db2}"
+REF="${2:-8b8224c9}"
 D=build/host/seq_same
 rm -rf "$D/ref"
 mkdir -p "$D/ref/app/seq" "$D/ref/app/dsp"

@@ -270,8 +270,36 @@ static uint8_t down[NTRK][8], bdown, pdown[2];
 static int8_t paim[2];
 static uint32_t tick_at, tick_len;                       /* a clock in: samples to its next tick, between two */
 static int clocked;
+static uint8_t pad[NTRK + 1][8], padn[NTRK + 1];
+/* a chord pad: its notes as one (KEY_CHORD, KEY_MORE), on a track or the conductor */
+static void a_pad(void)
+{
+    const int t = R(NTRK + 1);
+    if (t < NTRK && par[t][TP_ENGINE] == EG_DRUMLINE)
+        return;
+    const int on = !padn[t];
+    if (on) {
+        int v = pick(36, 70);
+        padn[t] = (uint8_t)pick(1, 8);
+        for (int i = 0; i < padn[t]; i++, v += pick(1, 4))
+            pad[t][i] = (uint8_t)v;
+    }
+    for (int i = 0; i < padn[t]; i++) {
+        const int how = on ? 3 | (i + 1 < padn[t]) * 4 : 0;      /* (KEY_ON | KEY_CHORD | KEY_MORE) */
+        if (t == NTRK)
+            seq_brain_key(&S, pad[t][i], how);
+        else
+            seq_key(&S, t, pad[t][i], how, 127);
+    }
+    if (!on)
+        padn[t] = 0;
+}
 static void a_key(void)
 {
+    if (one(3)) {
+        a_pad();
+        return;
+    }
     const int t = R(NTRK), i = R(8), kit = par[t][TP_ENGINE] == EG_DRUMLINE;
     if (down[t][i]) {
         (one(5) ? seq_key_midi : seq_key)(&S, t, down[t][i], 0, 0);
