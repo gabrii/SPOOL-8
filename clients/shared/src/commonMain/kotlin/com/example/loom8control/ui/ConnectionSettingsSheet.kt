@@ -1383,6 +1383,8 @@ private fun SectionCard(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.7.sp,
+                // (on a narrow card the title takes a second line, and what follows it stays whole)
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
             )
             trailing?.invoke()
         }
