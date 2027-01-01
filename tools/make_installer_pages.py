@@ -72,8 +72,8 @@ APP_STORE = None
 TESTFLIGHT = "https://testflight.apple.com/join/mPmZH6jE"
 TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
 # Google Play's closed test, which the app has to be in before it can be in the store: with the test's address here, Android's button
-# says how to join it in a dialog (google_play.html), which has the APK too. None until Google approves the test, and once it's in the store
-GOOGLE_PLAY_TEST = None         # f"https://play.google.com/apps/testing/{PACKAGE}"
+# says how to join it in a dialog (google_play.html), which has the APK too. None for the APK alone, and once it's in the store
+GOOGLE_PLAY_TEST = f"https://play.google.com/apps/testing/{PACKAGE}"
 PLAY_PAGE = f"https://play.google.com/store/apps/details?id={PACKAGE}"                         # (google_play.svg is its QR code)
 
 
