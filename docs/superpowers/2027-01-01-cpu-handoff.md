@@ -1,7 +1,7 @@
 # A faster sound: handoff (2027-01-01)
 
 For the next agent. The aim was a lower CPU load with the same sound to the bit, from `main` 0.47 (`284d9db2`), for at most
-10 KB of flash, better 5. It is merged into `loom-control`; for upstream it is ready and not proposed yet (last section).
+10 KB of flash, better 5. It is merged into `loom-control` and proposed upstream as drafts (last section).
 
 ## What it gives
 
@@ -98,48 +98,48 @@ Everything below is against `main` with fault 1 mended, the one sound that is me
 
 ## Faults found in `main` on the way
 
-Seen in the code or in the simulator, not on an FM-1. Only 1 is fixed here, in a commit of its own (the branch's first, +36 B,
-+40 B on SD Card), which could go upstream alone. **2 and 3 are worth a bugfix next**: small, and no part of a faster sound.
+Seen in the code or in the simulator, not on an FM-1. **1, 2, 3, 8 and the delay's part of 4 are fixed**, here and upstream
+([fm1-loom 194](https://github.com/charlesvestal/fm1-loom/pull/194)), each with a test in `fx_test` that fails without it. The others are open.
 
 1. A send's effect changed for another while it sounds. The old effect fades out for a block, but on the numbers of the new
    one. From lofi to lush, shimmer or lush S, and from phaser to lofi, the output becomes infinite and every voice is cut. From
    reverb to delay or phaser within 15 to 50 ms of picking the reverb, it reads and writes outside its memory. Other pairs
    bend the last 6 ms.
-2. **Master FX writes to a garbage address.** While something plays: Master FX on tape, lofi, chorus or juno, then a delay whose
-   SMEAR is above 0 within 4 blocks. `master_room` (`fx.c`) takes any memory for enough, `master_regrow` still has the small one,
-   the delay's line has length 0, and `sap_run` runs over the delay's own state. In the simulator, a crash every time:
-   `mst cx4 127`, `play 4 80 on 4`, `mst color 14`, `wait 30`, `mst color 16`, `wait 120`. On the panel a new effect starts with
-   SMEAR at 0, so it takes MIDI CC or automation. Tried: `mnb > 3` in `master_room`, no crash in any session.
-3. **A burst on a send.** From tape or juno straight to delay, in a block cut in two: for 5.8 ms the delay plays whatever lies
-   beside its memory. `fx_has` (`fx.c`) has the same test. Tried: `efx_delay_len(f->mnb, 1) > 0` there; the block is then silent.
-4. What that commit does not mend: `fx_set` still writes the next effect's knobs at once, so a delay that fades out can lose its
-   memory (delay to lofi at the default knobs: a click), and an effect that is none of the send's own five fades out on the
-   next one's knobs (53 of 324 pairs wrong by more than 2 % of the last block). For the delay a line at the top of `fx_need` was
-   enough in all 108 cases tried: `if (f->type == EF_DELAY && fx_fading(f)) return f->mnb;`. For the others: keep the running
-   effect's values until the switch.
+2. **Master FX wrote to a garbage address.** While something plays: Master FX on tape, lofi, chorus or juno, then a delay whose
+   SMEAR is above 0. `master_room` (`fx.c`) took any memory for enough, `master_regrow` still had the small one, the delay's line
+   had length 0, and `sap_run` ran over the delay's own state. In the simulator, a crash every time (`tests/scenarios/fxdelaynext.xy`).
+   A player gets there with a delay with SMEAR as Master FX and a controller that jumps on CC 20 (channel 11) from juno to delay:
+   the CC leaves SMEAR as it is, the panel puts it back to 0. Now it needs a line in the memory (`efx_delay_len(..) > 0`).
+   The fixed version took 96 such jumps on an FM-1 with SMEAR at 78; the old one was never run through it there.
+3. **A burst on a send.** From tape or juno straight to delay, the delay played whatever lies beside its memory for a block or more,
+   and wrote a few words there. `fx_has` (`fx.c`) had the same test, and has the same fix.
+4. `fx_set` writes the next effect's knobs at once. So a delay that faded out could lose its memory (delay to lofi at the default
+   knobs: a click): fixed at the top of `fx_need`. Still open: an effect that is none of the send's own five fades out on the next
+   one's knobs (53 of 324 pairs wrong by more than 2 % of the last block). To mend it, keep the running effect's values until the
+   switch.
 5. Two voices share a line when a track turns from lace or tulle to cane while a voice is being stolen (`voice_start` takes the
    slot that was kept for the other engine). Seen in random runs of the synth alone, never in the whole app.
 6. `slot_awake` reads a slot's counters before its memory is cleared, after a project is loaded: a kit can play one stretch more
    or less. `!sl->clr &&` mends it. One step of 16 bits was the most that was seen.
 7. An effect changed and changed back within two blocks comes back at full level. After `fx_regrow` the next turn of a knob starts
    the delay again once.
-8. Juno reads one sample past its memory now and then (`efx.c`, its read points: just below 0, adding 1024 rounds to 1024): by
-   estimate one wrong sample in every six minutes of playing. To mend it: `& (EFX_INS_N - 1)` on both.
+8. Juno read one sample past its memory now and then (`efx.c`, its read points: just below 0, adding 1024 rounds to 1024), once in
+   several minutes of playing. Fixed: `& (EFX_INS_N - 1)` on both.
 9. SD Card: a stereo sample whose slot is emptied in the middle of a chunk plays an uninitialized right side for the rest of it.
 
 ## Left to do
 
-1. **Propose it upstream.** It needs two pull requests, first `fm1-base`'s, then `fm1-loom`'s. Both are drafts to be made from clean
-   branches, in Gab's checkout of this campaign (`fm1-cpu-headroom`), not pushed:
-   - `cpu-headroom-next`: 6 commits on upstream's newest `main` (`e729a269`, three commits after 0.47). The one to propose: the
-     full tests pass, and each commit builds both images and sounds the same.
-   - `cpu-headroom`: the same as 7 commits on 0.47. It was measured on the FM-1, and is what `loom-control` has.
-   - `cpu-base-9`, in `base/`: 4 commits on `8b7e16b8`.
-   - They differ in three places. Upstream's echoes now count and fire apart (`echo_fire`), so the sequencer's shortcut counts them
-     in `count()`; lush rounds a cut only when at rest (`lu_cut`); and the user presets' names stay in the normal RAM. `e729a269`
-     with this work has not run on the FM-1.
-   - The fix of fault 1 is the first commit, and could go alone.
-2. **A bugfix for faults 2 and 3,** and the one-line ones (4's delay, 6, 8), each with a test that fails first.
+1. **Upstream: three drafts, to be reviewed by Gab before they are marked ready.** The bug fixes
+   ([fm1-loom 194](https://github.com/charlesvestal/fm1-loom/pull/194)), the base ([fm1-base 163](https://github.com/tidelands/fm1-base/pull/163)) and the speed
+   ([fm1-loom 195](https://github.com/charlesvestal/fm1-loom/pull/195)), which needs both others: on upstream's present base its build stops for too little free SRAM.
+   - They are on upstream's newest `main` (`9f9eb569`, five commits after 0.47) and `fm1-base` `30ec737`, and were measured on the
+     FM-1 there: three dense songs 67.7 to 44.0 %, nine panel songs 57.7 to 40.6 %, and the deep run.
+   - They differ from `loom-control` in three places. Upstream's echoes now count and fire apart (`echo_fire`), so the sequencer's
+     shortcut counts them in `count()`; lush rounds a cut only when at rest (`lu_cut`); and the user presets' names stay in the
+     normal RAM. Bring these along at the next sync: take the branch's side.
+   - If upstream changes the sound's code first, the branch has to follow: `same_sound.sh`, `seq_same.sh` and `fuzz_voices.sh` say
+     in minutes whether it still sounds the same.
+2. **The smaller faults above that are open:** 4's other effects, 5, 6, 7 and 9.
 3. **The SD Card build on an FM-1,** above all the sampler (m-app): its stack was moved.
 4. **Speed that was left out for its bytes,** to choose from: the last table of `2026-12-31-flash-ideas.md`. The best are the drums'
    first voice writing the kit's buffer (490 B, some 0.3 points) and the metal voice in passes (1,170 B, 0.9 for each one playing).

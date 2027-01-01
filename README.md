@@ -70,11 +70,11 @@ Personal tweaks, there with or without a controller, and not meant for upstream 
 - **In [the manual](docs/MANUAL.md)**: a few places, for the step's `LENGTH` (its knob, and tapping the next step twice), the playing notes on the keys, and the chords. The other tweaks are described only here.
 
 ### A Lower CPU Load
-The same sound for about a third less work, to be proposed upstream. Measured on an FM-1 against this fork without it (the same songs, everything played in full): the three densest songs went from 67.5 to 44.2 % of the time there is, nine songs that play every engine, kit and effect from 57.9 to 40.9 %.
+The same sound for about a third less work, proposed upstream ([fm1-loom 195](https://github.com/charlesvestal/fm1-loom/pull/195), [fm1-base 163](https://github.com/tidelands/fm1-base/pull/163)). Measured on an FM-1 against this fork without it (the same songs, everything played in full): the three densest songs went from 67.5 to 44.2 % of the time there is, nine songs that play every engine, kit and effect from 57.9 to 40.9 %.
 
 - **What a player gets from it:** more notes at once before the FM-1 starts to cut voices. A test song that makes v0.47 go down to 8 voices and lose audio plays through with all 16.
 - **Where:** `app/dsp/`, `app/engine.c`, `app/seq/seq.c`, what runs from RAM (`tools/ram_far.py`, `tools/size_fns.py`), the sound's short loops as the CPU's own (`tools/loops.py`), and `base/`.
-- **One sound is different, a fault mended:** a send's effect changed for another while it sounds no longer fades out on the new one's numbers, which could make the output infinite and cut every voice.
+- **What sounds different is faults mended** ([fm1-loom 194](https://github.com/charlesvestal/fm1-loom/pull/194)): a send's or the Master FX's effect changed while it plays could crash the FM-1, cut every voice or click, and Juno now and then played a wrong sample.
 - **How it was made and checked**, and what the code depends on now: `docs/superpowers/2027-01-01-cpu-handoff.md`.
 
 ### Code That Changes Nothing by Itself
