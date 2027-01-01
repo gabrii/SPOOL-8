@@ -813,27 +813,28 @@ void app_redraw(void) { ui_redraw(); }
 #endif
 int app_sysex(const uint8_t *p, uint32_t n) { return ctl_sysex(p, n) || smp_frame(p, n); }
 
-/* the name, the eight tracks' inks woven as threads and the version, in the default theme (pages.c THEME_BW: the splash comes
- * before the project, so before the theme picked) */
+/* the name, a spool of the eight tracks' inks (the app's icon and the site's mark too: tools/make_mark.py) and the version, in the
+ * default theme (pages.c THEME_BW: the splash comes before the project, so before the theme picked) */
 void app_splash(void)
 {
     const theme_t *t = &THEMES[THEME_BW];
     res_load();
     lcd_fill(0, 0, 240, 240, t->bg);
-    for (int32_t r0 = 0; r0 < 112; r0 += CV_ROWS) {   /* (taller than the canvas: in strips) */
-        strip_begin(112, r0, t->bg);
+    for (int32_t r0 = 0; r0 < 168; r0 += CV_ROWS) {   /* (taller than the canvas: in strips) */
+        strip_begin(168, r0, t->bg);
 #if LOOM_CARD
-        const char *nm = "LOOM-8 SD";                /* (the card build's name: LOOM-8 SD) */
+        const char *nm = "SPOOL-8 SD";               /* (the card build's name) */
 #else
-        const char *nm = "LOOM-8";
+        const char *nm = APP_NAME;
 #endif
         int32_t w = text_w(&FONT_L, nm);
         cv_text((240 - w) / 2, 0, &FONT_L, nm, t->text);
-        for (int i = 0; i < 8; i++)                  /* the warp: eight threads, each over and under the weft */
-            for (int j = 0; j < 12; j++)
-                cv_rect(56 + i * 16, 44 + j * 3, 8, (i + j) & 1 ? 3 : 2, (i + j) & 1 ? t->ink[i] : t->panel2);
-        cv_text((240 - text_w(&FONT_S, "CONTROL " APP_VERSION)) / 2, 88, &FONT_S, "CONTROL " APP_VERSION, t->dim);
-        cv_blit(0, (uint32_t)(76 + r0));
+        cv_round(84, 46, 72, 12, 5, t->text);
+        for (int i = 0; i < 8; i++)
+            cv_rect(92, 58 + i * 8, 56, 8, t->ink[i]);
+        cv_round(84, 122, 72, 12, 5, t->text);
+        cv_text((240 - text_w(&FONT_S, APP_VERSION)) / 2, 146, &FONT_S, APP_VERSION, t->dim);
+        cv_blit(0, (uint32_t)(36 + r0));
     }
 }
 

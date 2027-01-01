@@ -136,7 +136,7 @@ def set_repo(path: Path) -> None:
     DEFAULT_PACKS = ROOT / "build" / "hw_qa" / "packs"
 PY = sys.executable
 UNMUTE_WAIT = 12.0                              # seconds: the longest echo and reverb tails
-REC_DEVICE = os.environ.get("FM1_AUDIO", "LOOM-8 FM-1")
+REC_DEVICE = os.environ.get("FM1_AUDIO", "")    # (the FM-1's audio input; else found as it connects: rec_device)
 
 GLO_ALL = [
     "Mix", "FX 1", "FX 2", "Master EQ", "Master FX",
@@ -372,6 +372,7 @@ def connect(tries: int = 45):
     for _ in range(tries):
         try:
             _dev = _fr.FM1()
+            rec_device(_dev.name)
             silence()                       # (a restart gave MASTER back to its knob: before anything can play)
             return _dev
         except SystemExit:
@@ -861,6 +862,14 @@ def chord(ks: list[int], down: int):
 def _sox_available() -> bool:
     _load_hw_modules()
     return shutil.which("sox") is not None and _gs is not None
+
+
+def rec_device(port: str):
+    """Upstream's LOOM-8 and this fork's SPOOL-8 each give the audio input their USB name, as the MIDI port has it"""
+    global REC_DEVICE
+    if not os.environ.get("FM1_AUDIO"):
+        m = re.search(r"(?:SP|L)OOM-8 (?:SD )?FM-1", port)
+        REC_DEVICE = m[0] if m else "SPOOL-8 FM-1"
 
 
 def record_start(wav_path: Path):
