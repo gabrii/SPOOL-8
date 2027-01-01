@@ -1,0 +1,128 @@
+# LOOM-8 cover song: knit's second oscillator (sync, sweep, FM, its own waves), its sub's kinds, its analog, its noise, and
+# every type of filter; not music.
+#   T2 sync loop (hard sync, a mod envelope): legato eighths, ladder     T3 cross growl (FM, low pulse sub): eighths, lp24
+#   T4 fifth lead (triangle), a low square sub: eighths, bp12            T5 warm poly (analog, four voices of unison): quarters, lp12
+#   T6 noise burst (noise): sixteenths, hp12                             T7 poly sync: chords on quarters, the filter off
+#   T8 zap bass (a mod envelope on the pitch), square sub, a low cut
+# One scene, 8 bars. T2, T3, T4, T7, T8 have no random numbers: the same samples every run
+master 4096
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 sync_loop knit
+knob 2 brain no
+knob 2 ftype ladder
+knob 2 k1cut 60
+preset 3 cross_growl knit
+knob 3 brain no
+preset 4 fifth_lead knit
+knob 4 brain no
+knob 4 ftype bp12
+knob 4 ksub low_square
+knob 4 x3 60
+preset 5 warm_poly knit
+knob 5 brain no
+knob 5 ftype lp12
+knob 5 e3 4
+preset 6 noise_burst knit
+knob 6 brain no
+knob 6 itype off
+preset 7 poly_sync knit
+knob 7 brain no
+knob 7 ftype off
+knob 7 e3 1
+knob 7 ksweep 20
+knob 7 kswto 1
+knob 7 o2wave sine
+preset 8 zap_bass knit
+knob 8 brain no
+knob 8 ksub square
+knob 8 x3 80
+knob 8 lowcut 40
+
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+
+pat 2 1 16
+notes 2 1 1 2.5 100 A3
+notes 2 1 3 2.5 85 C4
+notes 2 1 5 2.5 100 E4
+notes 2 1 7 2.5 85 A4
+notes 2 1 9 2.5 100 G4
+notes 2 1 11 2.5 85 E4
+notes 2 1 13 2.5 100 D4
+notes 2 1 15 2.5 85 C4
+
+pat 3 1 16
+notes 3 1 1 1.5 100 A1
+notes 3 1 3 1.5 85 A1
+notes 3 1 5 1.5 100 C2
+notes 3 1 7 1.5 85 A1
+notes 3 1 9 1.5 100 G1
+notes 3 1 11 1.5 85 A1
+notes 3 1 13 1.5 100 E2
+notes 3 1 15 1.5 85 D2
+
+pat 4 1 16
+notes 4 1 1 2.5 100 A4
+notes 4 1 3 2.5 85 E4
+notes 4 1 5 2.5 100 C5
+notes 4 1 7 2.5 85 G4
+notes 4 1 9 2.5 100 D5
+notes 4 1 11 2.5 85 E4
+notes 4 1 13 2.5 100 B4
+notes 4 1 15 2.5 85 G4
+
+pat 5 1 16
+notes 5 1 1 3 100 A3 C4 E4
+notes 5 1 5 3 85 F3 A3 C4
+notes 5 1 9 3 100 D3 F3 A3
+notes 5 1 13 3 85 E3 G3 B3
+
+pat 6 1 16
+notes 6 1 1 0.5 100 A4
+notes 6 1 2 0.5 50 C5
+notes 6 1 3 0.5 75 A4
+notes 6 1 4 0.5 50 C5
+notes 6 1 5 0.5 100 A4
+notes 6 1 6 0.5 50 C5
+notes 6 1 7 0.5 75 A4
+notes 6 1 8 0.5 50 C5
+notes 6 1 9 0.5 100 A4
+notes 6 1 10 0.5 50 C5
+notes 6 1 11 0.5 75 A4
+notes 6 1 12 0.5 50 C5
+notes 6 1 13 0.5 100 A4
+notes 6 1 14 0.5 50 C5
+notes 6 1 15 0.5 75 A4
+notes 6 1 16 0.5 50 C5
+
+pat 7 1 16
+notes 7 1 1 3 100 A3 C4 E4 G4
+notes 7 1 5 3 85 F3 A3 C4 E4
+notes 7 1 9 3 100 D3 F3 A3 C4
+notes 7 1 13 3 85 E3 G3 B3 D4
+
+pat 8 1 16
+notes 8 1 1 1 100 A1
+notes 8 1 3 1 85 A2
+notes 8 1 5 1 100 C2
+notes 8 1 7 1 85 A1
+notes 8 1 9 1 100 G1
+notes 8 1 11 1 85 A2
+notes 8 1 13 1 100 E2
+notes 8 1 15 1 85 D2
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav cover_knit.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats

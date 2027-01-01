@@ -25,12 +25,17 @@ def ask(part, x=0):
     raise TimeoutError(part)
 prof = {}
 play = vh.play_slot
+analyze = vh.record_stop_and_analyze
+def stop_recording(rec):                 # (only the open stream matters here: a recording cut short, as this build is slow, is no reason to stop)
+    try: return analyze(rec)
+    except ValueError as e: print("    the recording:", e, flush=True)
+vh.record_stop_and_analyze = stop_recording
 def wrapped(slot, name, secs, out, has_prof=True, record=True):
     vh.stop(); ask(34, 1)
     r = play(slot, name, secs, out, has_prof, record)
     c = ask(33); ask(34, 0)
     tab = [w for i in range(WORDS) for w in ask(32, i)]
-    prof[name] = {"blocks": c[0], "tab": [tab[i:i + 5] for i in range(0, 2560, 5) if tab[i + 2]], "tab1": [tab[i:i + 5] for i in range(2560, 5120, 5) if tab[i + 2]], "stages": r.get("stages")}
+    prof[name] = {"blocks": c[0], "tab": [tab[i:i + 5] for i in range(0, 2560, 5) if tab[i + 2]], "tab1": [tab[i:i + 5] for i in range(2560, 5120, 5) if tab[i + 2]], "lost": [tab[511 * 5 + 1], tab[1023 * 5 + 1]], "stages": r.get("stages")}
     print("    blocks", c[0], "functions", len(prof[name]["tab"]), flush=True)
     return r
 vh.play_slot = wrapped

@@ -1,0 +1,92 @@
+# LOOM-8 cover song: lace alone (dsp/synth.c lc_*), its bow and its noise, which stress_lace has not; not music.
+#   T2 bowed wire: held notes, mono          T3 glass harp (bow): half bars        T4 air glass (noise): quarters
+#   T5 storm bell (noise): half bars         T6 gong (mallet), its brightness moved by an LFO: eighths
+# lace's five slots all taken; T7 knit bass, T8 bellows (one note): both without random numbers (the same samples every run),
+# as T1's kick and hats. One scene, 8 bars
+master 4096
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 bowed_wire lace
+knob 2 brain no
+preset 3 glass_harp lace
+knob 3 brain no
+knob 3 x3 0
+preset 4 air_glass lace
+knob 4 brain no
+preset 5 storm_bell lace
+knob 5 brain no
+knob 5 x4 100
+preset 6 gong lace
+knob 6 brain no
+knob 6 ltype wave
+knob 6 lspeed 3
+knob 6 lamt 100
+knob 6 ldest synth
+knob 6 lx 1
+preset 7 pulse_bass knit
+knob 7 brain no
+preset 8 flute_stop bellows
+knob 8 brain no
+
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 x.x.x.x.x.x.x.x.
+
+pat 2 1 16
+notes 2 1 1 3.75 100 A2
+notes 2 1 5 3.75 80 E3
+notes 2 1 9 3.75 100 C3
+notes 2 1 13 3.75 80 G2
+
+pat 3 1 16
+notes 3 1 1 7.5 100 E4
+notes 3 1 9 7.5 80 C5
+
+pat 4 1 16
+notes 4 1 1 3 100 A4
+notes 4 1 5 3 80 C5
+notes 4 1 9 3 100 E5
+notes 4 1 13 3 80 G5
+
+pat 5 1 16
+notes 5 1 1 7 110 A3
+notes 5 1 9 7 80 F3
+
+pat 6 1 16
+notes 6 1 1 1.5 100 A3
+notes 6 1 3 1.5 85 C4
+notes 6 1 5 1.5 100 E4
+notes 6 1 7 1.5 85 A4
+notes 6 1 9 1.5 100 G4
+notes 6 1 11 1.5 85 E4
+notes 6 1 13 1.5 100 D4
+notes 6 1 15 1.5 85 C4
+
+pat 7 1 16
+notes 7 1 1 1.5 100 A1
+notes 7 1 3 1.5 85 A1
+notes 7 1 5 1.5 100 C2
+notes 7 1 7 1.5 85 A1
+notes 7 1 9 1.5 100 G1
+notes 7 1 11 1.5 85 A1
+notes 7 1 13 1.5 100 E2
+notes 7 1 15 1.5 85 D2
+
+pat 8 1 16
+notes 8 1 1 7.5 90 A4
+notes 8 1 9 7.5 90 E4
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav cover_lace.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats

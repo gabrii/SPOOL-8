@@ -447,7 +447,7 @@ static void q_pan(void *x, int t, int p) { (void)x; q_hash(11, t, p, 0, 0, 0); }
 static void q_doff(void *x, int t, int s) { (void)x; q_hash(12, t, s, 0, 0, 0); }
 static void q_ghost(void *x, int t, int s, int v) { (void)x; q_hash(13, t, s, v, 0, 0); }
 static const seq_sink_t Q_SINK = {q_on, q_off, q_drum, q_lock, q_bend, q_punch, q_midi, q_step,
-                                  q_scene, q_metro, q_pan, q_doff, q_ghost, 0};
+                                  q_scene, q_metro, q_pan, q_doff, q_ghost, 0, 0};
 
 static void bench_seq_dense_8trk(void)
 {
@@ -554,10 +554,9 @@ static void check_data_parity(void)
     hash_reset();
     for (int i = 0; i < NPRESETS; i++) {
         memset(p, 0x5A, sizeof p);
-        preset_sound(p, &PRESETS[i]);
-        hash_str(PRESETS[i].name);
-        hash_u32(PRESETS[i].engine);
-        hash_u32(PRESETS[i].role);
+        preset_sound(p, i);
+        hash_u32((uint32_t)preset_eng(i));
+        hash_u32((uint32_t)preset_role(i));
         for (int j = 0; j < NTP; j++)
             g_h = (g_h ^ p[j]) * 1099511628211ULL;
     }
@@ -567,20 +566,20 @@ static void check_data_parity(void)
     for (int e = 0; e < NENGINE; e++) {
         hash_str(EG_NAME[e]);
         for (int k = 0; k < 4; k++)
-            hash_str(EG_KNOB[e][k]);
+            hash_str(nm_at(EG_KNOB, (uint32_t)(e * 4 + k)));
     }
     for (int r = 0; r < NRL; r++)
         hash_str(RL_NAME[r]);
     for (int m = 0; m < NDM; m++) {
         hash_str(DM_NAME[m]);
         for (int k = 0; k < 4; k++) {
-            hash_str(DM_KNOB[m][k]);
+            hash_str(nm_at(DM_KNOB, (uint32_t)(m * 4 + k)));
             hash_u32(DM_DEFAULT[m][k]);
             hash_u32(DM_DEFAULT2[m][k]);
         }
     }
     for (int e = 0; e < NEF; e++) {
-        hash_str(EFX[e].name);
+        hash_str(nm_at(EF_N, (uint32_t)e));
         hash_u32(EFX[e].group);
         hash_u32(EFX[e].voice);
         for (int k = 0; k < 7; k++)

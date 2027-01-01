@@ -1,0 +1,155 @@
+# LOOM-8 panel song: knit (its second oscillator, sub, analog, noise, every filter) and what plays samples; not music.
+#   T1 a kick    T2 knit sync loop, legato, the ladder    T3 knit cross growl (FM, a low sub), a type of filter a step by locks
+#   T4 knit warm poly (analog, unison): chords    T5 knit noise, a low cut, a fold    T6 sample: loop, back and forth, reversed by locks
+#   T7 slice: the track's own points, gated (needs the factory breaks)    T8 tulle, grains reversed, then hard
+# Every track repeats exactly (knit alone on one oscillator: detune 0, or it drifts). One scene, 8 bars
+master 4096
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 sync_loop knit
+knob 2 brain no
+knob 2 e2 0
+knob 2 ftype ladder
+knob 2 k1cut 60
+preset 3 cross_growl knit
+knob 3 brain no
+knob 3 x3 60
+preset 4 warm_poly knit
+knob 4 brain no
+knob 4 ftype lp12
+knob 4 e3 4
+preset 5 noise_burst knit
+knob 5 brain no
+knob 5 itype off
+knob 5 lowcut 40
+knob 5 ctype fold
+knob 5 camt 60
+knob 5 ctone 40
+knob 5 cmix 90
+preset 6 strings sample
+knob 6 brain no
+knob 6 e4 ping-pong
+knob 6 r 30
+preset 7 breaks slice
+knob 7 brain no
+knob 7 ctype drive
+knob 7 rdepth 1
+cuts 7 even 8
+cuts 7 add 2
+cuts 7 move 3 -900
+cuts 7 remove 6
+knob 7 e2 custom
+preset 8 backwards tulle
+knob 8 brain no
+knob 8 r 40
+
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+
+pat 2 1 16
+notes 2 1 1 2.5 100 A3
+notes 2 1 3 2.5 85 C4
+notes 2 1 5 2.5 100 E4
+notes 2 1 7 2.5 85 A4
+notes 2 1 9 2.5 100 G4
+notes 2 1 11 2.5 85 E4
+notes 2 1 13 2.5 100 D4
+notes 2 1 15 2.5 85 C4
+
+pat 3 1 16
+notes 3 1 1 1.5 100 A1
+notes 3 1 3 1.5 85 A1
+notes 3 1 5 1.5 100 C2
+notes 3 1 7 1.5 85 A1
+notes 3 1 9 1.5 100 G1
+notes 3 1 11 1.5 85 A1
+notes 3 1 13 1.5 100 E2
+notes 3 1 15 1.5 85 D2
+lock 3 1 1 ftype lp24
+lock 3 1 3 ftype lp12
+lock 3 1 5 ftype bp12
+lock 3 1 7 ftype hp12
+lock 3 1 9 ftype ladder
+lock 3 1 11 ftype off
+lock 3 1 13 ftype lp24
+lock 3 1 15 ftype bp12
+lock 3 1 1 ksub low_square
+lock 3 1 5 ksub square
+lock 3 1 9 ksub sine
+lock 3 1 13 o2wave sine
+lock 3 1 1 o2wave triangle
+
+pat 4 1 16
+notes 4 1 1 3 100 A3 C4 E4
+notes 4 1 5 3 85 F3 A3 C4
+notes 4 1 9 3 100 D3 F3 A3
+notes 4 1 13 3 85 E3 G3 B3
+
+pat 5 1 16
+notes 5 1 1 0.5 100 A4
+notes 5 1 2 0.5 50 C5
+notes 5 1 3 0.5 75 A4
+notes 5 1 4 0.5 50 C5
+notes 5 1 5 0.5 100 A4
+notes 5 1 6 0.5 50 C5
+notes 5 1 7 0.5 75 A4
+notes 5 1 8 0.5 50 C5
+notes 5 1 9 0.5 100 A4
+notes 5 1 10 0.5 50 C5
+notes 5 1 11 0.5 75 A4
+notes 5 1 12 0.5 50 C5
+notes 5 1 13 0.5 100 A4
+notes 5 1 14 0.5 50 C5
+notes 5 1 15 0.5 75 A4
+notes 5 1 16 0.5 50 C5
+
+pat 6 1 64
+notes 6 1 1 15 100 A4 E4
+notes 6 1 17 15 85 F4 C4
+notes 6 1 33 15 100 D3 A3
+notes 6 1 49 15 85 E3 B3
+lock 6 1 1 e4 loop
+lock 6 1 17 e4 ping-pong
+lock 6 1 33 e4 reverse
+lock 6 1 49 e4 one-shot
+
+pat 7 1 16
+notes 7 1 1 0.75 100 F3
+notes 7 1 2 0.75 85 F#3
+notes 7 1 3 0.75 100 G3
+notes 7 1 4 0.75 85 G#3
+notes 7 1 5 0.75 100 A3
+notes 7 1 6 0.75 85 A#3
+notes 7 1 7 0.75 100 B3
+notes 7 1 8 0.75 85 C4
+notes 7 1 9 0.75 100 F3
+notes 7 1 10 0.75 85 G3
+notes 7 1 11 0.75 100 F#3
+notes 7 1 12 0.75 85 A3
+notes 7 1 13 0.75 100 B3
+notes 7 1 14 0.75 85 G#3
+notes 7 1 15 0.75 100 C4
+notes 7 1 16 0.75 85 A#3
+lock 7 1 9 e3 71
+lock 7 1 13 e3 40
+
+pat 8 1 16
+notes 8 1 1 7 100 A3
+notes 8 1 9 7 85 E3
+lock 8 1 9 e1 orch_hit
+lock 8 1 9 x1 20
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav panel_knit.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats

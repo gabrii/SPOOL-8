@@ -4,7 +4,7 @@
 # costs (the split between the cores) and the block's load (lite mode) would depend on how busy the computer is, and two
 # runs of the same tree would differ.
 set -e
-here=$(cd "$(dirname "$0")" && pwd); P=$here/../size_lab/fm1-packs; m=$(cd "$1" && pwd); c=$(cd "$2" && pwd); o=${3:-$(mktemp -d)}; mkdir -p "$o"; o=$(cd "$o" && pwd)
+here=$(cd "$(dirname "$0")" && pwd); P=$here/../size_lab/fm1-packs; m=$(cd "$1" && pwd); c=$(cd "$2" && pwd); o=${3:-$(mktemp -d)}; [ -n "$o" ] && mkdir -p "$o" || exit 2; o=$(cd "$o" && pwd)
 LIST=${LIST:-$(cat "$here/songs.txt")}
 tree() { # NAME FROM
     rm -rf "${o:?}/$1"; mkdir -p "$o/$1"; cp -R "$2" "$o/$1/tree"; rm -f "$o/$1/tree/.git"; cd "$o/$1/tree"

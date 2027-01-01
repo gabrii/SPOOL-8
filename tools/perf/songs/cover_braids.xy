@@ -1,0 +1,121 @@
+# LOOM-8 cover song: the Braids engines (dsp/braids.h), each model that no other load test plays, not music.
+#   T1 kit: hats alone (cheap, the same every time)      T2 cane flute (breath lead): sixteenths, legato
+#   T3 cane bow (bowed): held notes, mono                T4 cane reed (reed lead): eighths, legato
+#   T5 cane bell (temple bell): quarters                 T6 cane drum (hand drum): sixteenths
+#   T7 voile vosim (vosim bass): eighths                 T8 voile whisper, then vowel by a lock: half bars
+# cane's five slots all taken; one scene, 8 bars. T1 and T7 have no random numbers: the same samples every run
+master 4096
+bpm 128
+knob 1 level 70
+preset 2 breath_lead cane
+knob 2 brain no
+knob 2 send2 60
+preset 3 bowed cane
+knob 3 brain no
+preset 4 reed_lead cane
+knob 4 brain no
+knob 4 send1 30
+preset 5 temple_bell cane
+knob 5 brain no
+knob 5 send2 40
+preset 6 hand_drum cane
+knob 6 brain no
+preset 7 vosim_bass voile
+knob 7 brain no
+preset 8 whisper_pad voile
+knob 8 brain no
+knob 8 level 88
+knob 11 engine delay
+knob 12 engine lush
+
+pat 1 1 16
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 4 ..x...x...x...x.
+
+pat 2 1 16
+notes 2 1 1 1.25 100 C5
+notes 2 1 2 1.25 85 D5
+notes 2 1 3 1.25 100 E5
+notes 2 1 4 1.25 85 G5
+notes 2 1 5 1.25 100 A5
+notes 2 1 6 1.25 85 G5
+notes 2 1 7 1.25 100 E5
+notes 2 1 8 1.25 85 D5
+notes 2 1 9 1.25 100 C5
+notes 2 1 10 1.25 85 E5
+notes 2 1 11 1.25 100 G5
+notes 2 1 12 1.25 85 C6
+notes 2 1 13 1.25 100 B5
+notes 2 1 14 1.25 85 G5
+notes 2 1 15 1.25 100 E5
+notes 2 1 16 1.25 85 D5
+
+pat 3 1 16
+notes 3 1 1 3.75 96 A2
+notes 3 1 5 3.75 80 C3
+notes 3 1 9 3.75 96 D3
+notes 3 1 13 3.75 80 E3
+
+pat 4 1 16
+notes 4 1 1 1.5 110 A3
+notes 4 1 3 1.5 80 C4
+notes 4 1 5 1.5 95 E4
+notes 4 1 7 1.5 70 A4
+notes 4 1 9 1.5 110 G4
+notes 4 1 11 1.5 80 E4
+notes 4 1 13 1.5 95 D4
+notes 4 1 15 1.5 70 C4
+
+pat 5 1 16
+notes 5 1 1 4 100 A4
+notes 5 1 5 4 70 E5
+notes 5 1 9 4 100 C5
+notes 5 1 13 4 70 G4
+
+pat 6 1 16
+notes 6 1 1 0.5 110 A2
+notes 6 1 2 0.5 60 A2
+notes 6 1 3 0.5 90 E3
+notes 6 1 4 0.5 70 A2
+notes 6 1 5 0.5 110 C3
+notes 6 1 6 0.5 60 A2
+notes 6 1 7 0.5 90 E3
+notes 6 1 8 0.5 70 G3
+notes 6 1 9 0.5 110 A2
+notes 6 1 10 0.5 60 A2
+notes 6 1 11 0.5 90 E3
+notes 6 1 12 0.5 70 A2
+notes 6 1 13 0.5 110 C3
+notes 6 1 14 0.5 60 A2
+notes 6 1 15 0.5 90 E3
+notes 6 1 16 0.5 70 G3
+
+pat 7 1 16
+notes 7 1 1 1.5 110 A1
+notes 7 1 3 1.5 80 A1
+notes 7 1 5 1.5 110 C2
+notes 7 1 7 1.5 80 A1
+notes 7 1 9 1.5 110 G1
+notes 7 1 11 1.5 80 A1
+notes 7 1 13 1.5 110 E2
+notes 7 1 15 1.5 80 D2
+
+pat 8 1 16
+notes 8 1 1 7.5 90 A3 C4 E4
+notes 8 1 9 7.5 90 F3 A3 C4
+lock 8 1 9 e1 vowel
+lock 8 1 9 e2 60
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav cover_braids.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats

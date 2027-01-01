@@ -37,7 +37,10 @@ void hwp_exit_r(void *fn, void *cs);
 HWP_I hwp_charge(uint32_t c)
 {
     hwp_t *h = &hwp_tab[c][hwp_st[c][hwp_d[c]]];
-    h->ck += fm1_ps_r(c, 24u) - hwp_l[c][0]; h->ifs += fm1_ps_r(c, 0u) - hwp_l[c][1]; h->rd += fm1_ps_r(c, 8u) - hwp_l[c][2];
+    const uint32_t ck = fm1_ps_r(c, 24u) - hwp_l[c][0], ifs = fm1_ps_r(c, 0u) - hwp_l[c][1], rd = fm1_ps_r(c, 8u) - hwp_l[c][2];
+    /* (the second core's counters give a wrong number now and then: two blocks' cycles is no stretch, left out and counted, row 511) */
+    if ((ck | ifs | rd) >> 22) { hwp_tab[c][511].n++; return; }
+    h->ck += ck; h->ifs += ifs; h->rd += rd;
 }
 HWP_I hwp_mark(uint32_t c) { hwp_l[c][1] = fm1_ps_r(c, 0u); hwp_l[c][2] = fm1_ps_r(c, 8u); hwp_l[c][0] = fm1_ps_r(c, 24u); }
 HWP_I hwp_in(void *fn)

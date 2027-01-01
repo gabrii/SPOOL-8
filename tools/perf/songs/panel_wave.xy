@@ -1,0 +1,189 @@
+# LOOM-8 panel song: tartan, lace, rayon and jacquard (dsp/synth.c), the parts that the stress songs leave out; not music.
+#   T1 a kick, a hat    T2 tartan with FM, T3 tartan without, moved by an LFO: a set of waves and a chord a step, by locks
+#   T4 lace bow, mono   T5 lace noise    T6 lace gong, an LFO on its brightness    T7 rayon: stack, layer, tine by locks, a mod
+#   envelope    T8 jacquard: a table a beat by locks, the scan moved by an envelope
+# Every track but T4 (its LFO wobbles) repeats exactly. One scene, 8 bars
+master 4096
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 tartan tartan
+knob 2 brain no
+knob 2 ltype off
+knob 2 x2 40
+knob 2 x4 60
+knob 2 send2 20
+knob 2 level 92
+knob 2 r 20
+preset 3 pulse_stab tartan
+knob 3 brain no
+knob 3 r 20
+knob 3 x2 64
+knob 3 x4 0
+knob 3 ltype wave
+knob 3 lspeed 4
+knob 3 lamt 110
+knob 3 ldest synth
+knob 3 lx 1
+preset 4 bowed_wire lace
+knob 4 brain no
+preset 5 air_glass lace
+knob 5 brain no
+knob 5 x4 100
+preset 6 gong lace
+knob 6 brain no
+knob 6 ltype wave
+knob 6 lspeed 3
+knob 6 lamt 100
+knob 6 ldest synth
+knob 6 lx 1
+preset 7 loop_bell rayon
+knob 7 brain no
+knob 7 r 40
+knob 7 rops layer
+knob 7 rratio 9
+knob 7 rdepth 70
+preset 8 loop_scan jacquard
+knob 8 brain no
+knob 8 e3 30
+knob 8 e4 40
+
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 x.x.x.x.x.x.x.x.
+
+pat 2 1 32
+notes 2 1 1 1.2 100 A3
+notes 2 1 3 1.2 85 A3
+notes 2 1 5 1.2 100 C4
+notes 2 1 7 1.2 85 A3
+notes 2 1 9 1.2 100 E4
+notes 2 1 11 1.2 85 C4
+notes 2 1 13 1.2 100 A3
+notes 2 1 15 1.2 85 G3
+notes 2 1 17 1.2 100 A3
+notes 2 1 19 1.2 85 A3
+notes 2 1 21 1.2 100 C4
+notes 2 1 23 1.2 85 A3
+notes 2 1 25 1.2 100 E4
+notes 2 1 27 1.2 85 C4
+notes 2 1 29 1.2 100 A3
+notes 2 1 31 1.2 85 G3
+
+pat 3 1 32
+notes 3 1 1 3 100 A2
+notes 3 1 5 3 85 C3
+notes 3 1 9 3 100 D3
+notes 3 1 13 3 85 E3
+notes 3 1 17 3 100 A2
+notes 3 1 21 3 85 C3
+notes 3 1 25 3 100 D3
+notes 3 1 29 3 85 E3
+lock 2 1 1 x1 saws
+lock 2 1 3 x1 saws
+lock 2 1 5 x1 sines
+lock 2 1 7 x1 sines
+lock 2 1 9 x1 pulses
+lock 2 1 11 x1 pulses
+lock 2 1 13 x1 squares
+lock 2 1 15 x1 squares
+lock 2 1 17 x1 glass
+lock 2 1 19 x1 glass
+lock 2 1 21 x1 harmonic
+lock 2 1 23 x1 harmonic
+lock 2 1 25 x1 saw_sine
+lock 2 1 27 x1 saw_sine
+lock 2 1 29 x1 pls_sine
+lock 2 1 31 x1 pls_sine
+lock 3 1 1 x1 glass
+lock 3 1 1 e1 octaves
+lock 2 1 1 e1 fifth
+lock 3 1 5 x1 harmonic
+lock 3 1 5 e1 minor
+lock 2 1 5 e1 min7
+lock 3 1 9 x1 saw_sine
+lock 3 1 9 e1 min9
+lock 2 1 9 e1 min11
+lock 3 1 13 x1 pls_sine
+lock 3 1 13 e1 major
+lock 2 1 13 e1 maj7
+lock 3 1 17 x1 sine_pls
+lock 3 1 17 e1 maj9
+lock 2 1 17 e1 sus4
+lock 3 1 21 x1 pls_saw
+lock 3 1 21 e1 6/9
+lock 2 1 21 e1 min6
+lock 3 1 25 x1 saw_duo
+lock 3 1 25 e1 10th
+lock 2 1 25 e1 dom7
+lock 3 1 29 x1 mixed
+lock 3 1 29 e1 7b9
+lock 2 1 29 e1 half-dim
+
+pat 4 1 16
+notes 4 1 1 3.75 100 A2
+notes 4 1 5 3.75 80 E3
+notes 4 1 9 3.75 100 C3
+notes 4 1 13 3.75 80 G2
+
+pat 5 1 16
+notes 5 1 1 3 100 A4
+notes 5 1 5 3 80 C5
+notes 5 1 9 3 100 E5
+notes 5 1 13 3 80 G5
+
+pat 6 1 16
+notes 6 1 1 1.5 100 A3
+notes 6 1 3 1.5 85 C4
+notes 6 1 5 1.5 100 E4
+notes 6 1 7 1.5 85 A4
+notes 6 1 9 1.5 100 G4
+notes 6 1 11 1.5 85 E4
+notes 6 1 13 1.5 100 D4
+notes 6 1 15 1.5 85 C4
+
+pat 7 1 16
+notes 7 1 1 1 100 A4
+notes 7 1 3 1 85 E5
+notes 7 1 5 1 100 C5
+notes 7 1 7 1 85 G4
+notes 7 1 9 1 100 D5
+notes 7 1 11 1 85 E5
+notes 7 1 13 1 100 B4
+notes 7 1 15 1 85 G4
+lock 7 1 1 rops layer
+lock 7 1 5 rops stack
+lock 7 1 9 e4 100
+lock 7 1 13 e4 0
+
+pat 8 1 16
+notes 8 1 1 1.5 100 A2
+notes 8 1 3 1.5 85 C3
+notes 8 1 5 1.5 100 E3
+notes 8 1 7 1.5 85 G3
+notes 8 1 9 1.5 100 A2
+notes 8 1 11 1.5 85 D3
+notes 8 1 13 1.5 100 E3
+notes 8 1 15 1.5 85 B2
+lock 8 1 1 e1 shapes
+lock 8 1 3 e1 nasal
+lock 8 1 5 e1 grit
+lock 8 1 7 e1 vocal
+lock 8 1 9 e1 spiral
+lock 8 1 11 e1 fold
+lock 8 1 13 e1 octaves
+lock 8 1 15 e1 glass
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav panel_wave.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats
