@@ -1,5 +1,5 @@
--- LOOM / CONTROL v0.9 (TouchOSC Lua 5.1 — restricted runtime, no pcall/bit32)
--- Hardware: Akai APC Key 25 MK2 <-> iPhone/TouchOSC <-> FM-1 (LOOM-8 v0.33 Controller Link)
+-- SPOOL-8 v0.8 (TouchOSC Lua 5.1 — restricted runtime, no pcall/bit32)
+-- Hardware: Akai APC Key 25 MK2 <-> iPhone/TouchOSC <-> FM-1 (SPOOL-8 v0.30 Controller Link)
 -- Pure display companion mirroring FM-1's exact themes, Home track list & 2x4 knob layout.
 -- MIDI connections:
 --   1: APC Key 25 mk2 Control (Send & Receive)
@@ -13,28 +13,15 @@ local CFG = {
   SHOW_STOPPED_METERS = true, -- show live audition audio meters while stopped
   PRESET_UP_DIR = -1,         -- APC Up arrow direction (-1 = previous, +1 = next)
   METER_MS = 67,              -- requested FM-1 meter cadence (~15 Hz)
-  DELETE_HOLD_MS = 3000,      -- hold duration (ms) to arm red delete confirmation
   TRACE = false               -- log LCP frames to TouchOSC console
 }
 
 local PORT_APC  = {true, false, false}
-local PORT_LOOM = {false, true, false}
-
--- APC soft-key LED velocities (per Akai spec 0x03..0x7F = solid ON for single-color LEDs;
--- 3 = white and 5 = red in APC RGB palette — never green!)
-local BTN_OFF   = 0
-local BTN_BLINK = 2
-local BTN_WHITE = 3
-local BTN_RED   = 5
-
--- APC RGB pad semantic colors
-local PAD_WHITE = 3
-local PAD_RED   = 5
-local PAD_GREEN = 21
+local PORT_FM1 = {false, true, false}
 
 -- LCP v1 wire constants (matches app/controller.h)
 local LCP = {
-  H0 = 0x7D, H1 = 0x4C, H2 = 0x50, VER = 0x01,
+  H0 = 0x7D, H1 = 0x4C, H2 = 0x43, VER = 0x01,
   CAP_STATE = 1, CAP_METERS = 2, CAP_DRUM_HITS = 4,
   CAP_AUTO_SNAP = 8, CAP_PATSONG = 16, CAP_SHIFT_PRM = 32,
   -- Commands (Controller -> Firmware)
@@ -43,13 +30,11 @@ local LCP = {
   SCENE_PAGE = 0x0B, TRANSPORT_SET = 0x0C, RECORD_SET = 0x0D, PANIC = 0x0E,
   TEMPO_SET = 0x0F, MUTE_SET = 0x10, PATTERN_SELECT = 0x11, BYE = 0x13,
   DRUM_STEPS_GET = 0x14, DRUM_STEP_TOGGLE = 0x15,
-  SCENE_CLEAR = 0x16, PATTERN_CLEAR = 0x17, UI_NAV = 0x18,
   -- Replies & notifications (Firmware -> Controller)
   HELLO_REPLY = 0x40, ACK = 0x41, STATE_BOUNDARY = 0x42, TRACK_SELECTED = 0x43,
   TRACK_INFO = 0x44, PARAM_DESC = 0x45, PARAM_STATE = 0x46, SCENE_MASK = 0x47,
   SCENE_STATE = 0x48, TRANSPORT_STATE = 0x49, MUTE_STATE = 0x4A, TRACK_METERS = 0x4B,
   DRUM_HITS = 0x4C, PATTERN_STATE = 0x4E, SONG_STATE = 0x4F, DRUM_STEPS = 0x50,
-  PLAYHEAD = 0x51,
   -- Param flags
   PF_AVAIL = 1, PF_REL_ONLY = 2, PF_BIPOLAR = 4, PF_LIVE = 8, PF_INACTIVE = 16,
   PK_EDITED = 8,
@@ -66,17 +51,17 @@ local AUX_NAMES = {
   [8] = "COND", [9] = "THROW", [10] = "FX I", [11] = "FX II", [12] = "WEAVE", [13] = "MOD"
 }
 
--- Exact FM-1 page names matching app/pages.c PAGE_NAME[NPAGES] (v0.33)
+-- Exact FM-1 page names matching app/pages.c PAGE_NAME[NPAGES]
 local PAGE_NAMES = {
-  [0] = "Arrange", [1] = "Song", [2] = "Steps", [3] = "Feel",
-  [4] = "Engine", [5] = "Notes", [6] = "Output", [7] = "Sub", [8] = "Osc 2", [9] = "Mod",
-  [10] = "Envelope", [11] = "Filter", [12] = "Filter Env", [13] = "Kit Filter",
+  [0] = "Arrange", [1] = "Song", [2] = "Steps", [3] = "Steps 2",
+  [4] = "Engine", [5] = "Play", [6] = "Play 2", [7] = "Sub", [8] = "Osc 2", [9] = "Mod",
+  [10] = "Envelope", [11] = "Filter", [12] = "All Sounds", [13] = "Kit Filter",
   [14] = "Mod Env 1", [15] = "Mod Env 2", [16] = "Insert 1", [17] = "Insert 2",
   [18] = "Sends", [19] = "FX I", [20] = "FX II", [21] = "Throws",
   [22] = "LFO", [23] = "LFO 2", [24] = "Players", [25] = "Players 2", [26] = "Hold",
   [27] = "Weave", [28] = "Mix", [29] = "Master EQ", [30] = "Master FX",
-  [31] = "Master Filter", [32] = "Master Out", [33] = "LFO",
-  [34] = "Setup", [35] = "Voices", [36] = "Debug", [37] = "Lanes"
+  [31] = "Master Filter", [32] = "Master Out", [33] = "Global LFO",
+  [34] = "Setup", [35] = "Voices", [36] = "Debug", [37] = "MOD Lanes"
 }
 
 -- Exact FM-1 theme RGB codes copied verbatim from app/pages.c THEMES[0..2]
@@ -86,7 +71,7 @@ local FM_THEMES = {
   [0] = { -- tape deck
     bg = rgb255(24, 18, 14), panel = rgb255(44, 34, 26), panel2 = rgb255(70, 56, 42),
     line = rgb255(74, 60, 46), faint = rgb255(120, 100, 80), dim = rgb255(190, 170, 140),
-    text = rgb255(244, 230, 200), rec = rgb255(230, 70, 40), aux = rgb255(150, 250, 40),
+    text = rgb255(244, 230, 200), rec = rgb255(230, 70, 40), aux = rgb255(240, 220, 180),
     ink = {
       rgb255(230, 180, 50), rgb255(214, 96, 48), rgb255(160, 170, 70), rgb255(70, 170, 160),
       rgb255(110, 150, 200), rgb255(180, 110, 150), rgb255(210, 170, 120), rgb255(150, 190, 150)
@@ -96,7 +81,7 @@ local FM_THEMES = {
   [1] = { -- blueprint
     bg = rgb255(16, 48, 104), panel = rgb255(24, 62, 128), panel2 = rgb255(40, 84, 156),
     line = rgb255(60, 100, 170), faint = rgb255(110, 140, 200), dim = rgb255(170, 195, 235),
-    text = rgb255(240, 246, 255), rec = rgb255(255, 110, 90), aux = rgb255(240, 110, 255),
+    text = rgb255(240, 246, 255), rec = rgb255(255, 110, 90), aux = rgb255(255, 255, 255),
     ink = {
       rgb255(255, 150, 190), rgb255(120, 240, 230), rgb255(255, 200, 80), rgb255(180, 240, 120),
       rgb255(255, 170, 110), rgb255(210, 180, 255), rgb255(240, 120, 120), rgb255(200, 230, 200)
@@ -106,10 +91,10 @@ local FM_THEMES = {
   [2] = { -- b/w (default LOOM-8 theme)
     bg = rgb255(0, 0, 0), panel = rgb255(30, 30, 34), panel2 = rgb255(58, 58, 64),
     line = rgb255(60, 60, 66), faint = rgb255(96, 96, 102), dim = rgb255(150, 150, 156),
-    text = rgb255(235, 235, 238), rec = rgb255(232, 44, 38), aux = rgb255(150, 250, 40),
+    text = rgb255(235, 235, 238), rec = rgb255(232, 44, 38), aux = rgb255(215, 215, 220),
     ink = {
       rgb255(255, 92, 170), rgb255(40, 204, 192), rgb255(244, 200, 60), rgb255(104, 152, 255),
-      rgb255(255, 136, 64), rgb255(40, 175, 80), rgb255(178, 136, 255), rgb255(214, 176, 136)
+      rgb255(255, 136, 64), rgb255(110, 216, 110), rgb255(178, 136, 255), rgb255(214, 176, 136)
     },
     -- Verified Akai APC Key 25 mk2 RGB velocity indices matching b/w T1..T8 accurately:
     -- T1 pink(56), T2 cyan-teal(36), T3 yellow(13), T4 blue(41), T5 orange(9), T6 green(21), T7 violet(48), T8 tan(8)
@@ -117,32 +102,17 @@ local FM_THEMES = {
   }
 }
 
--- Verified vivid Akai APC Key 25 mk2 RGB palette (used for nearest-color matching & drum color averaging)
+-- Verified vivid Akai APC Key 25 mk2 RGB velocities (for dynamic nearest-color fallback)
 local APC_PAL = {
-  {3, 255, 255, 255}, {4, 255, 76, 76},   {5, 255, 0, 0},     {7, 255, 135, 76},
-  {8, 255, 189, 108}, {9, 255, 84, 0},    {12, 255, 255, 76}, {13, 255, 255, 0},
-  {16, 136, 255, 76}, {17, 84, 255, 0},   {20, 76, 255, 76},  {21, 0, 255, 0},
-  {28, 76, 255, 136}, {32, 76, 255, 183}, {33, 0, 255, 153},  {36, 76, 195, 255},
+  {4, 255, 76, 76},   {5, 255, 0, 0},     {8, 255, 189, 108}, {9, 255, 84, 0},
+  {12, 255, 255, 76}, {13, 255, 255, 0},  {16, 136, 255, 76}, {20, 76, 255, 76},
+  {21, 0, 255, 0},    {28, 76, 255, 136}, {32, 76, 255, 183}, {36, 76, 195, 255},
   {37, 0, 169, 255},  {40, 76, 136, 255}, {41, 0, 85, 255},   {45, 0, 0, 255},
-  {48, 135, 76, 255}, {49, 84, 0, 255},   {52, 255, 76, 255}, {53, 255, 0, 255},
-  {56, 255, 76, 135}, {57, 255, 0, 84},   {60, 255, 21, 0},   {96, 255, 127, 0}
+  {48, 135, 76, 255}, {49, 84, 0, 255},   {52, 255, 76, 255}, {56, 255, 76, 135}
 }
 
--- Distinct vivid APC colors & RGBs for the 11 drum pads (used for drum pads & averaged multi-drum cells)
+-- Distinct vivid APC colors for the 11 drum pads (used for both drum pads and held-drum step cells)
 local DRUM_COLORS = {5, 9, 13, 12, 56, 37, 41, 48, 52, 21, 28}
-local DRUM_RGB = {
-  {255, 0, 0},     -- 1 Kick (5)
-  {255, 84, 0},    -- 2 Snare (9)
-  {255, 255, 0},   -- 3 Closed Hat (13)
-  {255, 255, 76},  -- 4 Open Hat (12)
-  {255, 76, 135},  -- 5 Clap (56)
-  {0, 169, 255},   -- 6 Tom 1 (37)
-  {0, 85, 255},    -- 7 Tom 2 (41)
-  {135, 76, 255},  -- 8 Perc 1 (48)
-  {255, 76, 255},  -- 9 Perc 2 (52)
-  {0, 255, 0},     -- 10 Perc 3 (21)
-  {76, 255, 136}   -- 11 Perc 4 (28)
-}
 local DRUM_NAMES = {
   "Kick", "Snare", "Closed Hat", "Open Hat", "Clap",
   "Tom 1", "Tom 2", "Perc 1", "Perc 2", "Perc 3", "Perc 4"
@@ -176,7 +146,6 @@ local S = {
   tracks = {},
   pats = {0, 0, 0, 0, 0, 0, 0, 0},
   patCued = {nil, nil, nil, nil, nil, nil, nil, nil},
-  patUsed = {},           -- [1..8] -> 8-bit mask (bit p = pattern p filled)
   params = {},            -- [0..15]
   -- Scenes
   sceneMask = 0, sceneCount = 0,
@@ -186,34 +155,20 @@ local S = {
   play = 0, rec = 0, rmode = 0, cin = 0, clk = 0, songOn = false, bpmX10 = 1200,
   -- Mutes
   noteMute = 0, soloMask = 0, mixMute = {}, kitNoteMute = 0, kitAudioMute = 0,
-  -- Meters & drum hits (60 fps local 24 dB/s decay offloaded from FM-1)
+  -- Meters & drum hits
   meters = {0, 0, 0, 0, 0, 0, 0, 0},
-  meterFloor = {0, 0, 0, 0, 0, 0, 0, 0},
-  meterLastMs = 0,
   drumFlash = {},
-  -- Drum 16-step sequencer state (persists after release with color averaging; playhead tracks live step)
+  -- Held-drum 16-step sequencer state (Item 4)
   heldDrumStack = {},     -- ordered list of held {pad, d}
-  drumSeqOpen = false,    -- stays true after releasing drum pad until user clicks a track pad or leaves Drums
   drumPage = 0,           -- persists across drums; resets to 0 on pattern switch
   drumPatLen = 16,        -- active kit pattern length (1..256)
-  drumMasks = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, -- 16-bit step mask per drum sound (1..11) on S.drumPage
-  drumPlayStep = -1,      -- live playing kit step (0..255), -1 when stopped
-  drumFollowPlayhead = true,
-  -- Pattern selector mode (toggled by SELECT button 86, rendered on Row 4)
-  patMode = false,
-  -- Create (green) & 3s-hold Delete (red) confirmation guard for Scenes & Patterns
-  confirmAction = nil,    -- {kind="create_scene"|"delete_scene"|"create_pat"|"delete_pat", idx=0..31, trk=1..8}
-  longHold = nil,         -- {pad=note, kind="scene"|"pat", idx=.., trk=.., downMs=ms, armed=bool}
-  -- Hold-SOLO / Hold-MUTE modifiers
-  soloHeld = false, soloUsed = false,
-  muteHeld = false,
-  -- Quantized discrete-option knob accumulators (1..8)
-  knobAccum = {}, knobKey = {},
-  -- Local latching sustain state ("off" | "armed" | "on")
+  drumStepMask = 0,       -- 16-bit mask for current held drum on current page
+  drumStepSound = -1,     -- which drum (1..11) drumStepMask belongs to
+  -- Local latching sustain state (Item 5: "off" | "armed" | "on")
   susState = "off",
   sustainedKeys = {},     -- array of {ch, pitch} held by Sustain
   -- Local APC state
-  padMode = "scenes",     -- "scenes" | "drums" | "free"
+  padMode = "scenes",     -- "scenes" | "drums"
   shift = false,
   heldPads = {},          -- [padNote] = {ch, pitch, d}
   heldKeys = {},          -- [keyNote] = {ch, pitch}
@@ -232,11 +187,11 @@ for i = 0, 32 do POW2[i] = 2 ^ i end
 -- Pure Lua 5.1 bit, math & color helpers (no bit32, no Lua 5.3 operators)
 -- ---------------------------------------------------------------------------
 local function bitTest(mask, bit)
-  return math.floor((mask or 0) / POW2[bit]) % 2 == 1
+  return math.floor(mask / POW2[bit]) % 2 == 1
 end
 
 local function flagHas(flags, bitVal)
-  return math.floor((flags or 0) / bitVal) % 2 == 1
+  return math.floor(flags / bitVal) % 2 == 1
 end
 
 local function u14(lo, hi)
@@ -262,17 +217,6 @@ local function curTheme()
   return FM_THEMES[S.themeIx] or FM_THEMES[2]
 end
 
-local function nearestApcColor(r, g, b)
-  local bestC, bestD = PAD_WHITE, 1e12
-  for i = 1, #APC_PAL do
-    local p = APC_PAL[i]
-    local dr, dg, db = r - p[2], g - p[3], b - p[4]
-    local dist = dr * dr * 2 + dg * dg * 4 + db * db * 3
-    if dist < bestD then bestD, bestC = dist, p[1] end
-  end
-  return bestC
-end
-
 local function rgbToApc(r7, g7, b7, trkIdx)
   local th = curTheme()
   local r, g, b = r7 * 2, g7 * 2, b7 * 2
@@ -283,7 +227,14 @@ local function rgbToApc(r7, g7, b7, trkIdx)
       return th.apc[trkIdx]
     end
   end
-  return nearestApcColor(r, g, b)
+  local bestC, bestD = th.apc[trkIdx] or 3, 1e12
+  for i = 1, #APC_PAL do
+    local p = APC_PAL[i]
+    local dr, dg, db = r - p[2], g - p[3], b - p[4]
+    local dist = dr * dr * 2 + dg * dg * 4 + db * db * 3
+    if dist < bestD then bestD, bestC = dist, p[1] end
+  end
+  return bestC
 end
 
 local function resetStateTables()
@@ -298,10 +249,8 @@ local function resetStateTables()
     }
     S.mixMute[t] = 0
     S.meters[t] = 0
-    S.meterFloor[t] = 0
     S.pats[t] = 0
     S.patCued[t] = nil
-    S.patUsed[t] = 0
   end
   for p = 0, 15 do
     S.params[p] = {
@@ -310,8 +259,6 @@ local function resetStateTables()
       val = 0, liveVal = LCP.NONE14, name = "—", txt = "—"
     }
   end
-  for d = 1, 11 do S.drumMasks[d] = 0 end
-  for k = 1, 8 do S.knobAccum[k] = 0; S.knobKey[k] = "" end
 end
 
 -- ---------------------------------------------------------------------------
@@ -367,7 +314,7 @@ local function sendLCP(cmd, ...)
     msg[#msg + 1] = math.floor(select(i, ...)) % 128
   end
   msg[#msg + 1] = 0xF7
-  sendMIDI(msg, PORT_LOOM)
+  sendMIDI(msg, PORT_FM1)
   return msg[7]
 end
 
@@ -379,29 +326,15 @@ local function sendHello(autoSnap)
 end
 
 local function noteOn(ch, pitch, vel)
-  sendMIDI({0x90 + (ch - 1) % 16, pitch % 128, vel % 128}, PORT_LOOM)
+  sendMIDI({0x90 + (ch - 1) % 16, pitch % 128, vel % 128}, PORT_FM1)
 end
 
 local function noteOff(ch, pitch)
-  sendMIDI({0x80 + (ch - 1) % 16, pitch % 128, 0}, PORT_LOOM)
+  sendMIDI({0x80 + (ch - 1) % 16, pitch % 128, 0}, PORT_FM1)
 end
 
 -- ---------------------------------------------------------------------------
--- Confirmation guard helper (Create green / Delete red)
--- ---------------------------------------------------------------------------
-local function disarmConfirm(silent)
-  local changed = (S.confirmAction ~= nil or S.longHold ~= nil)
-  S.confirmAction = nil
-  S.longHold = nil
-  if changed and not silent then
-    S.footer = ""
-    S.padsDirty = true
-    S.uiDirty = true
-  end
-end
-
--- ---------------------------------------------------------------------------
--- Local Latching Sustain helpers
+-- Local Latching Sustain helpers (Item 5)
 -- ---------------------------------------------------------------------------
 local function clearSustainedNotes()
   for i = 1, #S.sustainedKeys do
@@ -422,24 +355,28 @@ local function removeSustainedMatch(ch, pitch)
 end
 
 local function handleSustainClick()
-  disarmConfirm(true)
   if S.susState == "off" then
     if next(S.heldKeys) ~= nil then
       S.susState = "on"
-      S.footer = "Sustain ON"
+      S.footer = "Sustain ON (holding notes)"
     else
       S.susState = "armed"
       S.susBlinkOn = true
       S.susBlinkMs = getMillis()
-      S.footer = "Sustain ARMED"
+      S.footer = "Sustain ARMED (play to hold, tap Sustain again to disable)"
     end
-  else
-    -- 1 click while armed OR sustaining immediately releases held notes and disarms
+  elseif S.susState == "armed" then
     clearSustainedNotes()
     S.susState = "off"
     S.footer = "Sustain OFF"
+  else
+    -- "on": first click clears sustained notes and returns to armed (blinking); click again disables
+    clearSustainedNotes()
+    S.susState = "armed"
+    S.susBlinkOn = true
+    S.susBlinkMs = getMillis()
+    S.footer = "Sustain cleared — ARMED (tap Sustain again to disable)"
   end
-  S.padsDirty = true
   S.uiDirty = true
 end
 
@@ -449,10 +386,6 @@ local function releaseAllHeld(alsoSustain)
   for _, h in pairs(S.heldPads) do noteOff(h.ch, h.pitch) end
   S.heldPads = {}
   S.heldDrumStack = {}
-  S.longHold = nil
-  S.soloHeld = false
-  S.soloUsed = false
-  S.muteHeld = false
   if alsoSustain then
     clearSustainedNotes()
     S.susState = "off"
@@ -466,7 +399,7 @@ local function releaseDrumPads()
 end
 
 -- ---------------------------------------------------------------------------
--- APC Key 25 MK2 Geometry, Sequencer, Pattern Selector & Incremental LEDs
+-- APC Key 25 MK2 Geometry, Held-Drum Sequencer & Incremental LED Renderer
 -- ---------------------------------------------------------------------------
 local function padIndex(p) return (4 - math.floor(p / 8)) * 8 + (p % 8) end
 local function indexToPad(i) return (4 - math.floor(i / 8)) * 8 + (i % 8) end
@@ -512,72 +445,28 @@ local function activeHeldDrum()
   return S.heldDrumStack[#S.heldDrumStack].d
 end
 
-local function isDrumSeqVisible()
-  return S.padMode == "drums" and (activeHeldDrum() ~= nil or S.drumSeqOpen)
-end
-
 local function drumMaxPage()
   local len = S.drumPatLen
   if len < 1 then len = 16 end
   return math.floor((len - 1) / 16)
 end
 
-local function isPatUsed(t, p)
-  return bitTest(S.patUsed[t] or 0, p)
-end
-
 local function isNoteMuted(t) return bitTest(S.noteMute, t - 1) end
 local function isSoloed(t) return bitTest(S.soloMask, t - 1) end
 local function isAudioMuted(t) return (S.mixMute[t] or 0) == 1 end
-
-local function isEffectivelyMuted(t)
-  if S.soloMask ~= 0 then
-    return not isSoloed(t)
-  end
-  return isNoteMuted(t) or isAudioMuted(t)
-end
-
--- Determine current Left (66) / Right (67) arrow ownership
-local function arrowMode()
-  if S.padMode == "drums" and (activeHeldDrum() ~= nil or (S.drumSeqOpen and drumMaxPage() > 0)) then
-    return "drum_page"
-  elseif S.padMode == "scenes" then
-    return "scene_page"
-  end
-  return "nav"
-end
-
--- Compute averaged APC color across all drums sounding on stepOfs (0..15)
-local function avgStepDrumColor(stepOfs)
-  local count, single = 0, 0
-  local sr, sg, sb = 0, 0, 0
-  for d = 1, 11 do
-    if bitTest(S.drumMasks[d] or 0, stepOfs) then
-      count = count + 1
-      single = d
-      local rgb = DRUM_RGB[d]
-      sr = sr + rgb[1]
-      sg = sg + rgb[2]
-      sb = sb + rgb[3]
-    end
-  end
-  if count == 0 then return nil end
-  if count == 1 then return DRUM_COLORS[single] end
-  return nearestApcColor(sr / count, sg / count, sb / count)
-end
 
 local function drawTrackSelectorPad(t)
   local pLow = indexToPad(32 + t - 1)
   local tr = S.tracks[t]
   local col = tr and tr.apc or curTheme().apc[t]
   local isSel = (S.instTrack == t)
-  local muted = isEffectivelyMuted(t)
+  local muted = isNoteMuted(t) or isAudioMuted(t)
   local m = S.meters[t] or 0
   if S.link ~= "linked" and S.link ~= "syncing" then m = 0
   elseif not CFG.SHOW_STOPPED_METERS and S.play == 0 then m = 0 end
 
-  if muted or m <= 0 or isDrumSeqVisible() then
-    local idleMode = isSel and (muted and 2 or 6) or (muted and 0 or 2)
+  if m <= 0 or activeHeldDrum() ~= nil then
+    local idleMode = isSel and (muted and 4 or 6) or (muted and 0 or 2)
     setPadLED(pLow, col, idleMode)
   else
     local lowMode = (m < 14) and (isSel and 5 or 2) or ((m < 28) and (isSel and 6 or 4) or 6)
@@ -585,35 +474,9 @@ local function drawTrackSelectorPad(t)
   end
 end
 
-local function drawPatternSelectorRow()
-  local t = S.instTrack
-  local tr = S.tracks[t]
-  local col = tr and tr.apc or curTheme().apc[t]
-  local curP = S.pats[t] or 0
-  local cuedP = S.patCued[t]
-  local ca = S.confirmAction
-  for p = 0, 7 do
-    local pad = indexToPad(24 + p)
-    if S.link ~= "linked" and S.link ~= "syncing" then
-      setPadLED(pad, 0, 0)
-    elseif ca and ca.kind == "delete_pat" and ca.trk == t and ca.idx == p then
-      setPadLED(pad, PAD_RED, 6)    -- armed delete confirmation: solid full-bright red
-    elseif ca and ca.kind == "create_pat" and ca.trk == t and ca.idx == p then
-      setPadLED(pad, PAD_GREEN, 6)  -- armed create confirmation: solid full-bright green
-    elseif cuedP ~= nil and cuedP == p and p ~= curP then
-      setPadLED(pad, col, 9)        -- queued pattern: blinking full-bright instrument color
-    elseif p == curP then
-      setPadLED(pad, col, 6)        -- active pattern: full-bright instrument color
-    elseif isPatUsed(t, p) then
-      setPadLED(pad, col, 1)        -- filled inactive: light color of current instrument
-    else
-      setPadLED(pad, PAD_WHITE, 0)  -- empty/unused: lightest brightness (10% dim white)
-    end
-  end
-end
-
 local function drawTrackColumn(t)
-  if isDrumSeqVisible() then
+  -- When holding a drum pad in Drums mode, Rows 3-4 show the 16-step drum sequencer instead of meters!
+  if activeHeldDrum() ~= nil then
     drawTrackSelectorPad(t)
     return
   end
@@ -622,33 +485,22 @@ local function drawTrackColumn(t)
   local pMid = indexToPad(24 + c)
   local tr = S.tracks[t]
   local col = tr and tr.apc or curTheme().apc[t]
-  local muted = isEffectivelyMuted(t)
   local m = S.meters[t] or 0
   if S.link ~= "linked" and S.link ~= "syncing" then m = 0
   elseif not CFG.SHOW_STOPPED_METERS and S.play == 0 then m = 0 end
 
   drawTrackSelectorPad(t)
-
-  -- Muted or solo-silenced tracks display solid red pads in their level meters
-  if muted then
-    setPadLED(pHi, PAD_RED, 2)
-    if not S.patMode then setPadLED(pMid, PAD_RED, 2) end
-    return
-  end
-
   if m <= 0 then
     setPadLED(pHi, 0, 0)
-    if not S.patMode then setPadLED(pMid, 0, 0) end
+    setPadLED(pMid, 0, 0)
     return
   end
 
-  if not S.patMode then
-    if m < 46 then setPadLED(pMid, 0, 0)
-    elseif m < 58 then setPadLED(pMid, col, 1)
-    elseif m < 70 then setPadLED(pMid, col, 3)
-    elseif m < 82 then setPadLED(pMid, col, 5)
-    else setPadLED(pMid, col, 6) end
-  end
+  if m < 46 then setPadLED(pMid, 0, 0)
+  elseif m < 58 then setPadLED(pMid, col, 1)
+  elseif m < 70 then setPadLED(pMid, col, 3)
+  elseif m < 82 then setPadLED(pMid, col, 5)
+  else setPadLED(pMid, col, 6) end
 
   if m < 89 then setPadLED(pHi, 0, 0)
   elseif m < 100 then setPadLED(pHi, col, 2)
@@ -656,29 +508,19 @@ local function drawTrackColumn(t)
   else setPadLED(pHi, col, 6) end
 end
 
-local function drawDrumSeqRows(hd)
+local function drawDrumSeqRows(d)
+  local col = DRUM_COLORS[d] or 5
   local base = S.drumPage * 16
   local patLen = S.drumPatLen
-  local playing = (S.play == 1 and S.drumPlayStep >= 0)
-  local activeMode = playing and 2 or 6 -- 50% while playing so playhead pops at 100% (mode 6)
+  local mask = (S.drumStepSound == d) and S.drumStepMask or 0
   for stepOfs = 0, 15 do
     local p = indexToPad(16 + stepOfs)
-    local absStep = base + stepOfs
-    if absStep >= patLen then
+    if base + stepOfs >= patLen then
       setPadLED(p, 0, 0)
+    elseif bitTest(mask, stepOfs) then
+      setPadLED(p, col, 6) -- active step: same color as the drum
     else
-      local isPH = (playing and S.drumPlayStep == absStep)
-      local cellCol = nil
-      if hd then
-        if bitTest(S.drumMasks[hd] or 0, stepOfs) then cellCol = DRUM_COLORS[hd] or PAD_RED end
-      else
-        cellCol = avgStepDrumColor(stepOfs)
-      end
-      if cellCol then
-        setPadLED(p, cellCol, isPH and 6 or activeMode)
-      else
-        setPadLED(p, PAD_WHITE, isPH and 6 or 0) -- dimmest white empty, full-bright white on playhead
-      end
+      setPadLED(p, 3, 1)   -- empty step: dim white
     end
   end
 end
@@ -686,27 +528,22 @@ end
 local function drawUpperPads(nowMs)
   if S.padMode == "scenes" then
     local base = S.scenePage * 16
-    local ca = S.confirmAction
     for i = 0, 15 do
       local p = indexToPad(i)
       local sc = base + i
       if S.link ~= "linked" and S.link ~= "syncing" then
         setPadLED(p, 0, 0)
-      elseif ca and ca.kind == "delete_scene" and ca.idx == sc then
-        setPadLED(p, PAD_RED, 6)    -- armed delete confirmation: solid full-bright red
-      elseif ca and ca.kind == "create_scene" and ca.idx == sc then
-        setPadLED(p, PAD_GREEN, 6)  -- armed create confirmation: solid full-bright green
       elseif not bitTest(S.sceneMask, sc) then
-        setPadLED(p, PAD_WHITE, 0)  -- empty/unused: lightest brightness (10% dim white)
+        setPadLED(p, 0, 0)
       elseif S.sceneCued ~= nil and sc == S.sceneCued and sc ~= S.sceneActive then
-        setPadLED(p, PAD_WHITE, 9)  -- queued scene: blinking full-bright white
+        setPadLED(p, 3, 9) -- pulsing white
       elseif sc == S.sceneActive then
-        setPadLED(p, PAD_WHITE, 6)  -- active scene: steady full-bright white
+        setPadLED(p, 3, 6) -- steady bright white
       else
-        setPadLED(p, PAD_WHITE, 2)  -- existing inactive: dim/medium white (50%)
+        setPadLED(p, 3, 1) -- existing inactive: dim white
       end
     end
-  elseif S.padMode == "drums" then
+  else
     local kitOk = isKitReady()
     local hd = activeHeldDrum()
     for i = 0, 15 do
@@ -716,7 +553,7 @@ local function drawUpperPads(nowMs)
         local flash = (S.heldPads[p] ~= nil) or (S.drumFlash[d] ~= nil and S.drumFlash[d] > nowMs)
         local dMuted = bitTest(S.kitNoteMute, d - 1) or bitTest(S.kitAudioMute, d - 1)
         if flash then
-          setPadLED(p, PAD_WHITE, 6)
+          setPadLED(p, 3, 6)
         else
           setPadLED(p, DRUM_COLORS[d], dMuted and 1 or 5)
         end
@@ -724,73 +561,51 @@ local function drawUpperPads(nowMs)
         setPadLED(p, 0, 0)
       end
     end
-    if isDrumSeqVisible() then
+    if hd then
       drawDrumSeqRows(hd)
     end
-  else
-    -- "free" mode: upper two rows off
-    for i = 0, 15 do setPadLED(indexToPad(i), 0, 0) end
   end
 end
 
 local function drawHardwareButtons()
-  -- Side soft keys (always WHITE = 3, never green — except REC ARM 85 = RED 5):
-  --   82 CLIP STOP = Scenes mode
-  --   83 SOLO      = Drums mode (or held for Solo)
-  --   84 MUTE      = held for Mute
-  --   85 REC ARM   = solid RED when armed; blinks RED in unison with STOP ALL CLIPS when playing+recording
-  --   86 SELECT    = Pattern Selector mode
-  setBtnLED(82, S.padMode == "scenes" and BTN_WHITE or BTN_OFF)
-  setBtnLED(83, (S.padMode == "drums" or S.soloHeld) and BTN_WHITE or BTN_OFF)
-  setBtnLED(84, S.muteHeld and BTN_WHITE or BTN_OFF)
-  setBtnLED(86, S.patMode and BTN_WHITE or BTN_OFF)
-  for n = 64, 65 do setBtnLED(n, BTN_OFF) end
-  for n = 68, 71 do setBtnLED(n, BTN_OFF) end
+  -- Side 1 (82): Scenes (solid Page A, blink Page B); Side 2 (83): Drums; Side 3 (84): unused
+  setBtnLED(82, S.padMode == "scenes" and (S.scenePage == 1 and 2 or 1) or 0)
+  setBtnLED(83, S.padMode == "drums" and 1 or 0)
+  setBtnLED(84, 0)
+  for n = 68, 71 do setBtnLED(n, 0) end
 
-  -- Arrows Left (66) / Right (67): blink when paginating Drum Seq or Scenes; off when free (SELECT / View)
-  local am = arrowMode()
-  if am == "drum_page" then
+  -- Arrows Left (66) / Right (67): blink when holding a drum & more pages exist in that direction
+  local hd = activeHeldDrum()
+  if hd then
     local mp = drumMaxPage()
-    setBtnLED(66, S.drumPage > 0 and BTN_BLINK or BTN_OFF)
-    setBtnLED(67, S.drumPage < mp and BTN_BLINK or BTN_OFF)
-  elseif am == "scene_page" then
-    setBtnLED(66, S.scenePage > 0 and BTN_BLINK or BTN_OFF)
-    setBtnLED(67, S.scenePage < 1 and BTN_BLINK or BTN_OFF)
+    setBtnLED(66, S.drumPage > 0 and 2 or 0)
+    setBtnLED(67, S.drumPage < mp and 2 or 0)
   else
-    setBtnLED(66, BTN_OFF)
-    setBtnLED(67, BTN_OFF)
+    setBtnLED(66, 0)
+    setBtnLED(67, 0)
   end
 
-  -- Play beat indicator on STOP ALL CLIPS (81) (white) & REC ARM (85) (red, blinking in unison!)
-  local playLed = BTN_OFF
-  if S.play == 2 then playLed = BTN_BLINK
-  elseif S.play == 1 then playLed = S.playBeatOn and BTN_WHITE or BTN_OFF end
-  setBtnLED(81, playLed)
-  setBtnLED(91, playLed)
-
-  local recLed = BTN_OFF
-  if S.play == 1 and S.rec >= 2 then
-    -- Playing + count-in/live recording: blink RED in exact unison with STOP ALL CLIPS!
-    recLed = S.playBeatOn and BTN_RED or BTN_OFF
-  elseif S.rec == 1 or S.rec == 2 then
-    -- Armed while stopped (or waiting ext clock): solid RED
-    recLed = BTN_RED
-  elseif S.rec >= 3 then
-    recLed = BTN_BLINK
-  end
+  -- Side 4 / REC ARM (85): recording indicator (solid when armed/count-in, blinking while actively recording)
+  local recLed = 0
+  if S.rec == 1 or S.rec == 2 then recLed = 1
+  elseif S.rec == 3 or S.rec == 4 then recLed = 2 end
   setBtnLED(85, recLed)
   setBtnLED(93, recLed)
+
+  -- Bottom right backlit button (Side 5, 86) + Stop All Clips (81): blink on every beat at the BPM when playing
+  local playLed = 0
+  if S.play == 2 then playLed = 2
+  elseif S.play == 1 then playLed = S.playBeatOn and 1 or 0 end
+  setBtnLED(86, playLed)
+  setBtnLED(81, playLed)
+  setBtnLED(91, playLed)
 end
 
 local function drawAllHardware(nowMs)
   drawUpperPads(nowMs)
-  if isDrumSeqVisible() then
-    for t = 1, 8 do drawTrackSelectorPad(t) end
-    drawDrumSeqRows(activeHeldDrum())
-  else
-    for t = 1, 8 do drawTrackColumn(t) end
-    if S.patMode then drawPatternSelectorRow() end
-  end
+  local hd = activeHeldDrum()
+  for t = 1, 8 do drawTrackColumn(t) end
+  if hd then drawDrumSeqRows(hd) end
   drawHardwareButtons()
 end
 
@@ -804,25 +619,13 @@ local function markDisconnected(reason)
   S.sceneCued = nil
   S.play = 0
   S.rec = 0
-  S.drumPlayStep = -1
-  S.confirmAction = nil
-  S.longHold = nil
-  for t = 1, 8 do S.meters[t] = 0; S.meterFloor[t] = 0 end
+  for t = 1, 8 do S.meters[t] = 0 end
   S.drumFlash = {}
   if wasLinked then releaseAllHeld(false) end
   for p = 0, 15 do S.params[p].txt = "—" end
   S.footer = reason or "FM-1 offline — reconnecting..."
   S.padsDirty = true
   S.uiDirty = true
-end
-
--- ---------------------------------------------------------------------------
--- Drum steps fetch helper
--- ---------------------------------------------------------------------------
-local function requestAllDrumSteps()
-  if isKitReady() then
-    sendLCP(LCP.DRUM_STEPS_GET, CFG.KIT_TRACK - 1, LCP.NONE7, S.drumPage)
-  end
 end
 
 -- ---------------------------------------------------------------------------
@@ -864,10 +667,12 @@ local function handleLCP(msg)
     local cmd, st, rev = msg[8], msg[9], msg[10]
     S.rev = rev
     if st ~= 0 then
-      if cmd == LCP.PRESET_STEP and st == 2 then
+      if cmd == LCP.SCENE_SELECT and st == 4 then
+        S.footer = "Empty scene — hold Shift + pad to create"
+      elseif cmd == LCP.PRESET_STEP and st == 2 then
         S.footer = "Preset step unavailable on MIDI track"
-        S.uiDirty = true
       end
+      S.uiDirty = true
     end
     return
   end
@@ -893,14 +698,10 @@ local function handleLCP(msg)
   if mtype == LCP.TRACK_METERS then
     if len < 16 then return end
     for t = 1, 8 do
-      local pk = msg[7 + t] or 0
-      S.meterFloor[t] = pk
-      if pk >= (S.meters[t] or 0) then
-        S.meters[t] = pk
-        drawTrackColumn(t)
-        S.metersDirty = true
-      end
+      S.meters[t] = msg[7 + t] or 0
+      drawTrackColumn(t)
     end
+    S.metersDirty = true
     return
   end
 
@@ -917,49 +718,17 @@ local function handleLCP(msg)
     return
   end
 
-  -- PLAYHEAD (no rev): trk, step_lo, step_hi (0x7F, 0x7F = stopped)
-  if mtype == LCP.PLAYHEAD then
-    if len < 10 then return end
-    local trk1 = (msg[7] or 0) + 1
-    if trk1 == CFG.KIT_TRACK then
-      local lo, hi = msg[8] or 0x7F, msg[9] or 0x7F
-      if lo == 0x7F and hi == 0x7F then
-        S.drumPlayStep = -1
-      else
-        S.drumPlayStep = u14(lo, hi)
-      end
-      if isDrumSeqVisible() then
-        if S.play == 1 and S.drumFollowPlayhead and S.drumPlayStep >= 0 and S.drumPatLen > 16 then
-          local phPg = math.floor(S.drumPlayStep / 16)
-          if phPg ~= S.drumPage and phPg <= drumMaxPage() then
-            S.drumPage = phPg
-            requestAllDrumSteps()
-            drawHardwareButtons()
-            S.uiDirty = true
-          end
-        end
-        drawDrumSeqRows(activeHeldDrum())
-      end
-    end
-    return
-  end
-
   -- Remaining notifications carry `rev` at msg[7]
   S.rev = msg[7]
 
   -- TRACK_SELECTED: rev, ui_trk, inst_trk, dsound, [r2_page]
   if mtype == LCP.TRACK_SELECTED then
     if len < 11 then return end
-    local prevInst = S.instTrack
     S.uiTrack = msg[8] + 1
     local ni = msg[9] + 1
     if ni >= 1 and ni <= 8 then S.instTrack = ni end
     S.dsound = msg[10] + 1
     if len >= 12 then S.r2Page = msg[11] end
-    if S.instTrack ~= prevInst and S.confirmAction and (S.confirmAction.kind == "create_pat" or S.confirmAction.kind == "delete_pat") then
-      S.confirmAction = nil
-      S.longHold = nil
-    end
     S.padsDirty = true
     if not S.inSnap then S.uiDirty = true end
     return
@@ -1045,6 +814,7 @@ local function handleLCP(msg)
     if len >= 13 and msg[12] ~= S.themeIx then
       S.themeIx = msg[12] % 3
       S.themeDirty = true
+      local th = curTheme()
       for t = 1, 8 do
         if S.tracks[t] then
           local c = S.tracks[t].rgb
@@ -1066,12 +836,10 @@ local function handleLCP(msg)
     if wasPlay == 0 and S.play == 1 then
       S.playStartMs = nowMs
       S.playBeatOn = true
-      S.drumFollowPlayhead = true
     elseif wasPlay ~= 0 and S.play == 0 then
       S.playBeatOn = false
-      S.drumPlayStep = -1
       if not CFG.SHOW_STOPPED_METERS then
-        for t = 1, 8 do S.meters[t] = 0; S.meterFloor[t] = 0 end
+        for t = 1, 8 do S.meters[t] = 0 end
         S.metersDirty = true
       end
     end
@@ -1095,54 +863,28 @@ local function handleLCP(msg)
     return
   end
 
-  -- PATTERN_STATE: rev, p0..p7, c0..c7, [u0..u9 (64-bit pat-used mask)]
+  -- PATTERN_STATE: rev, p0..p7, c0..c7
   if mtype == LCP.PATTERN_STATE then
     if len < 24 then return end
-    local prevKitPat = S.pats[CFG.KIT_TRACK]
     for t = 1, 8 do
       S.pats[t] = msg[7 + t] or 0
       local c = msg[15 + t] or 0x7F
       S.patCued[t] = (c < 8) and c or nil
     end
-    if len >= 34 then
-      for t = 1, 8 do
-        local m = 0
-        for p = 0, 7 do
-          local bit = (t - 1) * 8 + p
-          local bVal = msg[24 + math.floor(bit / 7)] or 0
-          if bitTest(bVal, bit % 7) then m = m + POW2[p] end
-        end
-        S.patUsed[t] = m
-      end
-    end
-    if S.pats[CFG.KIT_TRACK] ~= prevKitPat then
-      S.drumPage = 0
-      S.drumFollowPlayhead = true
-      if isDrumSeqVisible() then requestAllDrumSteps() end
-    end
-    S.padsDirty = true
     if not S.inSnap then S.uiDirty = true end
     return
   end
 
-  -- DRUM_STEPS: rev, trk, sound (0..10 or 0x7F=all 11x3B), page, len2, mask...
+  -- DRUM_STEPS: rev, trk, sound, page, len_lo, len_hi, b0, b1, b2
   if mtype == LCP.DRUM_STEPS then
     if len < 16 then return end
-    local trk1, sndRaw, pg = msg[8] + 1, msg[9], msg[10]
+    local trk1, snd1, pg = msg[8] + 1, msg[9] + 1, msg[10]
     if trk1 == CFG.KIT_TRACK then
       S.drumPatLen = u14(msg[11], msg[12])
       if S.drumPatLen < 1 then S.drumPatLen = 16 end
       S.drumPage = pg
-      if sndRaw == LCP.NONE7 then
-        if len >= 46 then
-          for s = 0, 10 do
-            local base = 13 + s * 3
-            S.drumMasks[s + 1] = (msg[base] or 0) + (msg[base + 1] or 0) * POW2[7] + ((msg[base + 2] or 0) % 4) * POW2[14]
-          end
-        end
-      elseif sndRaw < 11 then
-        S.drumMasks[sndRaw + 1] = (msg[13] or 0) + (msg[14] or 0) * POW2[7] + ((msg[15] or 0) % 4) * POW2[14]
-      end
+      S.drumStepSound = snd1
+      S.drumStepMask = msg[13] + msg[14] * POW2[7] + (msg[15] % 4) * POW2[14]
       S.padsDirty = true
       S.uiDirty = true
     end
@@ -1151,7 +893,7 @@ local function handleLCP(msg)
 end
 
 -- ---------------------------------------------------------------------------
--- Hardware Action Dispatchers (with discrete-option knob quantization)
+-- Hardware Action Dispatchers
 -- ---------------------------------------------------------------------------
 local function decodeDelta(v)
   local d
@@ -1165,40 +907,31 @@ local function decodeDelta(v)
   return math.max(-16, math.min(16, d))
 end
 
-local function isNumericText(txt)
-  if not txt or txt == "" then return false end
-  local b = string.byte(txt, 1)
-  return (b >= 48 and b <= 57) or b == 43 or b == 45 or b == 46 -- '0'..'9', '+', '-', '.'
-end
-
-local function knobTicksPerStep(pr)
-  if not pr or not pr.avail then return 1 end
-  local span = (pr.hi or 127) - (pr.lo or 0)
-  if span <= 0 then return 4 end
-  if span <= 1 then return 6 end
-  if span <= 4 then return 5 end
-  if span <= 10 then return 4 end
-  if span <= 20 then return 3 end
-  if span <= 36 and not isNumericText(pr.txt) then return 2 end
-  return 1
-end
-
 local function actionSelectTrack(t)
   t = ((t - 1) % 8) + 1
   sendLCP(LCP.SELECT_TRACK, t - 1)
 end
 
+local function actionPatternStep(dir)
+  local cur = S.patCued[S.instTrack] or S.pats[S.instTrack] or 0
+  local nxt = math.max(0, math.min(7, cur + dir))
+  -- Switching patterns resets drum sequencer page to page 1 (Item 4)
+  S.drumPage = 0
+  if nxt ~= cur then
+    sendLCP(LCP.PATTERN_SELECT, LCP.NONE7, nxt)
+    S.footer = "T" .. S.instTrack .. " · Pattern P" .. (nxt + 1)
+    S.uiDirty = true
+  end
+end
+
 local function actionPresetStep(dir)
-  disarmConfirm()
   sendLCP(LCP.PRESET_STEP, LCP.NONE7, s7(dir))
 end
 
 local function actionSetMode(m)
-  disarmConfirm(true)
   if m == S.padMode then return end
   releaseDrumPads()
   S.padMode = m
-  if m ~= "drums" then S.drumSeqOpen = false end
   if m == "drums" and not isKitReady() then
     S.footer = "Drums disabled: T" .. CFG.KIT_TRACK .. " is not a kit"
   else
@@ -1208,66 +941,53 @@ local function actionSetMode(m)
   S.uiDirty = true
 end
 
+local function actionToggleScenePage()
+  sendLCP(LCP.SCENE_PAGE, LCP.NONE7)
+  S.scenePage = 1 - S.scenePage
+  S.padsDirty = true
+  S.uiDirty = true
+end
+
+local function actionScenePad(sc, withShift)
+  local exists = bitTest(S.sceneMask, sc)
+  if exists then
+    if withShift then
+      S.footer = "S" .. (sc + 1) .. " exists (Shift + empty pad creates)"
+    else
+      sendLCP(LCP.SCENE_SELECT, sc, 0)
+      S.footer = ""
+    end
+  else
+    if withShift then
+      sendLCP(LCP.SCENE_CREATE, sc, 1)
+      S.footer = "Created Scene S" .. (sc + 1)
+    else
+      S.footer = "S" .. (sc + 1) .. " empty — hold Shift + pad to create"
+    end
+  end
+  S.uiDirty = true
+end
+
 local function actionEncoder(k, d)
   if d == 0 then return end
-  disarmConfirm()
   local pid = (S.shift and flagHas(S.caps, LCP.CAP_SHIFT_PRM)) and (k + 7) or (k - 1)
   local pr = S.params[pid]
   if S.link == "linked" and pr and not pr.avail then return end
+  sendLCP(LCP.PARAM_DELTA, LCP.NONE7, pid, s7(d))
+end
 
-  local key = tostring(S.instTrack) .. ":" .. tostring(S.r2Page) .. ":" .. tostring(pid) .. ":" .. (pr and pr.name or "")
-  if S.knobKey[k] ~= key then
-    S.knobKey[k] = key
-    S.knobAccum[k] = 0
-  end
-
-  local tps = knobTicksPerStep(pr)
-  if tps <= 1 then
-    sendLCP(LCP.PARAM_DELTA, LCP.NONE7, pid, s7(d))
-    return
-  end
-
-  -- Quantize discrete / low-option parameters so turning doesn't overshoot options
-  local acc = S.knobAccum[k] or 0
-  if acc * d < 0 then acc = 0 end -- immediate crisp response on direction reversal
-  acc = acc + d
-  local steps = 0
-  while acc >= tps do
-    steps = steps + 1
-    acc = acc - tps
-  end
-  while acc <= -tps do
-    steps = steps - 1
-    acc = acc + tps
-  end
-  S.knobAccum[k] = acc
-  if steps ~= 0 then
-    sendLCP(LCP.PARAM_DELTA, LCP.NONE7, pid, s7(steps))
-  end
+local function requestDrumSteps(d)
+  sendLCP(LCP.DRUM_STEPS_GET, CFG.KIT_TRACK - 1, d - 1, S.drumPage)
 end
 
 local function actionDrumSeqPage(dir)
-  disarmConfirm(true)
-  if not isDrumSeqVisible() then return end
+  local hd = activeHeldDrum()
+  if not hd then return end
   local mp = drumMaxPage()
   local np = math.max(0, math.min(mp, S.drumPage + dir))
   if np ~= S.drumPage then
     S.drumPage = np
-    if S.play == 1 and S.drumPlayStep >= 0 then
-      S.drumFollowPlayhead = (np == math.floor(S.drumPlayStep / 16))
-    end
-    requestAllDrumSteps()
-    S.padsDirty = true
-    S.uiDirty = true
-  end
-end
-
-local function actionScenePage(dir)
-  disarmConfirm(true)
-  local np = math.max(0, math.min(1, S.scenePage + dir))
-  if np ~= S.scenePage then
-    S.scenePage = np
-    sendLCP(LCP.SCENE_PAGE, np)
+    requestDrumSteps(hd)
     S.padsDirty = true
     S.uiDirty = true
   end
@@ -1279,99 +999,19 @@ local function actionDrumStepToggle(stepOfs)
   local step = S.drumPage * 16 + stepOfs
   if step >= S.drumPatLen then return end
   -- Optimistic flip for instant LED feedback; firmware confirms with DRUM_STEPS
-  if bitTest(S.drumMasks[hd] or 0, stepOfs) then
-    S.drumMasks[hd] = S.drumMasks[hd] - POW2[stepOfs]
-  else
-    S.drumMasks[hd] = (S.drumMasks[hd] or 0) + POW2[stepOfs]
+  if S.drumStepSound == hd then
+    if bitTest(S.drumStepMask, stepOfs) then
+      S.drumStepMask = S.drumStepMask - POW2[stepOfs]
+    else
+      S.drumStepMask = S.drumStepMask + POW2[stepOfs]
+    end
   end
   sendLCP(LCP.DRUM_STEP_TOGGLE, CFG.KIT_TRACK - 1, hd - 1, step % 128, math.floor(step / 128) % 128)
   S.padsDirty = true
 end
 
-local function handleScenePadDown(padNote, sc, nowMs)
-  local ca = S.confirmAction
-  -- 1. Confirmed CREATE on armed green empty scene
-  if ca and ca.kind == "create_scene" and ca.idx == sc then
-    S.confirmAction = nil
-    S.longHold = nil
-    sendLCP(LCP.SCENE_CREATE, sc, 1)
-    S.footer = "Created Scene S" .. (sc + 1)
-    S.padsDirty = true
-    S.uiDirty = true
-    return
-  end
-  -- 2. Confirmed DELETE on armed red scene
-  if ca and ca.kind == "delete_scene" and ca.idx == sc then
-    S.confirmAction = nil
-    S.longHold = nil
-    sendLCP(LCP.SCENE_CLEAR, sc)
-    S.footer = "Deleted Scene S" .. (sc + 1)
-    S.padsDirty = true
-    S.uiDirty = true
-    return
-  end
-  -- Any other press disarms previous confirmation
-  S.confirmAction = nil
-  S.longHold = nil
-
-  local exists = bitTest(S.sceneMask, sc)
-  if not exists then
-    -- Empty scene: arm solid bright green confirmation
-    S.confirmAction = {kind = "create_scene", idx = sc}
-    S.footer = "Tap S" .. (sc + 1) .. " again to CREATE"
-  else
-    -- Existing scene: track hold (short release = select/cue, 3s hold = arm red delete)
-    S.longHold = {pad = padNote, kind = "scene", idx = sc, downMs = nowMs, armed = false}
-  end
-  S.padsDirty = true
-  S.uiDirty = true
-end
-
-local function handlePatternPadDown(padNote, p, nowMs)
-  local t = S.instTrack
-  local ca = S.confirmAction
-  -- 1. Confirmed CREATE on armed green empty pattern
-  if ca and ca.kind == "create_pat" and ca.trk == t and ca.idx == p then
-    S.confirmAction = nil
-    S.longHold = nil
-    S.drumPage = 0
-    S.drumFollowPlayhead = true
-    sendLCP(LCP.PATTERN_SELECT, t - 1, p)
-    S.footer = "Created T" .. t .. " P" .. (p + 1)
-    S.padsDirty = true
-    S.uiDirty = true
-    return
-  end
-  -- 2. Confirmed DELETE on armed red pattern
-  if ca and ca.kind == "delete_pat" and ca.trk == t and ca.idx == p then
-    S.confirmAction = nil
-    S.longHold = nil
-    sendLCP(LCP.PATTERN_CLEAR, t - 1, p)
-    S.footer = "Deleted T" .. t .. " P" .. (p + 1)
-    S.padsDirty = true
-    S.uiDirty = true
-    return
-  end
-  -- Any other press disarms previous confirmation
-  S.confirmAction = nil
-  S.longHold = nil
-
-  local filled = isPatUsed(t, p)
-  local isCur = (p == (S.pats[t] or 0))
-  if not filled and not isCur then
-    -- Empty non-active pattern: arm solid bright green confirmation
-    S.confirmAction = {kind = "create_pat", trk = t, idx = p}
-    S.footer = "Tap P" .. (p + 1) .. " again to CREATE"
-  else
-    -- Filled (or active) pattern: track hold (short release = select/cue, 3s hold = arm red delete if filled)
-    S.longHold = {pad = padNote, kind = "pat", trk = t, idx = p, downMs = nowMs, armed = false, canDelete = filled}
-  end
-  S.padsDirty = true
-  S.uiDirty = true
-end
-
 -- ---------------------------------------------------------------------------
--- FM-1-Mimetic Pure Display Dashboard Refresh
+-- FM-1-Mimetic Pure Display Dashboard Refresh (Items 1, 6, 7, 8, 9)
 -- ---------------------------------------------------------------------------
 local function applyThemeChrome()
   local th = curTheme()
@@ -1400,7 +1040,7 @@ end
 local function refreshMetersOnly()
   local showLive = (S.link == "linked" or S.link == "syncing") and (CFG.SHOW_STOPPED_METERS or S.play ~= 0)
   for t = 1, 8 do
-    local m = (showLive and not isEffectivelyMuted(t)) and (S.meters[t] or 0) or 0
+    local m = showLive and (S.meters[t] or 0) or 0
     local fill = el("trk_mfill" .. t)
     local vbar = el("trk_mbar" .. t)
     if fill then
@@ -1445,10 +1085,6 @@ local function refreshUI()
   local pgTitle
   if hd then
     pgTitle = "Drum: " .. (DRUM_NAMES[hd] or ("#" .. hd))
-  elseif isDrumSeqVisible() then
-    pgTitle = "Drum Seq"
-  elseif S.patMode then
-    pgTitle = "Patterns"
   elseif shiftOn then
     pgTitle = (tr.eng == LCP.EG_KIT) and "Kit Filter" or "Filter"
   else
@@ -1463,20 +1099,12 @@ local function refreshUI()
   setTextColor("hdr_eng", th.dim)
 
   -- Status pills (Mode, Sustain, Rec, Play) — display only
-  if S.patMode then
-    setText("hdr_mode_txt", "PAT")
-    setColor("hdr_mode", th.panel2)
-    setTextColor("hdr_mode_txt", th.text)
-  elseif S.padMode == "drums" then
+  if S.padMode == "drums" then
     setText("hdr_mode_txt", "DRMS")
     setColor("hdr_mode", th.panel2)
     setTextColor("hdr_mode_txt", isKitReady() and th.text or th.rec)
-  elseif S.padMode == "scenes" then
-    setText("hdr_mode_txt", S.scenePage == 0 and "SCNS 1" or "SCNS 2")
-    setColor("hdr_mode", th.panel)
-    setTextColor("hdr_mode_txt", th.dim)
   else
-    setText("hdr_mode_txt", "NAV")
+    setText("hdr_mode_txt", S.scenePage == 0 and "SCNS A" or "SCNS B")
     setColor("hdr_mode", th.panel)
     setTextColor("hdr_mode_txt", th.dim)
   end
@@ -1533,14 +1161,14 @@ local function refreshUI()
     local isSel = (t == S.instTrack)
     local nMute, aMute, solo = isNoteMuted(t), isAudioMuted(t), isSoloed(t)
     local wet = (S.mixMute[t] == 2)
-    local effMuted = isEffectivelyMuted(t)
-    local ink = effMuted and th.faint or tt.rgb
+    local muted = nMute or aMute
+    local ink = muted and th.faint or tt.rgb
 
     setColor("trk_row" .. t, isSel and th.panel2 or th.panel)
     setColor("trk_mbg" .. t, isSel and th.bg or th.panel2)
     setColor("trk_mbar" .. t, ink)
     setColor("trk_mfill" .. t, ink)
-    setTextColor("trk_num" .. t, isSel and th.text or (effMuted and th.faint or th.dim))
+    setTextColor("trk_num" .. t, isSel and th.text or (muted and th.faint or th.dim))
 
     local patStr = "P" .. ((S.pats[t] or 0) + 1)
     if S.patCued[t] ~= nil and S.patCued[t] ~= S.pats[t] then
@@ -1550,17 +1178,17 @@ local function refreshUI()
     setTextColor("trk_pat" .. t, ink)
 
     setText("trk_name" .. t, string.sub(tt.name, 1, 12))
-    setTextColor("trk_name" .. t, isSel and th.text or (effMuted and th.faint or th.dim))
+    setTextColor("trk_name" .. t, isSel and th.text or (muted and th.faint or th.dim))
 
     if solo then
       setText("trk_st" .. t, "SOLO")
       setTextColor("trk_st" .. t, th.text)
-    elseif aMute or (S.soloMask ~= 0 and not solo) then
-      setText("trk_st" .. t, "MUTE")
+    elseif aMute then
+      setText("trk_st" .. t, "MIX")
       setTextColor("trk_st" .. t, th.rec)
     elseif nMute then
       setText("trk_st" .. t, "mute")
-      setTextColor("trk_st" .. t, th.rec)
+      setTextColor("trk_st" .. t, th.dim)
     elseif wet then
       setText("trk_st" .. t, "wet")
       setTextColor("trk_st" .. t, th.dim)
@@ -1578,7 +1206,7 @@ local function refreshUI()
     setText("r2_crumb", "SHIFT · K5–K8")
   else
     setText("r1_title", tr.eng == LCP.EG_MIDI and "MIDI > CC 1–4" or "FX > Sends")
-    local r2nm = (S.r2Page == 12 and tr.eng == LCP.EG_KIT) and "All Sounds" or (PAGE_NAMES[S.r2Page] or "Envelope")
+    local r2nm = PAGE_NAMES[S.r2Page] or "Envelope"
     setText("r2_title", (S.r2Page == 10 or S.r2Page == 12) and ("ENV > " .. r2nm) or ("FM-1 > " .. r2nm))
     setText("r1_crumb", "K1–K4")
     setText("r2_crumb", "K5–K8")
@@ -1608,6 +1236,7 @@ local function refreshUI()
       setVisible("p_bar" .. k, false)
       setVisible("p_live" .. k, false)
     else
+      -- Exact FM-1 knob design: light gray name, crisp bold white value (red if locked), track-ink bar
       setText("p_name" .. k, pr.name)
       setText("p_val" .. k, pr.txt)
       setTextColor("p_name" .. k, th.dim)
@@ -1652,24 +1281,18 @@ local function refreshUI()
   end
 
   -- 4. Quiet Footer Context Line
-  if S.confirmAction ~= nil and S.footer ~= "" then
-    setText("footer_status", S.footer)
-  elseif isDrumSeqVisible() then
+  if hd then
     local s0 = S.drumPage * 16 + 1
     local s1 = math.min(S.drumPatLen, s0 + 15)
     local mp = drumMaxPage() + 1
-    local label = hd and (DRUM_NAMES[hd] or ("#" .. hd)) or "ALL DRUMS"
     setText("footer_status", string.format("DRUM SEQ  ·  %s  ·  Steps %d–%d (Pg %d/%d)%s",
-      label, s0, s1, S.drumPage + 1, mp, mp > 1 and "  ·  ◀ ▶ page" or ""))
+      DRUM_NAMES[hd] or ("#" .. hd), s0, s1, S.drumPage + 1, mp,
+      mp > 1 and "  ·  ◀ ▶ page" or ""))
   elseif S.footer ~= "" then
     setText("footer_status", S.footer)
-  elseif S.patMode then
-    setText("footer_status", string.format("PATTERNS  ·  T%d P%d  ·  Hold 3s delete  ·  Tap empty create",
-      S.instTrack, (S.pats[S.instTrack] or 0) + 1))
   elseif S.link == "linked" then
-    local navHint = (arrowMode() == "nav") and "  ·  ◀ SEL  ▶ VIEW" or ""
-    setText("footer_status", string.format("T%d %s  >  P%d  >  S%d%s",
-      S.instTrack, engName, (S.pats[S.instTrack] or 0) + 1, S.sceneActive + 1, navHint))
+    setText("footer_status", string.format("T%d %s  >  P%d  >  S%d",
+      S.instTrack, engName, (S.pats[S.instTrack] or 0) + 1, S.sceneActive + 1))
   else
     setText("footer_status", S.link == "offline" and "FM-1 offline — reconnecting..." or "Linking with FM-1...")
   end
@@ -1687,32 +1310,11 @@ function init()
   S.padsDirty = false
   S.themeDirty = true
   S.uiDirty = true
-  print("LOOM / CONTROL v0.9 initialized")
+  print("SPOOL-8 v0.8 initialized")
 end
 
 function update()
   local nowMs = getMillis()
-
-  -- Smooth 60 fps 24 dB/s meter ballistic decay (56 scale units/s over 54 dB -> 126 steps)
-  if S.meterLastMs > 0 then
-    local dt = nowMs - S.meterLastMs
-    if dt > 0 then
-      if dt > 250 then dt = 250 end
-      local dec = dt * 0.056
-      for t = 1, 8 do
-        local cur = S.meters[t] or 0
-        local flr = S.meterFloor[t] or 0
-        if cur > flr then
-          local nxt = cur - dec
-          if nxt <= flr then nxt = flr end
-          S.meters[t] = nxt
-          drawTrackColumn(t)
-          S.metersDirty = true
-        end
-      end
-    end
-  end
-  S.meterLastMs = nowMs
 
   -- Expire remote drum hit flashes
   if next(S.drumFlash) ~= nil then
@@ -1723,26 +1325,7 @@ function update()
     if expired and S.padMode == "drums" then drawUpperPads(nowMs) end
   end
 
-  -- 3-second long hold -> arm solid RED delete confirmation for scene or pattern
-  if S.longHold ~= nil and not S.longHold.armed then
-    if nowMs - S.longHold.downMs >= CFG.DELETE_HOLD_MS then
-      local lh = S.longHold
-      lh.armed = true
-      if lh.kind == "scene" then
-        S.confirmAction = {kind = "delete_scene", idx = lh.idx}
-        S.footer = "Tap S" .. (lh.idx + 1) .. " again to DELETE"
-        S.padsDirty = true
-        S.uiDirty = true
-      elseif lh.kind == "pat" and lh.canDelete then
-        S.confirmAction = {kind = "delete_pat", trk = lh.trk, idx = lh.idx}
-        S.footer = "Tap P" .. (lh.idx + 1) .. " again to DELETE"
-        S.padsDirty = true
-        S.uiDirty = true
-      end
-    end
-  end
-
-  -- BPM beat blink: STOP ALL CLIPS (81, white) & REC ARM (85, red) blink in unison at BPM
+  -- BPM beat blink on bottom-right button (86/81): flashes ON crisply on every quarter-note beat while playing
   if S.play == 1 and S.bpmX10 >= 400 then
     local beatMs = math.floor(600000 / S.bpmX10)
     local onMs = math.min(140, math.floor(beatMs / 3))
@@ -1819,10 +1402,10 @@ function onReceiveMIDI(msg, connections)
         local buf = S.rxBuf
         for i = 1, #msg do
           local b = msg[i]
-          if #buf < 128 then buf[#buf + 1] = b end
+          if #buf < 96 then buf[#buf + 1] = b end
           if b == 0xF7 then S.rxBuf = nil; handleLCP(buf); return true end
         end
-        if #buf >= 128 then S.rxBuf = nil end
+        if #buf >= 96 then S.rxBuf = nil end
         return true
       elseif s < 0xF8 then
         S.rxBuf = nil
@@ -1836,9 +1419,8 @@ function onReceiveMIDI(msg, connections)
   local kind = s - (s % 16)
   local down = (kind == 0x90 and v > 0)
   local up   = (kind == 0x80) or (kind == 0x90 and v == 0)
-  local nowMs = getMillis()
 
-  -- Local APC Sustain button (CC 64 on Keys port or Control port)
+  -- Local APC Sustain button (CC 64 on Keys port or Control port — Item 5)
   if kind == 0xB0 and n == 64 and (connections[3] or connections[1]) then
     if v >= 64 then handleSustainClick() end
     return true
@@ -1849,13 +1431,13 @@ function onReceiveMIDI(msg, connections)
     local tr = S.tracks[S.instTrack]
     local targetCh = tr and tr.ch or S.instTrack
     if down then
-      disarmConfirm()
       local pitch = n
       if tr and tr.eng == LCP.EG_KIT then
         local d = n % 12
         if d == 11 then return true end
         pitch = S.kitNote0 + d
       end
+      -- If Sustain was armed, first note latches Sustain ON (Item 5)
       if S.susState == "armed" then
         S.susState = "on"
         S.footer = "Sustain ON"
@@ -1877,7 +1459,7 @@ function onReceiveMIDI(msg, connections)
         end
       end
     elseif kind == 0xB0 or kind == 0xE0 or kind == 0xD0 then
-      sendMIDI({kind + (targetCh - 1) % 16, n, v}, PORT_LOOM)
+      sendMIDI({kind + (targetCh - 1) % 16, n, v}, PORT_FM1)
     end
     return true
   end
@@ -1900,76 +1482,26 @@ function onReceiveMIDI(msg, connections)
     return true
   end
 
-  -- Side 2 / SOLO (83): hold + track pad = solo track; short tap release (no track touched) = Drums mode
-  if n == 83 and (down or up) then
-    if down then
-      disarmConfirm()
-      S.soloHeld = true
-      S.soloUsed = false
-      S.padsDirty = true
-    else
-      local used = S.soloUsed
-      S.soloHeld = false
-      S.soloUsed = false
-      if not used then
-        actionSetMode(S.padMode == "drums" and "free" or "drums")
-      end
-      S.padsDirty = true
-      S.uiDirty = true
-    end
-    return true
-  end
-
-  -- Side 3 / MUTE (84): hold + track pad = mute/unmute track
-  if n == 84 and (down or up) then
-    if down then disarmConfirm() end
-    S.muteHeld = down
-    S.padsDirty = true
-    return true
-  end
-
   if down then
     -- RGB Pad Grid (Notes 0..39)
     if n >= 0 and n < 40 then
       local i = padIndex(n)
       if i >= 32 then
-        -- Row 5: Track selector / Hold-SOLO / Hold-MUTE
-        disarmConfirm()
         local t = i - 31
-        if S.soloHeld then
-          S.soloUsed = true
-          sendLCP(LCP.MUTE_SET, 2, t - 1, 1, 2) -- additive multi-track solo toggle
-          S.footer = "Solo T" .. t
-          S.uiDirty = true
-        elseif S.muteHeld then
-          sendLCP(LCP.MUTE_SET, 1, t - 1, 0, 3) -- Mix audio mute toggle
-          S.footer = "Mute T" .. t
-          S.uiDirty = true
-        elseif S.shift then
-          sendLCP(LCP.MUTE_SET, 0, t - 1, 0, 2) -- Note/Arrange mute toggle
+        if S.shift then
+          sendLCP(LCP.MUTE_SET, 0, t - 1, 0, 2) -- toggle note mute
         else
-          -- Clicking any instrument pad switches back from Drum Sequencer to Level Meters!
-          if S.drumSeqOpen then
-            S.drumSeqOpen = false
-            S.padsDirty = true
-            S.uiDirty = true
-          end
           actionSelectTrack(t)
         end
-      elseif i >= 24 and i < 32 and S.patMode and not isDrumSeqVisible() then
-        -- Row 4 in Pattern Selector mode: P1..P8 for active instrument
-        handlePatternPadDown(n, i - 24, nowMs)
       elseif i >= 16 and i < 32 then
-        -- Rows 3-4: when holding a drum pad, toggle step in 16-step sequencer
-        disarmConfirm()
+        -- Rows 3-4: when holding a drum pad, toggle step in 16-step sequencer (Item 4)
         if activeHeldDrum() ~= nil then
           actionDrumStepToggle(i - 16)
         end
       elseif i < 16 then
         if S.padMode == "scenes" then
-          handleScenePadDown(n, S.scenePage * 16 + i, nowMs)
-        elseif S.padMode == "drums" then
-          disarmConfirm()
+          actionScenePad(S.scenePage * 16 + i, S.shift)
+        else
           local d = drumIndex(i)
           if d then
             if isKitReady() then
@@ -1978,11 +1510,10 @@ function onReceiveMIDI(msg, connections)
               local prev = S.heldPads[n]
               if prev then noteOff(prev.ch, prev.pitch) end
               S.heldPads[n] = {ch = kch, pitch = pitch, d = d}
+              -- Push onto held-drum stack (keeps last used S.drumPage!)
               S.heldDrumStack[#S.heldDrumStack + 1] = {pad = n, d = d}
-              S.patMode = false
-              S.drumSeqOpen = true
               noteOn(kch, pitch, 100)
-              requestAllDrumSteps()
+              requestDrumSteps(d)
               S.padsDirty = true
               S.uiDirty = true
             else
@@ -1990,36 +1521,14 @@ function onReceiveMIDI(msg, connections)
               S.uiDirty = true
             end
           end
-        else
-          disarmConfirm()
         end
       end
 
-    -- Left (66) / Right (67): paginate Drum Seq or Scenes; when free (or Shift), SELECT & Switch View!
+    -- Left (66) / Right (67): paginate drum seq if holding drum, else switch patterns (Items 2 & 4)
     elseif n == 66 then
-      disarmConfirm()
-      local am = arrowMode()
-      if S.shift then
-        sendLCP(LCP.UI_NAV, am == "nav" and 3 or 0) -- Shift+Left: Home/Back when free, SELECT when paginating
-      elseif am == "drum_page" then
-        actionDrumSeqPage(-1)
-      elseif am == "scene_page" then
-        actionScenePage(-1)
-      else
-        sendLCP(LCP.UI_NAV, 0) -- FM-1 SELECT button
-      end
+      if activeHeldDrum() ~= nil then actionDrumSeqPage(-1) else actionPatternStep(-1) end
     elseif n == 67 then
-      disarmConfirm()
-      local am = arrowMode()
-      if S.shift then
-        sendLCP(LCP.UI_NAV, am == "nav" and 2 or 1) -- Shift+Right: prev view when free, next view when paginating
-      elseif am == "drum_page" then
-        actionDrumSeqPage(1)
-      elseif am == "scene_page" then
-        actionScenePage(1)
-      else
-        sendLCP(LCP.UI_NAV, 1) -- FM-1 switch view / next item in current page
-      end
+      if activeHeldDrum() ~= nil then actionDrumSeqPage(1) else actionPatternStep(1) end
 
     -- Up (64) / Down (65): preset / kit step
     elseif n == 64 then
@@ -2027,34 +1536,23 @@ function onReceiveMIDI(msg, connections)
     elseif n == 65 then
       actionPresetStep(-CFG.PRESET_UP_DIR)
 
-    -- Side 1 / CLIP STOP (82): Scenes mode toggle (pagination is now on Left/Right arrows, NOT double-tap!)
+    -- Side 1 (82): Scenes / Page A-B toggle; Side 2 (83): Drums; Side 4 / REC ARM (85): arm/disarm recording
     elseif n == 82 then
-      actionSetMode(S.padMode == "scenes" and "free" or "scenes")
-
-    -- Side 4 / REC ARM (85): arm / disarm recording
+      if S.padMode ~= "scenes" then actionSetMode("scenes") else actionToggleScenePage() end
+    elseif n == 83 then
+      actionSetMode("drums")
     elseif n == 85 then
-      disarmConfirm()
       if S.play == 1 then
-        sendLCP(LCP.RECORD_SET, 3)
+        sendLCP(LCP.RECORD_SET, 3) -- toggle live recording while playing
       else
-        sendLCP(LCP.RECORD_SET, S.rec ~= 0 and 0 or 2)
+        sendLCP(LCP.RECORD_SET, S.rec ~= 0 and 0 or 2) -- arm / disarm recording while stopped
       end
-
-    -- Side 5 / SELECT (86): toggle Pattern Selector on Row 4
-    elseif n == 86 then
-      disarmConfirm(true)
-      S.patMode = not S.patMode
-      if S.patMode then S.drumSeqOpen = false end
-      S.footer = ""
-      S.padsDirty = true
-      S.uiDirty = true
 
     -- Transport: Play (91), Stop All Clips (81), REC (93 = REC + PLAY shortcut!)
     elseif n == 91 then
-      disarmConfirm()
       sendLCP(LCP.TRANSPORT_SET, S.shift and (S.play == 0 and 2 or 1) or 4)
     elseif n == 81 then
-      disarmConfirm()
+      -- Stop All Clips also clears local Sustain (Item 5)
       clearSustainedNotes()
       S.susState = "off"
       if S.shift then
@@ -2068,7 +1566,7 @@ function onReceiveMIDI(msg, connections)
       S.padsDirty = true
       S.uiDirty = true
     elseif n == 93 then
-      disarmConfirm()
+      -- REC shortcut: when stopped starts playing + live recording immediately; while playing punches in/out
       if S.play == 1 and S.rec ~= 0 then
         sendLCP(LCP.RECORD_SET, 0)
       else
@@ -2076,37 +1574,19 @@ function onReceiveMIDI(msg, connections)
       end
     end
 
-  elseif up then
-    -- Release of a held Scene or Pattern pad (short tap selects/cues; 3s hold stays armed red for delete!)
-    if S.longHold ~= nil and S.longHold.pad == n then
-      local lh = S.longHold
-      S.longHold = nil
-      if not lh.armed then
-        if lh.kind == "scene" then
-          sendLCP(LCP.SCENE_SELECT, lh.idx, 0)
-          S.footer = ""
-        elseif lh.kind == "pat" then
-          S.drumPage = 0
-          S.drumFollowPlayhead = true
-          sendLCP(LCP.PATTERN_SELECT, lh.trk - 1, lh.idx)
-          S.footer = "T" .. lh.trk .. " · Pattern P" .. (lh.idx + 1)
-        end
-        S.padsDirty = true
-        S.uiDirty = true
-      end
+  elseif up and S.heldPads[n] then
+    local h = S.heldPads[n]
+    noteOff(h.ch, h.pitch)
+    S.heldPads[n] = nil
+    for idx = #S.heldDrumStack, 1, -1 do
+      if S.heldDrumStack[idx].pad == n then table.remove(S.heldDrumStack, idx) end
     end
-
-    -- Release of a held Drum pad: sequencer REMAINS open showing averaged all-drums view!
-    if S.heldPads[n] then
-      local h = S.heldPads[n]
-      noteOff(h.ch, h.pitch)
-      S.heldPads[n] = nil
-      for idx = #S.heldDrumStack, 1, -1 do
-        if S.heldDrumStack[idx].pad == n then table.remove(S.heldDrumStack, idx) end
-      end
-      S.padsDirty = true
-      S.uiDirty = true
+    local rem = activeHeldDrum()
+    if rem then
+      requestDrumSteps(rem)
     end
+    S.padsDirty = true
+    S.uiDirty = true
   end
 
   return true

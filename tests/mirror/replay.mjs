@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // replay.mjs CORE.wasm RECORDING...: what a simulator run gave the companion app's core (app/host_mirror.h,
-// LOOM_MIRROR_REC), given to the browser's build of it. A frame's list and what it asks the FM-1 for have to be the ones
+// SPOOL_MIRROR_REC), given to the browser's build of it. A frame's list and what it asks the FM-1 for have to be the ones
 // that this computer's build made: a structure laid out otherwise in 32 bits, or a read not noticed, shows here.
 // Prints: frames, lists that differ, requests that differ, the mean time of a frame (us), frames left halfway
 import fs from "node:fs";

@@ -30,7 +30,7 @@ Then all of it over a link as slow as Bluetooth's, where values come late: the c
 the browser's build (32-bit) goes through the same messages and has to draw the same lists (replay.mjs; needs node). Then
 random values (fuzz.c): it may draw what it likes, but not take the app down with it. Last, a few random players (walk.py,
 which has thousands more, and cuts one that fails down to the lines it takes).
-A page that differs: LOOM_MIRROR_SHOT=a.ppm LOOM_MIRROR_PAGE=N LOOM_MIRROR_STUCK=1 with the scenario draws both."""
+A page that differs: SPOOL_MIRROR_SHOT=a.ppm SPOOL_MIRROR_PAGE=N SPOOL_MIRROR_STUCK=1 with the scenario draws both."""
 import argparse
 import bisect
 import collections
@@ -135,25 +135,25 @@ def main():
                 (cwd / "build/gen").mkdir(parents=True, exist_ok=True)
                 (cwd / "build/card").mkdir(exist_ok=True)
                 shutil.copy(multi if "msload" in f.read_text() else image, cwd / "build/gen/card.img")
-            env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_OUT": str(out / "counts")}
+            env = {**os.environ, "SPOOL_MIRROR": str(core), "SPOOL_MIRROR_OUT": str(out / "counts")}
             if f.stem in COSTS:
                 env |= CARD_COSTS
             if rec == "app":
-                env["LOOM_MIRROR"] = str(of_app)
+                env["SPOOL_MIRROR"] = str(of_app)
             if a.rate or rec is True:                # (recorded: with values that come late, as over Bluetooth)
-                env |= {"LOOM_MIRROR_RATE": str(a.rate or 96), "LOOM_MIRROR_LAG": str(a.lag)}
+                env |= {"SPOOL_MIRROR_RATE": str(a.rate or 96), "SPOOL_MIRROR_LAG": str(a.lag)}
             if a.drop:
-                env["LOOM_MIRROR_DROP"] = a.drop
+                env["SPOOL_MIRROR_DROP"] = a.drop
             if rec in ("0", "1"):
                 # (one load for both: by the host's own timing the overload guard cuts voices in one and not in the other)
-                env = {**os.environ, "LOOM_MIRROR": str(core), "LOOM_MIRROR_PIC": str(out / "pic"), "LOOM_LOAD": "0"}
+                env = {**os.environ, "SPOOL_MIRROR": str(core), "SPOOL_MIRROR_PIC": str(out / "pic"), "LOOM_LOAD": "0"}
                 lines = [x for x in f.read_text().splitlines(True) if not x.startswith("large ")]
                 f = out / f.name
                 f.write_text("".join([f"large {rec}\n", *lines]))
             elif rec is True:
-                env["LOOM_MIRROR_REC"] = str(Path(tmp) / (name + ".rec"))
+                env["SPOOL_MIRROR_REC"] = str(Path(tmp) / (name + ".rec"))
             else:
-                env["LOOM_MIRROR_SEEN"] = str(out / "seen")
+                env["SPOOL_MIRROR_SEEN"] = str(out / "seen")
             r = subprocess.run([sim, f, out], cwd=cwd, env=env, capture_output=True, timeout=300)
             if re.search(rb"^FAIL", r.stdout + r.stderr, re.M) and rec not in ("0", "1") and f.stem.startswith("mirror") and not (a.card and f.stem in STD):
                 lost.add(f.stem)

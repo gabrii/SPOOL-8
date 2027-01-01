@@ -1,9 +1,9 @@
-# LOOM / CONTROL
+# SPOOL-8
 
 ## Living product & engineering specification
 
 **Specification revision:** 0.1 · 11 December 2026  
-**Target:** LOOM-8 v0.30-based Controller Link fork + LOOM Control v0.7 (TouchOSC)  
+**Target:** LOOM-8 v0.30-based Controller Link fork + SPOOL-8 v0.7 (TouchOSC)  
 **Hardware:** Akai APC Key 25 MK2 · FM-1 · iPhone  
 **Status:** Design baseline; firmware extension not yet implemented
 
@@ -206,7 +206,7 @@ Landscape is the agreed default. The native TouchOSC document is generated, not 
 
 | Region | Contents and interaction |
 |---|---|
-| Header / status | LOOM / CONTROL; connected, syncing, linked/stock or disconnected; firmware/protocol version as needed. Active track, instrument name, engine and preset; tempo, play/record state. |
+| Header / status | SPOOL-8; connected, syncing, linked/stock or disconnected; firmware/protocol version as needed. Active track, instrument name, engine and preset; tempo, play/record state. |
 | Scene status | Current and queued scene, scene page (1–16 or 17–32), optional compact availability count; page toggle and pad mode. No duplicate scene matrix by default. |
 | Main controls | Eight large parameter readouts arranged in two groups of four or one clear horizontal row, matching the APC's numbering. Names, actual values, units, range/indicator and touch +/- or direct adjustment if supported. |
 | Track meters | Eight compact color-coded audio bars, labels T1–T8, selection/mute distinction even while sounding. Touch track selection is useful if implemented. |
@@ -256,7 +256,7 @@ Controller Link disabled by default (proposed). Negotiate capabilities rather th
 
 ### LCP — Proposed logical API (wire encoding not frozen)
 
-Use a versioned LOOM Control Protocol. Prefer a compact structured protocol for rich state, including names. A first opt-in CC implementation can cover basic control and feedback while BLE SysEx integration is validated; a reserved/configurable control channel must be explicitly conflict-free. If using SysEx, use a distinct/versioned namespace within the existing noncommercial framing, validate seven-bit encoding and avoid existing commands. Do not reuse sample/preset transfer commands. All protocol messages below are conceptual names, not currently supported MIDI commands.
+Use a versioned Live Control Protocol. Prefer a compact structured protocol for rich state, including names. A first opt-in CC implementation can cover basic control and feedback while BLE SysEx integration is validated; a reserved/configurable control channel must be explicitly conflict-free. If using SysEx, use a distinct/versioned namespace within the existing noncommercial framing, validate seven-bit encoding and avoid existing commands. Do not reuse sample/preset transfer commands. All protocol messages below are conceptual names, not currently supported MIDI commands.
 
 | Controller → firmware command | Payload / semantics |
 |---|---|
@@ -345,6 +345,6 @@ Individual pattern launching/editing, song sections and slot navigation, APC ste
 | Prototype v0.6/0.6.1 | Landscape native .tosc UI; pcall runtime fix. Existing baseline retained. |
 | Specification 0.1 | Consolidates fork proposal and latest layout: 16 grayscale scene pads, three-row track meters, fixed knobs, synchronized tracks/presets, no octave sync. |
 
-**Primary reference points (from the source review):** [LOOM-8 v0.30 release](https://github.com/charlesvestal/fm1-loom/releases/tag/v0.30); [UI actions](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/ui.c); [MIDI CC map and feedback](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/midicc.c); [MIDI routing / engine](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/engine.c); [page parameters / meters](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/pages.c); [sequencer](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/seq/seq.c); [existing SysEx](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/samples.c); [pinned base platform contract](https://github.com/charlesvestal/fm1-base/blob/4ac1a169be2d95da77b4b82c9fddfcf78f64ac68/include/plat.h); [TouchOSC scripting reference](https://hexler.net/touchosc/manual/script). Existing project files: `poc.tosc`, `apc_loom_v05.lua`, `LOOM-Control-v06.tosc`, `LOOM-Control-v061.tosc`.
+**Primary reference points (from the source review):** [LOOM-8 v0.30 release](https://github.com/charlesvestal/fm1-loom/releases/tag/v0.30); [UI actions](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/ui.c); [MIDI CC map and feedback](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/midicc.c); [MIDI routing / engine](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/engine.c); [page parameters / meters](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/pages.c); [sequencer](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/seq/seq.c); [existing SysEx](https://github.com/charlesvestal/fm1-loom/blob/v0.30/app/samples.c); [pinned base platform contract](https://github.com/charlesvestal/fm1-base/blob/4ac1a169be2d95da77b4b82c9fddfcf78f64ac68/include/plat.h); [TouchOSC scripting reference](https://hexler.net/touchosc/manual/script). Existing project files: `poc.tosc`, `apc_loom_v05.lua`, `SPOOL-8-v06.tosc`, `SPOOL-8-v061.tosc`.
 
 **Revision workflow:** Add new ideas here or to their relevant section, assign stable IDs, mark each as proposed/agreed/open, record superseded choices explicitly, and update the change log. Keep the Markdown version alongside the eventual fork as the source-of-truth specification and regenerate the editable document when the design changes. Do not treat this specification as implemented firmware.

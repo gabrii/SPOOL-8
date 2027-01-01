@@ -1,15 +1,15 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The screen mirror (mirror.h) in the host simulator, for tests/mirror/run.py: with LOOM_MIRROR=LIBRARY (the companion
+/* The screen mirror (mirror.h) in the host simulator, for tests/mirror/run.py: with SPOOL_MIRROR=LIBRARY (the companion
  * app's core, clients/mirror/build.py test) a script runs with that app linked to it. Its messages go to the core and
- * the core's requests come back; after each frame the core's picture is compared with the screen. LOOM_MIRROR_OUT=FILE
- * gets the counts as the script ends; LOOM_MIRROR_SHOT=FILE.ppm the first two that differ (the screen left, the
- * core's right; of page LOOM_MIRROR_PAGE only, with LOOM_MIRROR_STUCK two that stay so). LOOM_MIRROR_SEEN=FILE: where
- * the pages read what no chunk has (run.py names it). LOOM_MIRROR_REC=FILE: every message, frame and request, for
- * replay.mjs to run through the browser's build. LOOM_MIRROR_RATE=BYTES a frame and LOOM_MIRROR_LAG=FRAMES each way: a
- * link as slow as Bluetooth's (else what is sent is there at once). LOOM_MIRROR_DROP=N[:SEED]: one message in N is lost, each
- * way. LOOM_MIRROR_WHY=FILE: what each wait was made of, and of each picture that stays different the chunks that do.
+ * the core's requests come back; after each frame the core's picture is compared with the screen. SPOOL_MIRROR_OUT=FILE
+ * gets the counts as the script ends; SPOOL_MIRROR_SHOT=FILE.ppm the first two that differ (the screen left, the
+ * core's right; of page SPOOL_MIRROR_PAGE only, with SPOOL_MIRROR_STUCK two that stay so). SPOOL_MIRROR_SEEN=FILE: where
+ * the pages read what no chunk has (run.py names it). SPOOL_MIRROR_REC=FILE: every message, frame and request, for
+ * replay.mjs to run through the browser's build. SPOOL_MIRROR_RATE=BYTES a frame and SPOOL_MIRROR_LAG=FRAMES each way: a
+ * link as slow as Bluetooth's (else what is sent is there at once). SPOOL_MIRROR_DROP=N[:SEED]: one message in N is lost, each
+ * way. SPOOL_MIRROR_WHY=FILE: what each wait was made of, and of each picture that stays different the chunks that do.
  * LIBRARY can also be the build of what the app shows (build.py app): then the page is compared, and in the header what
- * the FM-1 says for a moment. LOOM_MIRROR_WALK=FILE: what walk.py asks of a random session (hm_walk below) */
+ * the FM-1 says for a moment. SPOOL_MIRROR_WALK=FILE: what walk.py asks of a random session (hm_walk below) */
 #include <dlfcn.h>
 static struct {
     int (*feed)(int, const uint8_t *, int), (*frame)(uint32_t), (*ask)(uint8_t *), (*waits)(void), (*aged)(void), (*turns)(void);
@@ -78,7 +78,7 @@ static void hm_send(const uint8_t *a, uint32_t n, uint8_t cmd)
         return;
     ctl_rx(f, n + 6u, TO_USB);
 }
-/* ---- what waits are made of (LOOM_MIRROR_WHY) */
+/* ---- what waits are made of (SPOOL_MIRROR_WHY) */
 static struct {
     FILE *f;
     struct { uint16_t bytes, times; uint32_t lacks, asked, came; } c[MIR_N];   /* (in this wait; times: ms, 0 none) */
@@ -164,8 +164,8 @@ static void hy_stuck(int page)                      /* the chunks on the screen 
 static void hm_open(void)
 {
 #define HM(f) *(void **)&hm.f = dlsym(hm.so, "mir_" #f)
-    if (!(hm.so = dlopen(getenv("LOOM_MIRROR"), RTLD_NOW))) {
-        fprintf(stderr, "LOOM_MIRROR: %s\n", dlerror());
+    if (!(hm.so = dlopen(getenv("SPOOL_MIRROR"), RTLD_NOW))) {
+        fprintf(stderr, "SPOOL_MIRROR: %s\n", dlerror());
         exit(2);
     }
     HM(feed), HM(frame), HM(ask), HM(waits), HM(list), HM(reset), HM(play), HM(peaks), HM(pads), HM(tick), HM(px), HM(stats), HM(seen), HM(app), HM(chunk), HM(name), HM(aged), HM(turns);
@@ -201,7 +201,7 @@ static void hm_link(void)                           /* as the app when it links:
 }
 static void hm_out(void)
 {
-    const char *o = getenv("LOOM_MIRROR_OUT");
+    const char *o = getenv("SPOOL_MIRROR_OUT");
     if (hm.so)
         hm_close();
     FILE *f = o ? fopen(o, "w") : 0;
@@ -222,7 +222,7 @@ static void hm_out(void)
             fprintf(f, "%d %ld %ld %d %ld %d %d\n", i, hm.page[i].bad, hm.page[i].n, hm.page[i].worst, hm.page[i].stuck,
                     hm.page[i].far, hm.page[i].far_ms);
     fclose(f);
-    const char *seen = getenv("LOOM_MIRROR_SEEN");  /* (what the pages read there and no chunk has, as places in the core) */
+    const char *seen = getenv("SPOOL_MIRROR_SEEN");  /* (what the pages read there and no chunk has, as places in the core) */
     FILE *g = seen ? fopen(seen, "w") : 0;
     for (int i = 0; g && i < hm.ngone; i++)
         fprintf(g, "%lx\n", hm.gone[i]);
@@ -232,7 +232,7 @@ static void hm_out(void)
 static void hm_shot(int page)
 {
     static int done;
-    const char *o = getenv("LOOM_MIRROR_SHOT"), *p = getenv("LOOM_MIRROR_PAGE");
+    const char *o = getenv("SPOOL_MIRROR_SHOT"), *p = getenv("SPOOL_MIRROR_PAGE");
     FILE *f;
     if (done || !o || (p && atoi(p) != page) || !(f = fopen(o, "wb")))
         return;
@@ -429,7 +429,7 @@ static void hm_walk(void)
     static uint8_t told[3][NPAGES][128];
     static int on = -1;
     if (on < 0) {
-        const char *o = getenv("LOOM_MIRROR_WALK");
+        const char *o = getenv("SPOOL_MIRROR_WALK");
         on = o && (hw = fopen(o, "w")) != 0;
     }
     if (!on)
@@ -507,15 +507,15 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
 {
     static int on = -1;
     if (on < 0) {
-        const char *rec = getenv("LOOM_MIRROR_REC");
-        if ((on = getenv("LOOM_MIRROR") != 0) != 0) {
+        const char *rec = getenv("SPOOL_MIRROR_REC");
+        if ((on = getenv("SPOOL_MIRROR") != 0) != 0) {
             hm.rec = rec ? fopen(rec, "wb") : 0;
-            hm.rate = getenv("LOOM_MIRROR_RATE") ? atoi(getenv("LOOM_MIRROR_RATE")) : 0;
-            hm.lag = getenv("LOOM_MIRROR_LAG") ? atoi(getenv("LOOM_MIRROR_LAG")) & 7 : 0;
-            hy.f = getenv("LOOM_MIRROR_WHY") ? fopen(getenv("LOOM_MIRROR_WHY"), "w") : 0;
-            const char *const drop = getenv("LOOM_MIRROR_DROP"), *const seed = drop ? strchr(drop, ':') : 0;
+            hm.rate = getenv("SPOOL_MIRROR_RATE") ? atoi(getenv("SPOOL_MIRROR_RATE")) : 0;
+            hm.lag = getenv("SPOOL_MIRROR_LAG") ? atoi(getenv("SPOOL_MIRROR_LAG")) & 7 : 0;
+            hy.f = getenv("SPOOL_MIRROR_WHY") ? fopen(getenv("SPOOL_MIRROR_WHY"), "w") : 0;
+            const char *const drop = getenv("SPOOL_MIRROR_DROP"), *const seed = drop ? strchr(drop, ':') : 0;
             hm.drop = drop ? (uint32_t)atoi(drop) : 0, hm.dice = seed ? (uint32_t)atoi(seed + 1) : 1u;
-            hm.pic = getenv("LOOM_MIRROR_PIC") ? fopen(getenv("LOOM_MIRROR_PIC"), "wb") : 0;
+            hm.pic = getenv("SPOOL_MIRROR_PIC") ? fopen(getenv("SPOOL_MIRROR_PIC"), "wb") : 0;
             atexit(hm_out);
         }
     }
@@ -637,7 +637,7 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
             h = (h ^ hm.px[0][i]) * 16777619u;
         const uint32_t w[3] = {plat_ms(), hm.quiet < 2 ? 0xFFFFFFFFu : (uint32_t)page, h};
         fwrite(w, 4, 3, hm.pic);
-        if (getenv("LOOM_MIRROR_PIC_MS") && (uint32_t)atoi(getenv("LOOM_MIRROR_PIC_MS")) == plat_ms())
+        if (getenv("SPOOL_MIRROR_PIC_MS") && (uint32_t)atoi(getenv("SPOOL_MIRROR_PIC_MS")) == plat_ms())
             hm_shot(page);
         return;
     }
@@ -684,6 +684,6 @@ static void host_mirror(void)                       /* (ui.c, at the end of each
     if (stuck && hy.f)
         hy_stuck(page);
     hm.page[page].stuck += stuck;
-    if (stuck || !(getenv("LOOM_MIRROR_STUCK") || hw))
+    if (stuck || !(getenv("SPOOL_MIRROR_STUCK") || hw))
         hm_shot(page);
 }

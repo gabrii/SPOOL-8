@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """exact.py A.json B.json [SONG..] [--when]: do two builds sound the same on the FM-1, sample by sample?
 
-A and B are `verify_hw.py save` results made with LOOM_REC_EXACT=1 in the environment (without it sox adds dither, and
+A and B are `verify_hw.py save` results made with SPOOL_REC_EXACT=1 in the environment (without it sox adds dither, and
 every channel differs by 1). For each song the two recordings are laid over each other, then for each USB channel (ch0,
 ch1 the mix, ch2.. tracks 1..) it prints how many samples are equal, the largest and the rms difference in 16-bit steps,
 and the share that differs in each twentieth of the song.

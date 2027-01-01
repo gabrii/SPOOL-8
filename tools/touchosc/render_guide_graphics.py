@@ -174,7 +174,7 @@ def render_apc_map(out_path):
     draw = ImageDraw.Draw(img)
 
     # Header
-    draw.text((40, 24), "LOOM / CONTROL v0.9  —  Akai APC Key 25 MK2 Hardware Map", font=font(28, "bd"), fill=TEXT)
+    draw.text((40, 24), "SPOOL-8 v0.9  —  Akai APC Key 25 MK2 Hardware Map", font=font(28, "bd"), fill=TEXT)
     draw.text((40, 60), "Every pad, soft key, knob, and piano key mapped to LOOM-8 v0.30 over BLE MIDI (LCP v1)", font=font(16, "md"), fill=DIM)
 
     # APC Chassis
@@ -498,7 +498,7 @@ def render_fm1_link(out_path, preview_png_path):
     # --- Left: M-VAVE FM-1 Hardware Mockup ---
     fx, fy, fw, fh = 40, 112, 660, 560
     draw.rounded_rectangle([fx, fy, fx + fw, fy + fh], radius=22, fill=(20, 20, 24), outline=(74, 74, 84), width=2)
-    draw.text((fx + 26, fy + 16), "M-VAVE FM-1  ·  LOOM-8 v0.30 Controller Link", font=font(14, "bd"), fill=DIM)
+    draw.text((fx + 26, fy + 16), "M-VAVE FM-1  ·  SPOOL-8 v0.30 Controller Link", font=font(14, "bd"), fill=DIM)
 
     # OLED Screen (240x240 scaled -> 220x210)
     sx, sy, sw, sh = fx + 26, fy + 48, 250, 224
@@ -643,7 +643,7 @@ def render_fm1_link(out_path, preview_png_path):
         draw.text((ix + 20, hy), k, font=font(12, "bd"), fill=AMBER if i == 0 else (CYAN if i == 1 else TEXT))
         draw.text((ix + 124, hy), v, font=font(12, "md"), fill=DIM)
 
-    draw.text((40, H - 42), "LOOM-8 v0.30 Controller Link · Standard (loom-0.30.fwsc) & SD Card (loom-card-0.30.fwsc) + LOOM-Control-v0.9.tosc", font=font(13, "md"), fill=FAINT)
+    draw.text((40, H - 42), "SPOOL-8 v0.30 Controller Link · Standard (loom-0.30.fwsc) & SD Card (loom-card-0.30.fwsc) + SPOOL-8-v0.9.tosc", font=font(13, "md"), fill=FAINT)
     img.save(out_path)
     print(f"Wrote {out_path}")
 
@@ -654,7 +654,7 @@ def main():
     preview_src = os.path.join(docs_img, "touchosc-v09-preview.png")
 
     # Generate fresh TouchOSC v0.9 preview first
-    sys.path.insert(0, os.path.join(ROOT, "tools", "loom_control"))
+    sys.path.insert(0, os.path.join(ROOT, "tools", "touchosc"))
     import build_tosc
     with open(build_tosc.LUA_PATH, "r", encoding="utf-8") as f:
         xml_bytes = build_tosc.build_xml(f.read())

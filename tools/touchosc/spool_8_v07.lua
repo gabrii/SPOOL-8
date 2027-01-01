@@ -1,5 +1,5 @@
--- LOOM / CONTROL v0.7 (TouchOSC Lua 5.1 — restricted runtime, no pcall/bit32)
--- Hardware: Akai APC Key 25 MK2 <-> iPhone/TouchOSC <-> FM-1 (LOOM-8 v0.30 Controller Link)
+-- SPOOL-8 v0.7 (TouchOSC Lua 5.1 — restricted runtime, no pcall/bit32)
+-- Hardware: Akai APC Key 25 MK2 <-> iPhone/TouchOSC <-> FM-1 (SPOOL-8 v0.30 Controller Link)
 -- MIDI connections:
 --   1: APC Key 25 mk2 Control (Send & Receive)
 --   2: FM-1 Bluetooth MIDI    (Send & Receive)
@@ -18,7 +18,7 @@ local CFG = {
 }
 
 local PORT_APC  = {true, false, false}
-local PORT_LOOM = {false, true, false}
+local PORT_FM1 = {false, true, false}
 
 -- LCP v1 wire constants (must match app/controller.h & README.md)
 local LCP = {
@@ -89,7 +89,7 @@ local DRUM_NAMES = {
 local STOCK_CC = {7, 91, 93, 10, 73, 75, nil, 72}
 local STOCK_NAMES = {"LEVEL", "FX I", "FX II", "PAN", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"}
 
--- UI theme palette (matches LOOM-Control-v061 dark slate aesthetic)
+-- UI theme palette (matches SPOOL-8-v061 dark slate aesthetic)
 local COL = {
   bg       = {0.067, 0.090, 0.110},
   card     = {0.102, 0.133, 0.161},
@@ -223,7 +223,7 @@ local function readStr(msg, pos)
 end
 
 local function logMsg(s)
-  if CFG.TRACE then print("[LOOM] " .. s) end
+  if CFG.TRACE then print("[SPOOL] " .. s) end
 end
 
 local function rgbToApc(r7, g7, b7, trkIdx)
@@ -334,7 +334,7 @@ local function sendLCP(cmd, ...)
     msg[#msg + 1] = math.floor(b) % 128
   end
   msg[#msg + 1] = 0xF7
-  sendMIDI(msg, PORT_LOOM)
+  sendMIDI(msg, PORT_FM1)
   return msg[7]
 end
 
@@ -347,15 +347,15 @@ local function sendHello(autoSnap)
 end
 
 local function noteOn(ch, pitch, vel)
-  sendMIDI({0x90 + (ch - 1) % 16, pitch % 128, vel % 128}, PORT_LOOM)
+  sendMIDI({0x90 + (ch - 1) % 16, pitch % 128, vel % 128}, PORT_FM1)
 end
 
 local function noteOff(ch, pitch)
-  sendMIDI({0x80 + (ch - 1) % 16, pitch % 128, 0}, PORT_LOOM)
+  sendMIDI({0x80 + (ch - 1) % 16, pitch % 128, 0}, PORT_FM1)
 end
 
 local function sendCC(ch, ccNum, val)
-  sendMIDI({0xB0 + (ch - 1) % 16, ccNum % 128, val % 128}, PORT_LOOM)
+  sendMIDI({0xB0 + (ch - 1) % 16, ccNum % 128, val % 128}, PORT_FM1)
 end
 
 local function releaseAllHeld()
@@ -949,7 +949,7 @@ end
 local function actionScenePad(sc, withShift)
   if CFG.COMPAT_MODE == "stock" then
     S.sceneActive = sc
-    sendMIDI({0xCA, sc}, PORT_LOOM)
+    sendMIDI({0xCA, sc}, PORT_FM1)
     S.lastAction = "Stock PC: Scene " .. (sc + 1)
     S.padsDirty = true
     S.uiDirty = true
@@ -1008,11 +1008,11 @@ end
 local function actionTransport(mode)
   if CFG.COMPAT_MODE == "stock" then
     if mode == 0 then
-      sendMIDI({0xFC}, PORT_LOOM)
+      sendMIDI({0xFC}, PORT_FM1)
       S.play = 0
       S.lastAction = "Stock MIDI Stop sent"
     else
-      sendMIDI({0xFA}, PORT_LOOM)
+      sendMIDI({0xFA}, PORT_FM1)
       S.play = 1
       S.lastAction = "Stock MIDI Start sent (needs Receive Clock)"
     end
@@ -1464,7 +1464,7 @@ function init()
   drawAllHardware(getMillis())
   S.padsDirty = false
   S.uiDirty = true
-  print("LOOM / CONTROL v0.7 initialized (" .. CFG.COMPAT_MODE .. ")")
+  print("SPOOL-8 v0.7 initialized (" .. CFG.COMPAT_MODE .. ")")
 end
 
 function update()
@@ -1616,7 +1616,7 @@ function onReceiveMIDI(msg, connections)
         S.heldKeys[n] = nil
       end
     elseif kind == 0xB0 or kind == 0xE0 or kind == 0xD0 then
-      sendMIDI({kind + (targetCh - 1) % 16, n, v}, PORT_LOOM)
+      sendMIDI({kind + (targetCh - 1) % 16, n, v}, PORT_FM1)
     end
     return true
   end

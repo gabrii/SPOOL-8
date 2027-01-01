@@ -18,7 +18,7 @@ interface MidiTransportSink {
 }
 
 /**
- * Pure Kotlin, deterministic port of `tools/loom_control/loom_control_v09.lua`.
+ * Pure Kotlin, deterministic port of `tools/touchosc/spool_8_v09.lua`.
  *
  * All timing comes from the caller-supplied monotonic clock (`nowMs`) so the entire controller
  * state machine (LCP v1 sync, APC 5x8 RGB pad matrix & soft buttons, 3s delete / green create

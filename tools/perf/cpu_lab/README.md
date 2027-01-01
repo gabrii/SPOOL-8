@@ -8,7 +8,7 @@ Tools used to make the packed firmware faster than `main` (checkpoint 10). Every
 | `songs.sh MAIN CAND [OUT]` | The FM-1 runs' eight songs, and two in lite mode, on both simulators: the sound compared to the bit (15 s) |
 | `dense3.sh OUT MAIN.fwsc NAME=PKG..` | The three dense songs on the FM-1, 3 minutes a build, silent: each stage less `main`'s |
 | `pkg.sh TREE OUT [COMMIT]` | A tree's committed state as a package for the FM-1, built in a copy: `KIND=ng` (the guards off, the usual one), `on`, `pc`, `stall` or `pad` |
-| `exact.py A.json B.json [SONG..] [--when]` | Two builds' recordings compared sample by sample, track by track (made with `LOOM_REC_EXACT=1`): the proof that the FM-1 plays the same. `--when`: at which seconds a track differs |
+| `exact.py A.json B.json [SONG..] [--when]` | Two builds' recordings compared sample by sample, track by track (made with `SPOOL_REC_EXACT=1`): the proof that the FM-1 plays the same. `--when`: at which seconds a track differs |
 | `worth.py A.pc.json A.elf B.pc.json B.elf` | What each part of the sound gained for its bytes, in points a KB |
 | `patch_guards.py TREE` | Everything that lightens the sound under load off, so that two builds do the same work |
 | `patch_pad.py TREE SEED` | A placebo: the same code at other addresses. What it "gains" is luck, and so is any gain of that size |
@@ -22,7 +22,7 @@ Tools used to make the packed firmware faster than `main` (checkpoint 10). Every
 | `patch_mac.py`, `mac_read.py` | Self-test of the CPU's multiply-add against a multiply and an add (`KIND=mac ./pkg.sh`), under a minute |
 | `patch_ram.py TREE` | `tools/ram_far.py` there takes `+unit:fn,fn -unit:fn` from `tools/ramx.txt`: tries a RAM placement |
 
-Set `REPO` to the checkout that has `build/hw_qa/loom-restorer.fwsc` (default: this one).
+Set `REPO` to the checkout that has `build/hw_qa/spool-restorer.fwsc` (default: this one).
 
 ## Traps
 

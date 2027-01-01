@@ -890,7 +890,7 @@ def build_and_measure_fw(card: bool, release: str, allow_slot_overflow: bool = F
     ota_ok = False
     boot_pack_ok = False
     if not slot_overflow:
-        ota_bin = Path(tempfile.gettempdir()) / "loom_verify_ota_test"
+        ota_bin = Path(tempfile.gettempdir()) / "spool_verify_ota_test"
         run_cmd(["cc", "-w", "-o", str(ota_bin), "base/tests/ota_test.c"], check=True)
         fwsc = ROOT / f"app/build/{name}-{release}.fwsc"
         run_cmd([str(ota_bin), str(fwsc)], check=True)
@@ -1156,7 +1156,7 @@ def run_card_host_parity(skip_card_host: bool) -> dict:
         try:
             if not card_img.exists():
                 run_cmd([sys.executable, "tests/card/make_image.py", str(card_img)], env=env, check=True, timeout=120)
-            with tempfile.TemporaryDirectory(prefix="loom_card_test_") as td:
+            with tempfile.TemporaryDirectory(prefix="spool_card_test_") as td:
                 r_card = run_cmd([str(card_host), "tests/card/card.xy", td], env=env, check=True, timeout=120)
                 res["card_checks"] = len([ln for ln in r_card.stdout.splitlines() if "  ok" in ln])
         except Exception as ex:
@@ -1177,7 +1177,7 @@ def run_ui_and_data_parity(screens_dir: Path | None = None) -> tuple[dict, dict]
 
     # 1. All manual screenshots (tools/manual_screens.xy); skip setup.png because after playback
     #    P_STATUS shows wall-clock host plat_cpu_peak_pct() (draw_status is hashed deterministically at idle in sweep/)
-    with tempfile.TemporaryDirectory(prefix="loom_ui_manual_") as td:
+    with tempfile.TemporaryDirectory(prefix="spool_ui_manual_") as td:
         run_cmd([str(host), "tools/manual_screens.xy", td], env=env, check=True, timeout=120)
         for p in sorted(Path(td).glob("*.png")):
             if p.stem == "setup":
@@ -1187,7 +1187,7 @@ def run_ui_and_data_parity(screens_dir: Path | None = None) -> tuple[dict, dict]
 
     # 2. Comprehensive UI sweep across engines, subpages, aux tracks, GLO pages, SEL submenus,
     #    overlays & held states, alerts, all 28 help cards + home hold, and Large Type mode
-    with tempfile.TemporaryDirectory(prefix="loom_ui_sweep_") as td:
+    with tempfile.TemporaryDirectory(prefix="spool_ui_sweep_") as td:
         kit_p = Path(td) / "kitdata.json"
         proj_p = Path(td) / "proj.bin"
         sweep = [
@@ -1364,7 +1364,7 @@ def run_ui_and_data_parity(screens_dir: Path | None = None) -> tuple[dict, dict]
     ]
     for th in (1, 2):
         tenv = dict(env, LOOM_THEME=str(th))
-        with tempfile.TemporaryDirectory(prefix=f"loom_ui_th{th}_") as td:
+        with tempfile.TemporaryDirectory(prefix=f"spool_ui_th{th}_") as td:
             xy = Path(td) / f"th{th}.xy"
             xy.write_text("\n".join(theme_xy) + "\n")
             run_cmd([str(host), str(xy), td], env=tenv, check=True, timeout=60)
@@ -1372,7 +1372,7 @@ def run_ui_and_data_parity(screens_dir: Path | None = None) -> tuple[dict, dict]
                 _record_screen(f"theme{th}/{p.stem}", p, screens_dir, screens)
 
     # 4. Screen-reader speech parity: run tests/scenarios/reader.xy and hash announcements + speakdump
-    with tempfile.TemporaryDirectory(prefix="loom_ui_reader_") as td:
+    with tempfile.TemporaryDirectory(prefix="spool_ui_reader_") as td:
         r_rdr = run_cmd([str(host), "tests/scenarios/reader.xy", td], env=env, check=True, timeout=60)
         speech_lines = [ln.strip() for ln in r_rdr.stdout.splitlines() if not ln.startswith(("  ok said", "wait", "#")) and ln.strip()]
         parity["ui_speech"] = {
@@ -1386,7 +1386,7 @@ def run_ui_and_data_parity(screens_dir: Path | None = None) -> tuple[dict, dict]
              "def x3(n): return [int(12000 * math.sin(i * 0.11) * (1 + (i >> 14 & 3)) / 4) for i in range(n)]\n"
              "open('build/gen/cuts_sizes.bin', 'wb').write(s.user_bank([('n100', x3(100), 53, None, 1, 22050), ('n200', x3(200), 53, None, 1, 22050), ('n300', x3(300), 60, None, 1, 22050), ('sea sunrises', x3(240000), 60, None, 4, 4000, 0, [k * 5900 + (k & 1) * 700 for k in range(11)])]))\n"],
             env=env, check=True)
-    with tempfile.TemporaryDirectory(prefix="loom_layout_sweep_") as td:
+    with tempfile.TemporaryDirectory(prefix="spool_layout_sweep_") as td:
         lxy = Path(td) / "layout_sweep.xy"
         run_cmd([sys.executable, "tools/layout_sweep.py", str(lxy)], env=env, check=True)
         run_cmd([str(host), str(lxy), td], env=env, check=True, timeout=180)
@@ -1507,7 +1507,7 @@ def run_full_test_suite(skip_scenarios: bool) -> dict:
                 pass
 
     try:
-        with tempfile.TemporaryDirectory(prefix="loom_cc_wrap_") as td:
+        with tempfile.TemporaryDirectory(prefix="spool_cc_wrap_") as td:
             stub_c = Path(td) / "stub.c"
             stub_c.write_text(
                 "#include <stdint.h>\n"
@@ -1819,7 +1819,7 @@ def main():
     for name in ("save", "compare"):
         p = sub.add_parser(name)
         p.add_argument("baseline", help="JSON baseline file path")
-        p.add_argument("--repo", default=os.environ.get("LOOM_REPO"),
+        p.add_argument("--repo", default=os.environ.get("SPOOL_REPO"),
                        help="target fm1-loom checkout/worktree to verify (default: this repo)")
         p.add_argument("--skip-fw", action="store_true", help="skip pi32v2 firmware builds")
         p.add_argument("--skip-scenarios", action="store_true", help="skip stock scenarios")
@@ -1865,7 +1865,7 @@ def main():
 
     # Compare mode
     base = json.loads(base_path.read_text())
-    cur_screens_dir = Path(tempfile.mkdtemp(prefix="loom_cur_screens_"))
+    cur_screens_dir = Path(tempfile.mkdtemp(prefix="spool_cur_screens_"))
     try:
         cur = collect(
             args.skip_fw, args.skip_scenarios, release,

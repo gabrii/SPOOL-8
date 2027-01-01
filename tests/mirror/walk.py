@@ -673,14 +673,14 @@ class Sim:
             (cwd / "build/gen").mkdir(parents=True)
             (cwd / "build/card").mkdir()
             shutil.copy(self.image, cwd / "build/gen/card.img")
-        env = {**os.environ, "LOOM_MIRROR": str(self.core), "LOOM_MIRROR_OUT": str(out / "counts"), "LOOM_LOAD": "0",
-               "LOOM_MIRROR_WALK": str(out / "walk"), "LOOM_MIRROR_SEEN": str(out / "seen")}
+        env = {**os.environ, "SPOOL_MIRROR": str(self.core), "SPOOL_MIRROR_OUT": str(out / "counts"), "LOOM_LOAD": "0",
+               "SPOOL_MIRROR_WALK": str(out / "walk"), "SPOOL_MIRROR_SEEN": str(out / "seen")}
         if self.a.rate:
-            env |= {"LOOM_MIRROR_RATE": str(self.a.rate), "LOOM_MIRROR_LAG": str(self.a.lag)}
+            env |= {"SPOOL_MIRROR_RATE": str(self.a.rate), "SPOOL_MIRROR_LAG": str(self.a.lag)}
         if self.a.drop:
-            env["LOOM_MIRROR_DROP"] = self.a.drop
+            env["SPOOL_MIRROR_DROP"] = self.a.drop
         if shot:
-            env["LOOM_MIRROR_SHOT"] = str(shot)
+            env["SPOOL_MIRROR_SHOT"] = str(shot)
         r = subprocess.run([self.exe, out / "s.xy", out], cwd=cwd, env=env, capture_output=True, text=True, errors="replace", timeout=300)
         fails, seen, could = {}, set(), set()
         if r.returncode < 0 or not (out / "counts").exists():

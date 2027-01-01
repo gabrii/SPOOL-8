@@ -118,7 +118,7 @@ Push the feature branch and open a PR targeting `loom-control` (never push direc
 
 ```sh
 git push -u origin feat/<short-name>
-gh pr create -R gabrii/fm1-loom-control --base loom-control --head feat/<short-name> \
+gh pr create -R gabrii/SPOOL-8 --base loom-control --head feat/<short-name> \
   --title "<concise UX change title>" \
   --body "<summary of firmware/LCP/Android/Visual Guide changes, build sizes, and test/hardware results>"
 ```

@@ -5,8 +5,8 @@
  * scene's key and one of chords.h's qualities, both in a byte, so its notes and its name come from the same table the rest
  * of LOOM-8 names chords by. The root is where the keys have it (the lowest F to E they reach at this octave), the others
  * above it in close position: a ninth an octave up, m11's eleventh too */
-#ifndef LOOM_PADSETS_H
-#define LOOM_PADSETS_H
+#ifndef SPOOL_PADSETS_H
+#define SPOOL_PADSETS_H
 #include "chords.h"
 #include "pattern.h"
 

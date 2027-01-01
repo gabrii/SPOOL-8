@@ -3,7 +3,7 @@ package com.gabrii.spool8.protocol
 import kotlin.math.pow
 
 /**
- * LOOM Control Protocol (LCP v1) wire constants, APC Key 25 MK2 palette/LED definitions,
+ * Live Control Protocol (LCP v1) wire constants, APC Key 25 MK2 palette/LED definitions,
  * and exact FM-1 theme color tables mirrored from LOOM-8 v0.42.1 / TouchOSC v0.9.
  */
 object LcpConstants {

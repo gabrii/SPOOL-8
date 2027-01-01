@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate LOOM-Control-v0.9.tosc (TouchOSC v6 landscape 960x432, FM-1-mimetic display) & Pillow preview."""
+"""Generate SPOOL-8-v0.9.tosc (TouchOSC v6 landscape 960x432, FM-1-mimetic display) & Pillow preview."""
 import argparse
 import os
 import shutil
@@ -8,9 +8,9 @@ import xml.etree.ElementTree as ET
 import zlib
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-LUA_PATH = os.path.join(ROOT_DIR, "loom_control_v09.lua")
-DEFAULT_OUT = os.path.join(ROOT_DIR, "LOOM-Control-v0.9.tosc")
-APP_BUILD_OUT = os.path.normpath(os.path.join(ROOT_DIR, "..", "..", "app", "build", "LOOM-Control-v0.9.tosc"))
+LUA_PATH = os.path.join(ROOT_DIR, "spool_8_v09.lua")
+DEFAULT_OUT = os.path.join(ROOT_DIR, "SPOOL-8-v0.9.tosc")
+APP_BUILD_OUT = os.path.normpath(os.path.join(ROOT_DIR, "..", "..", "app", "build", "SPOOL-8-v0.9.tosc"))
 
 NS = uuid.UUID("a70230d6-f4c6-11f1-88cf-020000000000")
 
@@ -241,7 +241,7 @@ def build_xml(lua_script: str) -> bytes:
     children.append(make_label("footer_status", 286, 404, 658, 20, "Linking with FM-1...", size=11, color=DIM, align_h=1, font=1))
 
     comments = (
-        "LOOM / CONTROL v0.8 — Pure display companion mirroring FM-1 themes, Home track list "
+        "SPOOL-8 v0.8 — Pure display companion mirroring FM-1 themes, Home track list "
         "and 2x4 APC Key 25 MK2 encoders (FX Sends + screen-mirrored Row 2 + Shift Filter/LFO), "
         "pattern arrows, held-drum 16-step sequencer and local latching Sustain. Pure Lua 5.1."
     )
@@ -255,7 +255,7 @@ def build_xml(lua_script: str) -> bytes:
         prop_b("locked", False),
         prop_b("metaActive", True),
         prop_s("metaComments", comments),
-        prop_s("metaCreator", "LOOM Control v0.8"),
+        prop_s("metaCreator", "SPOOL-8 v0.8"),
         prop_i("orientation", 0),
         prop_b("outline", False),
         prop_i("outlineStyle", 0),
@@ -427,7 +427,7 @@ def render_preview(xml_bytes: bytes, png_path: str, sample_linked: bool = True):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-o", "--out", default=DEFAULT_OUT, help="Output .tosc path")
-    ap.add_argument("--also-app-build", action="store_true", help="Also copy to app/build/LOOM-Control-v0.9.tosc")
+    ap.add_argument("--also-app-build", action="store_true", help="Also copy to app/build/SPOOL-8-v0.9.tosc")
     ap.add_argument("--preview", default="", help="Render linked-state PNG preview to path")
     args = ap.parse_args()
 

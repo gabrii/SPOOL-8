@@ -91,7 +91,7 @@ in sections of their own.
 
 ## Branches
 
-All on `gabrii/fm1-loom-control`, without a line of this fork, each built and compared. Checkpoints 1–8 were measured on
+All on `gabrii/SPOOL-8`, without a line of this fork, each built and compared. Checkpoints 1–8 were measured on
 upstream `main` (`8abaf54`); **checkpoints 9 and 10 and `feat/pack-names` are on the newer `66297831`**, and `origin/main` is also fast-forwarded to `66297831`.
 
 | Branch | What it adds | Standard | SD Card |
@@ -119,9 +119,9 @@ upstream `main` (`8abaf54`); **checkpoints 9 and 10 and `feat/pack-names` are on
 | https://github.com/charlesvestal/fm1-loom/pull/163 | the packing, the fonts, the smaller code and the faster sound | draft; Charles was told to ignore it until gabrii marks it ready |
 | https://github.com/charlesvestal/fm1-loom/pull/161 | one wording on every screen, written out where it fits | open, in review, he takes the words one by one. Conflicts with 163 in 8 files, about 25 places; whichever comes second gets rebased |
 | https://github.com/charlesvestal/fm1-loom/pull/162 | four screen texts longer than their buffers | open; no conflict |
-| https://github.com/gabrii/fm1-loom-control/pull/56 | all of it merged into the fork's `loom-control` | merged on 2026-12-27 |
-| https://github.com/gabrii/fm1-loom-control/pull/55 | this document, the tools, silent tests | merged on 2026-12-27 |
-| https://github.com/gabrii/fm1-loom-control/issues/6 | ThinLTO: measured, with a plan to ship it | open, not started |
+| https://github.com/gabrii/SPOOL-8/pull/56 | all of it merged into the fork's `loom-control` | merged on 2026-12-27 |
+| https://github.com/gabrii/SPOOL-8/pull/55 | this document, the tools, silent tests | merged on 2026-12-27 |
+| https://github.com/gabrii/SPOOL-8/issues/6 | ThinLTO: measured, with a plan to ship it | open, not started |
 | https://github.com/charlesvestal/fm1-loom/pull/82 | the size campaign before this one: how 20 KB came out of the code | merged |
 
 ## What gabrii asked for
@@ -339,7 +339,7 @@ that is to stay; an agent of its own for an independent review; then one run on 
 HP=~/g22/base/.venv/bin/python        # a Python with mido, python-rtmidi, numpy, Pillow
 ./build.sh --dev                      # -> app/build/loom-usb.fwsc
 $HP tools/perf/verify_hw.py save OUT.json --pkg app/build/loom-usb.fwsc --out ART --label NAME --repo . \
-    --restorer build/hw_qa/loom-restorer.fwsc --packs PACKS --no-backup --tier deep
+    --restorer build/hw_qa/spool-restorer.fwsc --packs PACKS --no-backup --tier deep
 $HP tools/perf/verify_hw.py compare MAIN.json OUT.json
 ```
 
@@ -354,7 +354,7 @@ or `size_lab/fm1_batch.sh deep OUT NAME=PKG`, which does both. `main`'s own run 
   bring it back. `cpu_lab/README.md` has more. With nobody there: the measurements that matter first, and builds that
   could hang last.
 - **An FM-1 that does not start**: gabrii's has m-bootloader. Hold **PLAY** at power-on, choose **MIDI mode**, then
-  `base/tools/fm1_install.py build/hw_qa/loom-restorer.fwsc --yes`; it needs no other tool (done on 2026-12-27). Its
+  `base/tools/fm1_install.py build/hw_qa/spool-restorer.fwsc --yes`; it needs no other tool (done on 2026-12-27). Its
   **Download mode** (or REC at power-on) is the chip's own (`WL80UBOOT1.00`), which `fm1_install.py` can't reach.
 - **Trials of compiler options need limits on memory and time**: two `clang` processes once grew to 127 GB each. The
   scripts in `size_lab/` stop a compile at 4 GB or 120 s (`run()` in `vary.py`); use it in new ones too, at most 7 at a time.

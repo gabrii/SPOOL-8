@@ -1,5 +1,5 @@
 ---
-name: release-loom-control
+name: release-spool-8
 description: >-
   Build, package, and publish a LOOM-8 Control release: Standard and SD Card firmware
   packages, signed Android APK, SHA256SUMS, GitHub Release under the lc-* tag convention,
@@ -20,7 +20,7 @@ Follow this runbook to publish a complete **LOOM-8 Control** release (firmware +
   renamed (compare them with its `SHA256SUMS`); the APK and the IPA are new and carry the release's name; the site is
   `tools/publish_installer.sh 0.45 0.45-2`.
 - **Git tag:** **`lc-<version>`** (e.g. `lc-0.43`).
-  - **Never** use a `v*` tag on `gabrii/fm1-loom-control` — `v[0-9]*` triggers upstream's `.github/workflows/release.yml`.
+  - **Never** use a `v*` tag on `gabrii/SPOOL-8` — `v[0-9]*` triggers upstream's `.github/workflows/release.yml`.
 - **Release title:** `LOOM-8 Control <version>`.
 - Always pass the exact `<version>` string to `./build.sh --release <version>` because `<version>` is embedded inside `loom.bin` (`VERSION 0.43`).
 
@@ -111,7 +111,7 @@ git push origin "lc-$VER"
 # Add --prerelease for -rc releases; omit for stable releases.
 # Note: avoid bare "#N" commit indices in notes so GitHub does not auto-link unrelated issues.
 gh release create "lc-$VER" \
-  -R gabrii/fm1-loom-control \
+  -R gabrii/SPOOL-8 \
   --verify-tag \
   --title "LOOM-8 Control $VER" \
   --notes "<release notes covering upstream changes, LCP adaptations, Android changes, and asset list>" \
@@ -128,8 +128,8 @@ rm -rf "$REL_DIR"
 Verify the published release shows all 6 assets and zero leftover drafts:
 
 ```sh
-gh release list -R gabrii/fm1-loom-control
-gh release view "lc-$VER" -R gabrii/fm1-loom-control --json tagName,name,isPrerelease,assets
+gh release list -R gabrii/SPOOL-8
+gh release view "lc-$VER" -R gabrii/SPOOL-8 --json tagName,name,isPrerelease,assets
 ```
 
 ### 5. Publish the Site (gabrii.com/loom)

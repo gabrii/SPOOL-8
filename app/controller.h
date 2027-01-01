@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* LOOM Control Protocol (LCP v1) — bidirectional SysEx controller link over BLE MIDI and USB MIDI.
+/* Live Control Protocol (LCP v1) — bidirectional SysEx controller link over BLE MIDI and USB MIDI.
  *
  * Wire framing (strictly 7-bit payload bytes, no channel or CC collisions):
  *   F0 7D 4C 50 <ver=01> <msg> [<payload...>] F7

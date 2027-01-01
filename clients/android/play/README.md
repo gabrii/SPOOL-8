@@ -57,7 +57,7 @@ changes its questions now and then: where one reads differently, what the app do
     An animated guide shows what each pad, button and knob does.
 
     PRIVATE AND OPEN
-    No account, no ads, no analytics, and no access to the internet. The source is on GitHub: github.com/gabrii/fm1-loom-control
+    No account, no ads, no analytics, and no access to the internet. The source is on GitHub: github.com/gabrii/SPOOL-8
 
     Installing custom firmware on your FM-1 is at your own risk. LOOM-8 Control is an independent project, not affiliated with M-VAVE, Akai or LOOM-8. FM-1 and APC Key 25 are trademarks of their owners.
 

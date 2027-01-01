@@ -9,9 +9,9 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 [▶ Watch it in action on YouTube](https://youtu.be/bbFwvlO99q8)
 
 - **Install it**, in Chrome or Edge with the FM-1 connected over USB: <https://gabrii.com/loom>. Connect, back up, install: LOOM-8 Control, or LOOM-8 Control SD for an m-card or a USB drive, goes over any firmware, with LOOM-8's sounds, its drum breaks and its wavetables. Samples of your own go on later, from [the samples page](https://gabrii.com/loom/samples/) (or [LOOM-8 Control SD's](https://gabrii.com/loom/samples/card/)).
-- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/fm1-loom-control/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it))
+- **Get the app** and the firmware's files, in the releases: <https://github.com/gabrii/SPOOL-8/releases>. On an iPhone or iPad, [join the beta on TestFlight](https://testflight.apple.com/join/mPmZH6jE) ([how](clients/ios/README.md#install-it))
 - **The app's source**: [`clients/`](clients/): [`shared/`](clients/shared/) (the engine, the protocol and the screens, in Kotlin), [`android/`](clients/android/) and [`ios/`](clients/ios/)
-- **Protocol Specification**: [LOOM Control Protocol (LCP v1)](#loom-control-protocol-lcp-v1) (below)
+- **Protocol Specification**: [Live Control Protocol (LCP v1)](#live-control-protocol-lcp-v1) (below)
 - **LOOM-8 Manual**: [gabrii.com/loom/manual](https://gabrii.com/loom/manual/), made from [`docs/MANUAL.md`](docs/MANUAL.md) (upstream: [charlesvestal/fm1-loom](https://github.com/charlesvestal/fm1-loom))
 
 > Installing custom firmware is at your own risk. Back up your projects first: it's step 2 of the install, and [the backup page](https://gabrii.com/loom/backup/) restores them. [LOOM-8's installer](https://charlesvestal.github.io/fm1-loom/install/) takes you back to plain LOOM-8, or to M-VAVE's stock firmware.
@@ -24,9 +24,9 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 | **Bridge** | Android phones and tablets, iPhone and iPad, Chrome or Edge on a computer | Bluetooth or USB (USB-C on an iPhone or iPad) |
 | **Controllers** | [Akai APC Key 25 MK2](https://www.akaipro.com/apc-key-25-mk2/) | USB |
 
-**Want support for another device?** [Open an issue](https://github.com/gabrii/fm1-loom-control/issues/new?title=Support%20for%20another%20device%3A%20) to gather interest, or reach out on [LinkedIn](https://www.linkedin.com/in/gabriel-gavilan/) to find a way for me to support and test on your desired device.
+**Want support for another device?** [Open an issue](https://github.com/gabrii/SPOOL-8/issues/new?title=Support%20for%20another%20device%3A%20) to gather interest, or reach out on [LinkedIn](https://www.linkedin.com/in/gabriel-gavilan/) to find a way for me to support and test on your desired device.
 
-## LOOM Control Protocol & Companion App
+## Live Control Protocol & Companion App
 - **Full-feature firmware + LCP v1 (`app/controller.h`, `app/controller.c`)**: bidirectional track, pattern, scene, track/drum step sequencer, parameter, transport, live-meter, playhead, record-settings hold, and hardware key-LED sync over both USB MIDI and BLE MIDI — with all upstream features (14 engines, Bluetooth MIDI/audio, 10-channel USB audio, dual-core rendering) kept intact.
 - **Companion app (`clients/`)**, for Android, iPhone, iPad and the browser: live dashboard matching the FM-1's colors and layout, solo and mute on every track, the button, page, preset and engine in the header each tapped to change it, full Akai APC Key 25 MK2 pad/LED/knob/keyboard bridge (Scenes, copying patterns, bars & scenes by hold + tap (also to another track), 2s delete guards, 16-step Track & Drum sequencers with a row of bars, step-length tails & held-step knobs, undo, the FM-1's SEL lists as touch menus, hold-Record settings, Shift tap view cycling, and live meters), an interactive animated Visual Guide, and automatic USB/BLE transport switching.
 - **On an iPad or a tablet** there is room for more, on its side and upright: the APC's 40 pads and its buttons to play on, lit as on the APC and named by what they do, so that none has to be plugged in (its keys are the only thing missing); knobs to drag; and `HOME`, `SEL`, `UNDO` and `FULL VEL` with a button each. The pads can be hidden, for larger knobs.
@@ -95,11 +95,11 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 - **Links**: `app/fm1.toml`, `firmware.json` and `.gitmodules` point to this fork's site and repositories.
 - **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual (`docs/MANUAL.md`) and what's new (the releases' notes) are pages of their own there; presets, export, m-bootloader and M-VAVE's firmware are on upstream's site. A tab at the side of every page reports an issue: it asks for the synth, the device and the firmware's version, and opens GitHub with them filled in (`report.html`). Another, [Features](https://gabrii.com/loom/features/), says what this fork adds (`features.html`); there and on the first page, some of the FM-1's screens play as the app draws them (`screens.js`, recorded by `make_screens.mjs`), and the chord sets can be played on the FM-1's keys (`chords.js`, from the firmware's own table).
 - **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `fx_test.c` (a send's effect changed for another), `loops_test.py` and `seq_same.sh` (new, for the lower load), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
-- **Tools and notes**: `clients/`, `tools/perf/`, `tools/loom_control/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `LOOM-Control-Specification-v0.1.md` and in `docs/superpowers/` the handoffs of the flash and the CPU work (`2026-12-26-flash-size-handoff.md`, `2027-01-01-cpu-handoff.md`, `2026-12-31-flash-ideas.md`).
+- **Tools and notes**: `clients/`, `tools/perf/`, `tools/touchosc/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `SPOOL-8-Specification-v0.1.md` and in `docs/superpowers/` the handoffs of the flash and the CPU work (`2026-12-26-flash-size-handoff.md`, `2027-01-01-cpu-handoff.md`, `2026-12-31-flash-ideas.md`).
 
 ---
 
-## LOOM Control Protocol (LCP v1)
+## Live Control Protocol (LCP v1)
 
 Wire protocol implemented by the LOOM-8 Control firmware (`app/controller.h`, `app/controller.c`).
 
@@ -239,7 +239,7 @@ Row 1 (`0..3`) always maps to the FM-1's top 4 rotary encoders (`Master`, `Selec
 Clone with submodules (`base/` and `base/bsp/`):
 
 ```sh
-git clone --recursive https://github.com/gabrii/fm1-loom-control.git
+git clone --recursive https://github.com/gabrii/SPOOL-8.git
 ```
 
 - **Firmware**: see [`BUILDING.md`](BUILDING.md) — e.g. `./build.sh --release 0.47-lc` (host tests: `./build.sh --host && python3 tests/host/controller_test.py`).

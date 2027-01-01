@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* LOOM Control Protocol (LCP v1) firmware module (controller.h).
+/* Live Control Protocol (LCP v1) firmware module (controller.h).
  *
  * Compact unified pack-compare-emit design: each state section has ONE packer used by both
  * initial snapshots and live delta detection, keeping flash and RAM footprint minimal.

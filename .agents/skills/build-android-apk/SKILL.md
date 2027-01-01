@@ -95,7 +95,7 @@ SIGNED=app/build/outputs/apk/release/app-release.apk
   --ks "$HOME/Untitled.jks" \
   --out "$SIGNED" \
   "$ALIGNED"
-# (Pass --ks-key-alias <alias> and --ks-pass env:LOOM_KS_PASS for non-interactive signing,
+# (Pass --ks-key-alias <alias> and --ks-pass env:SPOOL_KS_PASS for non-interactive signing,
 # or sign via Android Studio: Build -> Generate Signed App Bundle / APK.)
 ```
 

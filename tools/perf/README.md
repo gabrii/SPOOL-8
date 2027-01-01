@@ -23,7 +23,7 @@ python3 tools/perf/verify_hw.py save /tmp/hw_base.json --repo ../fm1-opt --pkg B
 python3 tools/perf/verify_hw.py compare /tmp/hw_base.json --repo ../fm1-opt --pkg CAND_DEV.fwsc
 ```
 
-Omitting `--repo` (or setting `LOOM_REPO=/path/to/checkout`) targets the checkout containing `tools/perf/` (`loom-control`).
+Omitting `--repo` (or setting `SPOOL_REPO=/path/to/checkout`) targets the checkout containing `tools/perf/` (`loom-control`).
 
 ## Is a change the same to a user? (`compare_trees.sh`)
 

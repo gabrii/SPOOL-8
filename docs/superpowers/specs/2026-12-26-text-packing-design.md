@@ -250,7 +250,7 @@ FM-1's run; with the region the drawing is the same as in that run.
 
 ## Checkpoints
 
-Each is a branch of `gabrii/fm1-loom-control` on `main` (`8abaf54`), built and compared, to pick up and push further on
+Each is a branch of `gabrii/SPOOL-8` on `main` (`8abaf54`), built and compared, to pick up and push further on
 its own. 1, 2, 3, 5 and 7 had the full run on an FM-1. Sizes are those of the release images.
 
 | Branch | What it adds | Standard | SD Card |

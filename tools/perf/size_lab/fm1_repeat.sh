@@ -6,7 +6,7 @@ first=1
 for x in "$@"; do n=${x%%=*}; p=${x#*=}
     for i in $(seq "$N"); do
         a=(--no-flash --no-restore); [ "$i" = 1 ] && a=(--pkg "$p" --no-restore); [ $first = 1 ] && a=(--pkg "$p"); first=0
-        $HP "$L/../verify_hw.py" save "$O/$n.$i.json" "${a[@]}" --only stress --no-mirror --out "$O/$n.$i" --label "$n" --repo "$R" --restorer "$R/build/hw_qa/loom-restorer.fwsc" \
+        $HP "$L/../verify_hw.py" save "$O/$n.$i.json" "${a[@]}" --only stress --no-mirror --out "$O/$n.$i" --label "$n" --repo "$R" --restorer "$R/build/hw_qa/spool-restorer.fwsc" \
             --packs "$L/fm1-packs" --no-backup > "$O/$n.$i.log" 2>&1 </dev/null || echo "$n run $i: exit $?"
     done
 done

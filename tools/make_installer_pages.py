@@ -429,7 +429,7 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     for f in ("app.webp", "ipad.webp", "ipad-pads.webp", "screens.json", "BarlowSemiCondensed-500.woff2"):
         shutil.copy(PAGE / f, out / f)
     (out / "features").mkdir()
-    for f in ("knobs-loom.webp", "knobs-control.webp", "chance-loom.webp", "chance-control.webp"):
+    for f in ("knobs-loom.webp", "knobs-spool.webp", "chance-loom.webp", "chance-spool.webp"):
         shutil.copy(PAGE / f, out / "features" / f)
     index, more, policy = pages(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"]))
     (out / "index.html").write_text(index, encoding="utf-8")
