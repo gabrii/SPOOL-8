@@ -813,8 +813,8 @@ void app_redraw(void) { ui_redraw(); }
 #endif
 int app_sysex(const uint8_t *p, uint32_t n) { return ctl_sysex(p, n) || smp_frame(p, n); }
 
-/* the name, a spool of the eight tracks' inks (the app's icon and the site's mark too: tools/make_mark.py) and the version, in the
- * default theme (pages.c THEME_BW: the splash comes before the project, so before the theme picked) */
+/* the name, the eight tracks' threads wound into one and the version, in the default theme (pages.c THEME_BW: the splash comes before
+ * the project, so before the theme picked). The app's icon and the site's mark are the same (tools/installer_page/drawings.py) */
 void app_splash(void)
 {
     const theme_t *t = &THEMES[THEME_BW];
@@ -829,11 +829,20 @@ void app_splash(void)
 #endif
         int32_t w = text_w(&FONT_L, nm);
         cv_text((240 - w) / 2, 0, &FONT_L, nm, t->text);
-        cv_round(84, 46, 72, 12, 5, t->text);
-        for (int i = 0; i < 8; i++)
-            cv_rect(92, 58 + i * 8, 56, 8, t->ink[i]);
-        cv_round(84, 122, 72, 12, 5, t->text);
-        cv_text((240 - text_w(&FONT_S, APP_VERSION)) / 2, 146, &FONT_S, APP_VERSION, t->dim);
+        cv_round(40, 44, 16, 27, 8, t->ink[6]);      /* the loose end: along the top, round a corner and down to the first line */
+        cv_round(45, 49, 16, 27, 3, t->bg);
+        for (int k = 0; k < 26; k++)
+            cv_linef(48.0f + 5.8f * (float)k, 49.0f - 0.03f * (float)cos100((uint32_t)k), 48.0f + 5.8f * (float)(k + 1),
+                     49.0f - 0.03f * (float)cos100((uint32_t)k + 1u), t->ink[6], 5.0f);
+        for (int i = 0; i < 7; i++) {                /* each line round a corner into the next: a box less the one in it */
+            int32_t x = 40 + i * 21, y = i & 1 ? 62 : 116;
+            cv_round(x + 7, y, 26, 18, 8, t->ink[i ? i - 1 : 6]);
+            cv_round(x + 12, i & 1 ? y + 5 : y - 9, 26, 22, 3, t->bg);
+        }
+        for (int i = 0; i < 8; i++)                  /* over them their pieces, every other line's a row lower */
+            for (int j = i & 1; j < 8; j += 2)
+                cv_rect(40 + i * 21, 62 + j * 9, 12, 9, t->ink[i == 7 ? 7 : i ? i - 1 : 6]);
+        cv_text((240 - text_w(&FONT_S, APP_VERSION)) / 2, 148, &FONT_S, APP_VERSION, t->dim);
         cv_blit(0, (uint32_t)(36 + r0));
     }
 }

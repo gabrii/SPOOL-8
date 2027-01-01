@@ -100,8 +100,8 @@ def android(apk):
 
 
 def icon():
-    """the spool, its rims in a gray that shows on a light tab and on a dark one"""
-    return quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{draw.wound(draw.DIM)}</svg>')
+    """the mark, in the middle of a square"""
+    return quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {(draw.MARK_H - draw.MARK_W) / 2:g} {draw.MARK_W} {draw.MARK_W}">{draw.wound()}</svg>')
 
 
 def whole_names(text):
@@ -183,7 +183,7 @@ body { padding-top: 0; padding-inline: 24px; }
 .sp-top a:hover, .sp-top a[aria-current] { color: #ebebee; }
 .sp-top a:focus-visible { outline: 3px solid #8fb4e0; outline-offset: 3px; border-radius: 4px; }
 .sp-top .sp-brand { display: inline-flex; align-items: center; gap: .7rem; color: #ebebee; font: 700 1.45rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
-.sp-top .sp-brand svg { height: 1.4rem; width: auto; }
+.sp-top .sp-brand svg { height: 1.75rem; width: auto; }
 .sp-top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; }
 @media (max-width: 58rem) { .sp-top > div { column-gap: 1rem; } .sp-top nav { column-gap: .9rem; } }
 @media (max-width: 51.4rem) { .sp-top nav { margin-left: 0; } }

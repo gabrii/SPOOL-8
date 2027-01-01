@@ -202,7 +202,7 @@ const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `i
   check(same(options("report-place"), ["", "Android phone", "Android tablet", "iPhone", "iPad", "Browser app", "FM-1", "Website"]), "its devices: the supported ones, the FM-1 alone and the site");
   check(page.includes('open(newIssue("https://github.com/who/what",') && !/<textarea|<input|fetch\(|<form[^>]*action/.test(page), "nothing to type in it, and nothing sent from it");
   const splash = readFileSync(path.join(ROOT, "app/app.c"), "utf8").match(/^void app_splash[^]*?^}/m)[0];
-  check(/text_w\(&FONT_S, APP_VERSION\)/.test(splash) && page.includes(">SPOOL-8</text>") && page.includes(">0.9-2</text>") && /on its screen for a moment, under the spool\. In 0\.47-3 and older, it's after the word CONTROL\./.test(page),
+  check(/text_w\(&FONT_S, APP_VERSION\)/.test(splash) && page.includes(">SPOOL-8</text>") && page.includes(">0.9-2</text>") && /on its screen for a moment, under the threads\. In 0\.47-3 and older, it's after the word CONTROL\./.test(page),
     "how to find the version: as the FM-1 shows it when it starts, before SPOOL-8 too");
   // (the last three are from before SPOOL-8: their tags and their files' names)
   const releases = [["spool-0.10", "spool-8-0.10.fwsc", "spool-8-0.10.apk"], ["lc-0.9-2", "loom-0.9.fwsc", "loom-control-0.9-2.apk"], ["lc-0.9", "loom-0.9.fwsc"], ["lc-0.8-rc1", "loom-0.8-rc1.fwsc"], ["v0.9", "loom-0.9.fwsc"]].map(([tag_name, name, apk], i) =>

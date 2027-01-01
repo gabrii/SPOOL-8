@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Brief (~2 s) dark boot splash with the name over its spool, as the FM-1 starts with (tools/make_mark.py)
+ * Brief (~2 s) dark boot splash with the name over its threads, as the FM-1 starts with (tools/make_mark.py)
  * while the MIDI bridge initializes underneath. Tap anywhere to skip immediately.
  */
 @Composable

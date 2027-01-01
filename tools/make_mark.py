@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""SPOOL-8's mark in every form the apps need, from the one drawing of it (tools/installer_page/drawings.py, spool): Android's
+"""SPOOL-8's mark in every form the apps need, from the one drawing of it (tools/installer_page/drawings.py, shapes): Android's
 launcher and notification icons, the splash screen's (with the name, in the FM-1's typeface), and the icons of the iPhone's app, the
 browser's and Google Play. The FM-1 draws its own (app/app.c app_splash).
 
@@ -21,26 +21,19 @@ import drawings as draw  # noqa: E402
 ANDROID = ROOT / "clients/android/app/src/main/res/drawable"
 SHARED = ROOT / "clients/shared/src/commonMain"
 GROUND = "#101014"
-WHITE = "#ffffff"
-# one color: each thread a line with a gap after it, for the eight to be told apart
-LINES = ((3, 1, 18, 2.5, 1.2, WHITE), *((5, 4.3 + 2 * i, 14, 1.3, .3, WHITE) for i in range(8)), (3, 20.5, 18, 2.5, 1.2, WHITE))
 
 
-def path(x, y, w, h, r):
-    """a rectangle with round corners, as a vector drawable's path"""
-    n = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
-    if not r:
-        return f"M{n(x)},{n(y)}h{n(w)}v{n(h)}h{n(-w)}z"
-    a = lambda dx, dy: f"a{n(r)},{n(r)} 0 0 1 {n(dx)},{n(dy)}"
-    return f"M{n(x + r)},{n(y)}h{n(w - 2 * r)}{a(r, r)}v{n(h - 2 * r)}{a(-r, r)}h{n(2 * r - w)}{a(-r, -r)}v{n(2 * r - h)}{a(r, -r)}z"
-
-
-def drawable(size, parts, left=0, top=0, scale=1, more=""):
-    """parts at (left, top), on a square of size"""
-    paths = "".join(f'    <path android:fillColor="#FF{ink[1:].upper()}" android:pathData="{path(left + x * scale, top + y * scale, w * scale, h * scale, r * scale)}" />\n'
-                    for x, y, w, h, r, ink in parts)
+def drawable(size, scale, left, top, ink=None, more=""):
+    """the mark at (left, top) of a square of size; ink: all of it in one color"""
+    paths = "".join(f'    <path android:fillColor="#FF{(ink or c)[1:].upper()}" android:pathData="{draw.outline(points, left, top, scale)}" />\n' for c, points in draw.shapes())
     return (f'<?xml version="1.0" encoding="utf-8"?>\n<!-- made by tools/make_mark.py -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="{size}dp"\n'
             f'    android:height="{size}dp"\n    android:viewportWidth="{size}"\n    android:viewportHeight="{size}">\n{paths}{more}</vector>\n')
+
+
+def middle(size, wide):
+    """-> scale, left, top: the mark wide of a square of size, in the middle of it"""
+    scale = size * wide / draw.MARK_W
+    return scale, (size - draw.MARK_W * scale) / 2, (size - draw.MARK_H * scale) / 2
 
 
 def name(text, middle, foot, tall):
@@ -56,28 +49,28 @@ def name(text, middle, foot, tall):
     return f'    <path android:fillColor="#FF{draw.TEXT[1:].upper()}" android:pathData="{pen.getCommands()}" />\n'
 
 
-def picture(to, size, scale):
-    """the spool in the middle of a square, scale pixels to each of its 24"""
-    n = 4                                                # (drawn four times as large: smooth corners)
+def picture(to, size):
+    """the mark in the middle of a square"""
+    n = 8                                                # (drawn eight times as large: smooth edges)
     im = Image.new("RGB", (size * n, size * n), GROUND)
-    d, at = ImageDraw.Draw(im), (size - 24 * scale) / 2
-    for x, y, w, h, r, ink in draw.spool():
-        box = [round((at + v * scale) * n) for v in (x, y, x + w, y + h)]
-        d.rounded_rectangle((box[0], box[1], box[2] - 1, box[3] - 1), r * scale * n, fill=ink)
+    d, (scale, left, top) = ImageDraw.Draw(im), middle(size * n, .76)
+    for ink, points in draw.shapes():
+        d.polygon([(left + x * scale, top + y * scale) for x, y in points], fill=ink)
     im.resize((size, size), Image.LANCZOS).save(to, optimize=True)
 
 
 def main():
-    icon = (30, 30, 2)                                   # (Android shows the middle 66 to 72 of an icon's 108)
-    (ANDROID / "ic_launcher_foreground.xml").write_text(drawable(108, draw.spool(), *icon))
-    (ANDROID / "ic_launcher_monochrome.xml").write_text(drawable(108, LINES, *icon))
-    (ANDROID / "ic_notification_spool.xml").write_text(drawable(24, LINES))
+    scale, left, top = middle(72, .76)                   # (Android shows the middle 72 of an icon's 108, as a circle or a square)
+    icon = (108, scale, left + 18, top + 18)
+    (ANDROID / "ic_launcher_foreground.xml").write_text(drawable(*icon))
+    (ANDROID / "ic_launcher_monochrome.xml").write_text(drawable(*icon, "#ffffff"))
+    (ANDROID / "ic_notification_spool.xml").write_text(drawable(24, *middle(24, .92), "#ffffff"))
     (SHARED / "composeResources/drawable/spool_mark.xml").write_text(
-        drawable(108, draw.spool(), 54 - 12 * 1.6, 45.4 - 1.6, 1.6, name("SPOOL-8", 54, 37.4, 10)))
-    picture(ROOT / "clients/ios/App/Assets.xcassets/AppIcon.appiconset/icon.png", 1024, 28)
-    picture(SHARED.parent / "wasmJsMain/resources/icon-192.png", 192, 6)
-    picture(SHARED.parent / "wasmJsMain/resources/icon-512.png", 512, 16)
-    picture(ROOT / "clients/android/play/icon.png", 512, 14)
+        drawable(108, 1.3, 54 - 1.3 * draw.MARK_W / 2, 42.5, more=name("SPOOL-8", 54, 36.5, 10)))
+    picture(ROOT / "clients/ios/App/Assets.xcassets/AppIcon.appiconset/icon.png", 1024)
+    picture(SHARED.parent / "wasmJsMain/resources/icon-192.png", 192)
+    picture(SHARED.parent / "wasmJsMain/resources/icon-512.png", 512)
+    picture(ROOT / "clients/android/play/icon.png", 512)
 
 
 if __name__ == "__main__":
