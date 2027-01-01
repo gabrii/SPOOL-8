@@ -21,9 +21,9 @@ async function save(midi, picked, on) {
     const day = new Date(), two = (n) => String(n).padStart(2, "0"), notes = [];
     if (PB.parse(image).left) notes.push(extras.left.made);
     if (!extras.some((ex) => ex.backup && ex.what)) notes.push("Your samples are files on the card, so they aren't in it.");
-    if (flags & 1) notes.push("LOOM-8 was playing, so changes it hadn't saved yet aren't in it. To include them, stop it and back up again.");
+    if (flags & 1) notes.push("The FM-1 was playing, so changes it hadn't saved yet aren't in it. To include them, stop it and back up again.");
     return { file: PB.join(image, sections), holds: holds.join(" and "), notes,
-             name: `loom-8-backup-${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}.${FW.ext}` };
+             name: `spool-8-backup-${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}.${FW.ext}` };
   } finally {
     dev.link.close();
   }

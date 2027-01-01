@@ -1,16 +1,16 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0
-     LOOM-8 Control's page: one button installs it, with LOOM-8's sounds, over any firmware. tools/make_installer_pages.py fills in
+     SPOOL-8's page: one button installs it, with LOOM-8's sounds, over any firmware. tools/make_installer_pages.py fills in
      {{...}} and inlines base/web's fm1ports.js, fm1pkg.js and fm1ota.js, control.js, backup.js and app/web's install_app.js and
      install_card.js. The samples and backup pages beside it are LOOM-8's own (app/web, base/web). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LOOM-8 Control</title>
-<meta name="description" content="LOOM-8, on the M-VAVE FM-1: its controls on an external controller, and its screen, sharp at any size, on your {{BRIDGE_NAMES}}.">
-<meta property="og:title" content="LOOM-8 Control">
-<meta property="og:description" content="LOOM-8, on the M-VAVE FM-1: its controls on an external controller, and its screen, sharp at any size, on your {{BRIDGE_NAMES}}.">
+<title>SPOOL-8</title>
+<meta name="description" content="SPOOL-8, for the M-VAVE FM-1: its controls on an external controller, and its screen, sharp at any size, on your {{BRIDGE_NAMES}}.">
+<meta property="og:title" content="SPOOL-8">
+<meta property="og:description" content="SPOOL-8, for the M-VAVE FM-1: its controls on an external controller, and its screen, sharp at any size, on your {{BRIDGE_NAMES}}.">
 <link rel="icon" href="data:image/svg+xml,{{ICON}}">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -41,7 +41,6 @@
   .top .in { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding-block: .95rem; }
   .brand { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.45rem; line-height: 1; color: var(--ink); text-decoration: none; }
   .brand svg { height: 1.4rem; width: auto; }
-  .control { font-family: "Barlow", sans-serif; font-weight: 400; letter-spacing: .09em; margin-left: .12em; color: var(--muted); }
   .top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; font-weight: 600; font-size: 1rem; }
   .top nav a { color: var(--muted); text-decoration: none; padding-block: .2rem; }
   .top nav a:hover, .top nav a[aria-current] { color: var(--ink); }
@@ -241,16 +240,16 @@
 <body>
 <header class="top screen">
   <div class="in">
-    <a class="brand" href="./">{{MARK}}<span>LOOM-8 <span class="control">CONTROL</span></span></a>
-    <nav aria-label="LOOM-8 Control">{{NAV}}</nav>
+    <a class="brand" href="./">{{MARK}}<span>SPOOL-8</span></a>
+    <nav aria-label="SPOOL-8">{{NAV}}</nav>
   </div>
 </header>
 <main>
   <div class="screen" id="show">
     <div class="in hero">
       <div class="pitch">
-        <h1>LOOM-8's controls on an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a>, and its screen on your <span class="words" role="img" aria-label="{{BRIDGE_NAMES}}">{{BRIDGES}}</span></h1>
-        <p class="lede">A fork of Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, plus a companion app for external controllers. <a href="features/">See everything it adds</a>.</p>
+        <h1>The FM-1's controls on an external controller<a class="star" href="#devices" aria-label="Supported devices">*</a>, and its screen on your <span class="words" role="img" aria-label="{{BRIDGE_NAMES}}">{{BRIDGES}}</span></h1>
+        <p class="lede">SPOOL-8 is made from Charles Vestal's <a href="{{LOOM}}">LOOM-8</a>, plus a companion app for external controllers. <a href="features/">See everything it adds</a>.</p>
         <a class="updated" href="changes/">Updated to {{RELEASE}} on <time datetime="{{DATE_ISO}}">{{DATE}}</time></a>
       </div>
       {{MOCKUPS}}
@@ -276,7 +275,7 @@
         {{WARP_1}}
         <div>
           <h3><span class="tag" aria-hidden="true">1</span><span>Connect the FM-1</span></h3>
-          <p>To the computer, by USB. It can have any firmware on it: M-VAVE's own, LOOM-8 or LOOM-8 SD.</p>
+          <p>To the computer, by USB. It can have any firmware on it: M-VAVE's own, LOOM-8 or SPOOL-8.</p>
           <p class="pair"><button type="button" id="connect">Connect</button></p>
           <p class="status" role="status"></p>
           <p class="alert" role="alert"></p>
@@ -297,22 +296,22 @@
       <li style="--track: #f4c83c">
         {{WARP_3}}
         <div>
-          <h3><span class="tag" aria-hidden="true">3</span><span>Install LOOM-8 Control</span></h3>
-          <p>It brings LOOM-8 with it: the drums, the instruments, the breaks and the wavetables too. If your FM-1 has LOOM-8 already, your projects, presets and samples stay on it.</p>
+          <h3><span class="tag" aria-hidden="true">3</span><span>Install SPOOL-8</span></h3>
+          <p>It brings all of LOOM-8 with it: the drums, the instruments, the breaks and the wavetables too. If your FM-1 has LOOM-8 or SPOOL-8 already, your projects, presets and samples stay on it.</p>
           <div id="choose">
             <fieldset id="builds" disabled>
               <legend class="sr">Which one</legend>
-              <label><input type="radio" name="build" value="std" checked><span><b>LOOM-8 Control</b> For an FM-1 on its own.</span></label>
-              <label><input type="radio" name="build" value="sd"><span><b>LOOM-8 Control SD</b> For an FM-1 with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or a USB drive, of 32 GB or less and formatted FAT32.</span></label>
+              <label><input type="radio" name="build" value="std" checked><span><b>SPOOL-8</b> For an FM-1 on its own.</span></label>
+              <label><input type="radio" name="build" value="sd"><span><b>SPOOL-8 SD</b> For an FM-1 with an <a href="{{MCARD}}" target="_blank" rel="noopener">m-card<span class="sr"> (opens in a new tab)</span></a> or a USB drive, of 32 GB or less and formatted FAT32.</span></label>
             </fieldset>
             <p>It takes a few minutes. Don't unplug the FM-1 or switch it off until this page says it's done.</p>
-            <p class="pair"><button type="button" id="go" disabled>Install LOOM-8 Control</button></p>
+            <p class="pair"><button type="button" id="go" disabled>Install SPOOL-8</button></p>
           </div>
           <progress max="100" value="0" aria-label="Install" hidden></progress>
           <p class="status" role="status"></p>
           <p class="alert" role="alert"></p>
           <div class="pair" id="next" hidden><a class="button" href="#app">Get the app</a><a class="button plain" id="own" href="samples/">Add your own samples</a></div>
-          <p class="later">To go back to plain LOOM-8 or to M-VAVE's firmware, use <a href="{{LOOM}}install/" target="_blank" rel="noopener">LOOM-8's installer<span class="sr"> (opens in a new tab)</span></a>.</p>
+          <p class="later">To go back to LOOM-8 or to M-VAVE's firmware, back up in step 2 and use <a href="{{LOOM}}install/" target="_blank" rel="noopener">LOOM-8's installer<span class="sr"> (opens in a new tab)</span></a>.</p>
         </div>
       </li>
     </ol>
@@ -407,7 +406,7 @@
   </section>
 </main>
 <footer class="in">
-  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. <a href="privacy/">Privacy policy</a>. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.</p>
+  <p>Install at your own risk. {{LICENSE}}, no warranty: <a href="{{REPO}}">source on GitHub</a>. <a href="privacy/">Privacy policy</a>. SPOOL-8 was called LOOM-8 Control until version 0.47-3. Built on top of LOOM-8 by Charles Vestal, fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.</p>
 </footer>
 
 <dialog id="ask" aria-labelledby="askh">
@@ -472,10 +471,11 @@ const WHY = {
   noreturn: () => "The firmware is written, but the FM-1 didn't come back. Switch it off and on.",
   mismatch: (d) => `The firmware is written, but the FM-1 says it runs ${d}. Press Install to try again.`,
 };
-const NAMES = { std: "LOOM-8", sd: "LOOM-8 SD" }, OURS = { std: "LOOM-8 Control", sd: "LOOM-8 Control SD" };
+const NAMES = { std: "LOOM-8", sd: "LOOM-8 SD" }, OURS = { std: "SPOOL-8", sd: "SPOOL-8 SD" };
 
 /* what is kept in this browser: an install cut off once the FM-1 is in update mode (which build it was, so that the next
-   press finishes it), and the ports the user said are their FM-1 */
+   press finishes it), and the ports the user said are their FM-1. Under the name it had before SPOOL-8: an install may be cut
+   off since then */
 const kept = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
 const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (_) { /* until the page is closed, then */ } };
 const LEFT = "loom-control-writing", PORTS = "fm1-ports";
@@ -508,9 +508,8 @@ function say(step, pct) {
 }
 
 /* a question in a dialog -> the button pressed (Escape: the last one, which changes nothing) */
-const ours = (t) => t.replace(/^LOOM-8 is installed/, "LOOM-8 Control is installed");
 const ui = {
-  say: (t) => THREE.status(ours(t)), log: (t) => console.log(t), progress: THREE.progress,
+  say: (t) => THREE.status(t), log: (t) => console.log(t), progress: THREE.progress,
   ask: async (title, body, choices) => {
     const d = $("ask");
     $("askh").textContent = title;
@@ -585,13 +584,13 @@ function others(names) {
 /* step 1. The others start again with the FM-1 found */
 function found(now) {
   fm1 = now;
-  const { build, version, resume } = now, v = versionText(version);
+  const { build, version, resume, ours } = now, v = versionText(version);
   ONE.done(true);
   ONE.status(resume ? "Connected. An install on it was cut off: carry on with it in step 3."
-    : build ? `Connected: ${NAMES[build]}${v ? " " + v : ""}.` : "Connected. It has another firmware on it, not LOOM-8.");
-  TWO.status(resume ? "It can't be backed up until the install is finished." : build || saved ? "" : "Nothing of LOOM-8's to back up. Go on to step 3.");
+    : build ? `Connected: ${(ours ? OURS : NAMES)[build]}${v ? " " + v : ""}.` : "Connected. It has another firmware on it, not LOOM-8 or SPOOL-8.");
+  TWO.status(resume ? "It can't be backed up until the install is finished." : build || saved ? "" : "Nothing of LOOM-8's or SPOOL-8's to back up. Go on to step 3.");
   if (build) document.querySelector(`[name=build][value=${build}]`).checked = true;
-  $("go").textContent = resume ? "Carry on with the install" : "Install LOOM-8 Control";
+  $("go").textContent = resume ? "Carry on with the install" : "Install SPOOL-8";
 }
 const connect = () => run(ONE, async () => {
   fm1 = null;
@@ -626,7 +625,7 @@ async function agreed() {
   if (!fm1.build)
     return ui.ask("Replace this FM-1's firmware?", "<p>What you saved with the firmware it has now may be lost.</p>", [["go", "Install"], ["cancel", "Cancel"]]);
   if (fm1.version && compare(fm1.version, META.base) > 0 &&
-      (await ui.ask(`Replace ${v} with an older version?`, `<p>LOOM-8 Control is built on LOOM-8 ${base}, and projects saved in ${v} may not open afterwards. It's safer to wait for an update here.</p>`,
+      (await ui.ask(`Replace ${v} with an older version?`, `<p>SPOOL-8 is built on LOOM-8 ${base}, and projects saved in ${v} may not open afterwards. It's safer to wait for an update here.</p>`,
         [["go", "Install anyway"], ["cancel", "Cancel"]])) !== "go") return "cancel";
   return saved ? "go" : ui.ask("Install without a backup?", "<p>The install keeps your projects, presets and samples. If something goes wrong, a backup brings them back.</p>",
     [["save", "Back up first"], ["go", "Install without it"], ["cancel", "Cancel"]]);
@@ -663,10 +662,10 @@ async function write(midi, build) {
   let missing = "";
   try { await resources(midi, { res, product }, say, log, picked); } catch (e) {
     console.error(e);
-    missing = "LOOM-8 Control is installed, but without jacquard's wavetables. Press Install to try again.";
+    missing = "SPOOL-8 is installed, but without jacquard's wavetables. Press Install to try again.";
   }
-  THREE.status("LOOM-8 Control is installed.");
-  if (state.factory === null) missing ||= "LOOM-8 Control is installed, but its sounds didn't download. Check your connection and press Install to add them.";
+  THREE.status("SPOOL-8 is installed.");
+  if (state.factory === null) missing ||= "SPOOL-8 is installed, but its sounds didn't download. Check your connection and press Install to add them.";
   await steps.after(midi, ui, state);
   if (missing) throw { message: missing };
   before = null;

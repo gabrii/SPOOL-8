@@ -7,7 +7,7 @@
 // and the tab to report an issue (report.html, report.js), and Android's button and how to join Google Play's test (google_play.html).
 //   node tests/host/installer_page_test.mjs
 import { execFileSync } from "node:child_process";
-import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -93,9 +93,10 @@ const code = async (p) => { try { await p; return null; } catch (e) { return e.c
 // ---- who it takes
 const image = Uint8Array.from({ length: 9000 }, (_, i) => (i * 31 + (i >> 8)) & 255);
 const on = (id) => new FakeFM1(id, image).midi;
-const none = { build: null, version: null, resume: false };
-check(same(await look(on("FM-1_10004500"), null), { build: "std", version: [0, 45, 0], resume: false }), "LOOM-8 0.45 on the cable: found");
-check(same(await look(on("FM-1_16004500"), null), { build: "sd", version: [0, 45, 0], resume: false }), "LOOM-8 SD 0.45: found, its build");
+const none = { build: null, version: null, ours: false, resume: false };
+check(same(await look(on("FM-1_10004500"), null), { build: "std", version: [0, 45, 0], ours: false, resume: false }), "LOOM-8 0.45 on the cable: found");
+check(same(await look(on("FM-1_16004500"), null), { build: "sd", version: [0, 45, 0], ours: false, resume: false }), "LOOM-8 SD 0.45: found, its build");
+check(same(await look(new FakeFM1("FM-1_10004800", image, { name: "SPOOL-8 FM-1" }).midi, null), { build: "std", version: [0, 48, 0], ours: true, resume: false }), "SPOOL-8 0.48: found, and by its own name");
 check(same(await look(on("FM-1_016"), null), none), "M-VAVE's firmware: taken, none of ours on it");
 check(same(await look(on("FM-1_12000100"), null), none), "another firmware: taken too");
 check(same(await look(on("ota-FM-1_900"), null), { build: null, resume: true }), "update mode, not from here: taken, which build to ask");
@@ -120,7 +121,7 @@ async function whole() {
 async function fromStock() {
   const fm1 = new FakeFM1("FM-1_016", image, { home: "FM-1_16004500" });
   const err = await code(install(fm1.midi, image, "FM-1_16004500", false, () => {}, () => {}));
-  check(!err && fm1.bad === 0 && fm1.id === "FM-1_16004500", `over M-VAVE's firmware, LOOM-8 Control SD: installed (${err || "done"})`);
+  check(!err && fm1.bad === 0 && fm1.id === "FM-1_16004500", `over M-VAVE's firmware, SPOOL-8 SD: installed (${err || "done"})`);
 }
 async function cutOff() {
   const fm1 = new FakeFM1("FM-1_16004500", image, { cut: true }), modes = [];
@@ -159,10 +160,10 @@ async function backup() {
     try { return { ...(await save({}, [], { status: (t) => said.push(t), progress: (p) => bars.push(p) })), said, bars, link }; } catch (e) { return { err: e.message, link }; }
   };
   const std = await go({}), sd = await go({ sd: true, flags: 1, left: 3 }), bad = await go({ fails: true });
-  check(same(std.file, [5, "LSMP7"]) && /^loom-8-backup-\d{4}-\d\d-\d\d\.loom8$/.test(std.name) && std.holds === "your projects and presets and 2 samples (9 KB)" && !std.notes.length,
-    "a backup of LOOM-8: with its samples, named as the backup page's");
+  check(same(std.file, [5, "LSMP7"]) && /^spool-8-backup-\d{4}-\d\d-\d\d\.loom8$/.test(std.name) && std.holds === "your projects and presets and 2 samples (9 KB)" && !std.notes.length,
+    "a backup: with its samples, named as the backup page's");
   check(same(std.bars, [null, 50]) && std.said.length === 2 && !std.link.open, "its progress said, the FM-1 let go of after");
-  check(same(sd.file, [5, "LSD11"]) && sd.notes.length === 3, "of LOOM-8 SD: its mark, and what isn't in it said");
+  check(same(sd.file, [5, "LSD11"]) && sd.notes.length === 3, "of the SD edition: its mark, and what isn't in it said");
   check(bad.err === "gone" && !bad.link.open, "one that fails: said, the FM-1 let go of");
 }
 // ---- the Features page's chords
@@ -183,9 +184,9 @@ const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `i
 {
   const { newIssue, deviceOf } = new Function(`${readFileSync(path.join(ROOT, "tools/installer_page/report.js"), "utf8")}\nreturn { newIssue, deviceOf };`)();
   const asked = (chosen) => { const url = new URL(newIssue("https://github.com/who/what", chosen)); return [url.origin + url.pathname, [...url.searchParams.keys()].join(), url.searchParams.get("title"), url.searchParams.get("body")]; };
-  const [at, keys, title, body] = asked({ synth: "FM-1 with LOOM-8 Control SD", place: "The app in a computer's browser", tag: "Browser app", firmware: "0.47-3" });
+  const [at, keys, title, body] = asked({ synth: "FM-1 with SPOOL-8 SD", place: "The app in a computer's browser", tag: "Browser app", firmware: "0.47-3" });
   check(at === "https://github.com/who/what/issues/new" && keys === "title,body" && title === "[Browser app] ", "an issue: GitHub's page for a new one, its title after the device");
-  check(body.startsWith("- **Synth:** FM-1 with LOOM-8 Control SD\n- **Where:** The app in a computer's browser\n- **Firmware version:** 0.47-3\n\n### What happened\n") &&
+  check(body.startsWith("- **Synth:** FM-1 with SPOOL-8 SD\n- **Where:** The app in a computer's browser\n- **Firmware version:** 0.47-3\n\n### What happened\n") &&
     same(body.match(/^### .*/gm), ["### What happened", "### What I expected", "### How to make it happen again", "### Photo or video"]), "its text: what was chosen, then what to write");
   check(!/Firmware/.test(asked({ synth: "FM-1 with another firmware", place: "iPad", tag: "iPad", firmware: null })[3]), "another firmware: no version of ours in it");
   const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0", MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
@@ -201,16 +202,20 @@ const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `i
   check(same(options("report-place"), ["", "Android phone", "Android tablet", "iPhone", "iPad", "Browser app", "FM-1", "Website"]), "its devices: the supported ones, the FM-1 alone and the site");
   check(page.includes('open(newIssue("https://github.com/who/what",') && !/<textarea|<input|fetch\(|<form[^>]*action/.test(page), "nothing to type in it, and nothing sent from it");
   const splash = readFileSync(path.join(ROOT, "app/app.c"), "utf8").match(/^void app_splash[^]*?^}/m)[0];
-  check(splash.includes('"CONTROL " APP_VERSION') && page.includes(">CONTROL 0.9-2</text>") && /on its screen for a moment, after CONTROL\./.test(page), "how to find the version: as the FM-1 shows it when it starts");
-  const releases = [["lc-0.9-2", "loom-0.9.fwsc"], ["lc-0.9", "loom-0.9.fwsc"], ["lc-0.8-rc1", "loom-0.8-rc1.fwsc"]].map(([tag_name, name], i) =>
-    ({ tag_name, draft: false, published_at: `2026-12-0${9 - i}T00:00:00Z`, body: "", assets: [{ name: name.replace("loom-", "loom-card-") }, { name: name.replace(".fwsc", "-res.bin") }, { name }] }));
+  check(/text_w\(&FONT_S, APP_VERSION\)/.test(splash) && page.includes(">SPOOL-8</text>") && page.includes(">0.9-2</text>") && /on its screen for a moment, under the spool\. In 0\.47-3 and older, it's after the word CONTROL\./.test(page),
+    "how to find the version: as the FM-1 shows it when it starts, before SPOOL-8 too");
+  // (the last three are from before SPOOL-8: their tags and their files' names)
+  const releases = [["spool-0.10", "spool-8-0.10.fwsc", "spool-8-0.10.apk"], ["lc-0.9-2", "loom-0.9.fwsc", "loom-control-0.9-2.apk"], ["lc-0.9", "loom-0.9.fwsc"], ["lc-0.8-rc1", "loom-0.8-rc1.fwsc"], ["v0.9", "loom-0.9.fwsc"]].map(([tag_name, name, apk], i) =>
+    ({ tag_name, draft: false, published_at: `2026-12-0${9 - i}T00:00:00Z`, body: "", assets: [name.replace(/^(loom|spool-8)-/, (m) => m + (m === "loom-" ? "card-" : "sd-")), name.replace(".fwsc", "-res.bin"), name, apk].filter(Boolean).map((name) => ({ name })) }));
   writeFileSync(path.join(path.dirname(file), "releases.json"), JSON.stringify(releases));
-  const ours = JSON.parse(python(`import json, os\nos.environ["CHANGELOG_JSON"] = ${JSON.stringify(path.join(path.dirname(file), "releases.json"))}\nprint(json.dumps([[r["version"], r["firmware"]] for r in m.our_releases("https://github.com/who/what")]))`));
-  check(same(ours, [["0.9-2", "0.9"], ["0.9", "0.9"], ["0.8-rc1", "0.8-rc1"]]), "a release that brought only apps: its firmware's version");
+  const ours = JSON.parse(python(`import json, os\nos.environ["CHANGELOG_JSON"] = ${JSON.stringify(path.join(path.dirname(file), "releases.json"))}\nprint(json.dumps([[r["version"], r["firmware"], r["apk"]] for r in m.our_releases("https://github.com/who/what")]))`));
+  const at2 = "https://github.com/who/what/releases/download/";
+  check(same(ours.map(([version, firmware]) => [version, firmware]), [["0.10", "0.10"], ["0.9-2", "0.9"], ["0.9", "0.9"], ["0.8-rc1", "0.8-rc1"]]), "the releases, before SPOOL-8 and since; one that brought only apps: its firmware's version");
+  check(same(ours.map(([, , apk]) => apk), [`${at2}spool-0.10/spool-8-0.10.apk`, `${at2}lc-0.9-2/loom-control-0.9-2.apk`, null, null]), "their APKs, by the names they have there");
 }
 // ---- the first page with Google Play's test off and on (GOOGLE_PLAY_TEST)
 {
-  const APK = "https://github.com/who/what/releases/download/lc-0.9-2/loom-control-0.9-2.apk";
+  const APK = "https://github.com/who/what/releases/download/spool-0.9-2/spool-8-0.9-2.apk";
   const [off, on, out, GROUP, TEST, STORE] = JSON.parse(python(`import datetime, json
 m.REPO, TEST = "https://github.com/who/what", "https://play.google.com/apps/testing/" + m.PACKAGE
 def first(test, store=None):
@@ -226,6 +231,26 @@ print(json.dumps([first(None), first(TEST), first(TEST, m.PLAY_PAGE), m.PLAY_GRO
     steps.every((s) => /class="button"/.test(s) && /class="here"/.test(s) && /class="there"/.test(s)), "its steps: the group, the test, the app, each on a phone and on a computer");
   check(steps[2].includes(`aria-label="QR code of ${STORE}"`) && same(to(steps[2]), [STORE, APK]), "the code to scan is the app's page; the APK is there too");
   check(same(button(out), [STORE, "On Google Play"]) && !/playtest/.test(out), "once it's in the store: the store, whatever the test says");
+}
+// ---- what changed with the name: an FM-1 with SPOOL-8 is told from one with LOOM-8 by its USB name, and the site's old addresses go on to the new ones
+{
+  const midi = (name) => ({ inputs: new Map([["in", { name }]]) }), asked = [];
+  const STEPS = new Function(`${lib}\nreturn ${python("print(m.steps())")};`)();
+  for (const name of ["SPOOL-8 SD FM-1", "LOOM-8 SD FM-1", "LOOM-8 card FM-1"]) check(await STEPS.std.before(midi(name), { ask: async (title) => { asked.push(title); return "cancel"; } }) === false, `the standard edition over ${name}: asked first`);
+  check(same([...new Set(asked)], ["This FM-1 runs the SD edition"]) && asked.length === 3, "what it asks: the same for both firmwares");
+  const text = python(`print(m.our_name("""LOOM-8 is installed, with LOOM-8's sounds. /^LOOM-8 (card|SD)/ /samples/LOOM-8 bank; saved by an older LOOM-8. LOOM-8 SD's page"""))`).trim();
+  check(text === "SPOOL-8 is installed, with LOOM-8's sounds. /^LOOM-8 (card|SD)/ /samples/LOOM-8 bank; saved by an older LOOM-8. SPOOL-8 SD's page", "LOOM-8's own pages: the firmware's name, and nothing of what is LOOM-8's");
+  const site = path.join(path.dirname(file), "site");
+  for (const d of ["new", "new/samples/card", "old/gone"]) { mkdirSync(path.join(site, d), { recursive: true }); writeFileSync(path.join(site, d, "index.html"), "x"); }
+  execFileSync(process.env.PYTHON || "python3", [path.join(ROOT, "tools/forward_site.py"), site, "new", "old"]);
+  const goes = (from) => {
+    const url = new URL(from, "https://example.com"), page = readFileSync(path.join(site, url.pathname, "index.html"), "utf8");
+    let to;
+    new Function("location", page.match(/<script>(.*)<\/script>/)[1])({ pathname: url.pathname, search: url.search, hash: url.hash, replace: (x) => { to = x; } });
+    return [to, page.match(/url=([^"]*)"/)[1]];
+  };
+  check(same(goes("/old/samples/card/?a=1#b"), ["/new/samples/card/?a=1#b", "/new/samples/card/"]) && same(goes("/old/#install"), ["/new/#install", "/new/"]) && !existsSync(path.join(site, "old/gone")),
+    "the old addresses: each page's goes on to it, with the rest of the address");
 }
 await Promise.all([whole(), fromStock(), cutOff(), region(), backup()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");

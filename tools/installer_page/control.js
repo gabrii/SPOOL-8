@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// LOOM-8 Control's installer: over any firmware an FM-1 runs, all in one go. The update itself is fm1-base's
+// SPOOL-8's installer: over any firmware an FM-1 runs, all in one go. The update itself is fm1-base's
 // (web/fm1ota.js), and what LOOM-8's own installer does before and after it (LOOM-8's sounds into the sample bank or onto
 // the card, the user's samples kept) is app/web/install_app.js and install_card.js. m-bootloader and M-VAVE's own firmware
 // are LOOM-8's site's. tools/make_installer_pages.py inlines this file in the page.
@@ -8,7 +8,7 @@ import { productOf, logicalImage, checkUfw, ufwEntries } from "../../base/web/fm
 
 const problem = (code, detail = "") => Object.assign(new Error(code), { code, detail });
 
-// an identity -> which LOOM-8 it is: { build: "std" | "sd", version: [major, minor, patch], or null when it doesn't say
+// an identity -> which LOOM-8 it is, or SPOOL-8, which has the same ones: { build: "std" | "sd", version: [major, minor, patch], or null when it doesn't say
 // (a development build, or one too old to tell) }; null: not a LOOM-8 (app/fm1.toml id_prefix, and the card build's)
 export function loomOf(text) {
   const m = /^FM-1_1([06])(\d*)$/.exec(text);
@@ -25,7 +25,8 @@ const updater = (midi, log, picked = []) => {
   return up;
 };
 
-// who is on the USB cable. -> { build, version, resume: false } (build null: it has another firmware), or { build, resume:
+// who is on the USB cable. -> { build, version, ours, resume: false } (build null: it has another firmware; ours: its USB name
+// is SPOOL-8's, which 0.47-3 and older don't have), or { build, resume:
 // true } for an FM-1 in update mode (build: what an install from here was writing, left; null when it was another's).
 // picked: ports to ask too, whatever they are called. Throws notfound (detail: the ports it didn't ask), foreign (in
 // M-VAVE's own update mode) or open (M-VAVE's Open firmware, which takes only M-VAVE's)
@@ -38,7 +39,7 @@ export async function look(midi, left, log, picked) {
     return { build: left || null, resume: true };
   }
   if (dev.id.open) throw problem("open", dev.id.text);
-  return { build: null, version: null, ...loomOf(dev.id.text), resume: false };
+  return { build: null, version: null, ...loomOf(dev.id.text), ours: /SPOOL-8/i.test(dev.name), resume: false };
 }
 
 // a package fetched and checked -> the image the FM-1 reads. Throws badpkg
