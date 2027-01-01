@@ -865,11 +865,15 @@ def _sox_available() -> bool:
 
 
 def rec_device(port: str):
-    """Upstream's LOOM-8 and this fork's SPOOL-8 each give the audio input their USB name, as the MIDI port has it"""
+    """Upstream's LOOM-8 and this fork's SPOOL-8 each give the audio input their USB name. A Mac may keep an older name for the MIDI port, the
+    one it first saw that FM-1 with: there the name is the audio input's own"""
     global REC_DEVICE
     if not os.environ.get("FM1_AUDIO"):
-        m = re.search(r"(?:SPOOL|LOOM)-8 (?:SD )?FM-1", port)
-        REC_DEVICE = m[0] if m else "SPOOL-8 FM-1"
+        seen = [port]
+        if sys.platform == "darwin":
+            seen.insert(0, subprocess.run(["system_profiler", "SPAudioDataType"], capture_output=True, text=True).stdout)
+        found = [m[0] for m in (re.search(r"(?:SPOOL|LOOM)-8 (?:SD )?FM-1", s) for s in seen) if m]
+        REC_DEVICE = found[0] if found else "SPOOL-8 FM-1"
 
 
 def record_start(wav_path: Path):
