@@ -7,7 +7,8 @@ app/web/install_*.js), and LOOM-8's own samples and backup pages under this site
 Outputs:
   .nojekyll, index.html, app.webp, ipad.webp, ipad-pads.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
   features/                          what it adds to LOOM-8 (tools/installer_page/features.html), with its chords to play (chords.js, chords.c)
-  screens.json                       the FM-1's screens that both play (tools/installer_page/make_screens.mjs)
+  privacy/                           the privacy policy of the app and the site (tools/installer_page/privacy.html), which the stores ask for
+  screens.json                       the FM-1's screens that the first two play (tools/installer_page/make_screens.mjs)
   firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
   firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
   firmware/*-res.bin                 their resource regions, for an FM-1 that has the firmware without its own
@@ -309,14 +310,18 @@ def chords(sets):
             '<p><span><i></i>Goes well next</span><span><u>Name</u> From another key</span></p></div></div>')
 
 
-def features(index, fill):
-    """features/: its text (features.html) between the header and the footer of index.html, as filled in, and with its styles"""
-    text = (PAGE / "features.html").read_text(encoding="utf-8")
-    text = re.sub(r"(?s)<main>.*</main>", lambda m: whole_names(m.group(0)), text)
+def another(name, index, fill, **more):
+    """NAME/: its text (NAME.html) between the header and the footer of index.html, as filled in, and with its styles"""
+    text = (PAGE / f"{name}.html").read_text(encoding="utf-8")
+    text = re.sub(r"(?s)<main\b.*</main>", lambda m: whole_names(m.group(0)), text)
     cut = lambda begin, end: re.sub(r'href="(?![a-z]+:)(?:\./)?', 'href="../', re.search(rf"(?s){begin}.*?{end}", index).group(0))
-    here = {"CSS": re.search(r"(?s)<style>\n(.*?)</style>", index).group(1).replace("url(Barlow", "url(../Barlow"), "DEMO": demo("../"), "CHORDS": chords(sets := chord_sets()),
-            "HEADER": cut("<header ", "</header>").replace('href="../features/"', 'href="./" aria-current="page"'), "FOOTER": cut("<footer ", "</footer>")}
-    text = re.sub(r"\{\{(\w+)\}\}", lambda m: {**fill, **here}[m.group(1)], text)
+    here = {"CSS": re.search(r"(?s)<style>\n(.*?)</style>", index).group(1).replace("url(Barlow", "url(../Barlow"), "HEADER": cut("<header ", "</header>"), "FOOTER": cut("<footer ", "</footer>")}
+    here = {k: v.replace(f'href="../{name}/"', 'href="./" aria-current="page"') for k, v in here.items()}
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: {**fill, **here, **more}[m.group(1)], text)
+
+
+def features(index, fill):
+    text = another("features", index, fill, DEMO=demo("../"), CHORDS=chords(sets := chord_sets()))
     return text.replace("/*SCREENS*/", fill["SCREENS"]).replace("/*CHORDS*/", (PAGE / "chords.js").read_text(encoding="utf-8").replace("/*SETS*/[]", sets))
 
 
@@ -327,7 +332,7 @@ def redirect(to):
 
 
 def pages(version, release, base, builds, conf, day, backup):
-    """-> index.html, features/index.html"""
+    """-> index.html, features/index.html, privacy/index.html"""
     repo = conf["repo"]
     apk = f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk"
     fill = {
@@ -354,9 +359,9 @@ def pages(version, release, base, builds, conf, day, backup):
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], text)
     meta = {"version": version, "base": [int(x) for x in (base + ".0.0").split(".")[:3]], "builds": builds}
     play = {"pattern": draw.PATTERN, "stepWidth": draw.STEP_W, "melody": draw.MELODY, "meters": draw.METERS, "turns": draw.TURNS}
-    more = features(text, fill)
+    more, policy = features(text, fill), another("privacy", text, fill)
     text = text.replace("/*SCREENS*/", fill["SCREENS"])
-    return text.replace("/*LIB*/", script()).replace("/*STEPS*/", steps()).replace("/*BACKUP*/", backup).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play)), more
+    return text.replace("/*LIB*/", script()).replace("/*STEPS*/", steps()).replace("/*BACKUP*/", backup).replace("/*META*/", json.dumps(meta)).replace("/*PLAY*/", json.dumps(play)), more, policy
 
 
 def main(pkg_path, version, out_dir, card_path, day=None, release=None):
@@ -391,9 +396,11 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     (out / "features").mkdir()
     for f in ("knobs-loom.webp", "knobs-control.webp", "chance-loom.webp", "chance-control.webp"):
         shutil.copy(PAGE / f, out / "features" / f)
-    index, more = pages(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"]))
+    index, more, policy = pages(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"]))
     (out / "index.html").write_text(index, encoding="utf-8")
     (out / "features" / "index.html").write_text(more, encoding="utf-8")
+    (out / "privacy").mkdir()
+    (out / "privacy" / "index.html").write_text(policy, encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"), ("backup/card", "../")):
         (out / path).mkdir(exist_ok=True)
         (out / path / "index.html").write_text(redirect(to), encoding="utf-8")
