@@ -28,7 +28,7 @@ case $1 in
         # (iOS lets only an app that says it plays audio make MIDI ports: the program carries an Info.plist that says so)
         cat > "$dir/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>loom8.standin</string>
+<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>spool8.standin</string>
 <key>UIBackgroundModes</key><array><string>audio</string></array></dict></plist>
 P
         if [ "$1" = mac ]; then
@@ -51,7 +51,7 @@ P
         [ "$1" = mac ] && exit 0
         app=com.gabrii.loom8control
         if xcrun simctl get_app_container booted $app >/dev/null 2>&1; then
-            SIMCTL_CHILD_LOOM_VIRTUAL_MIDI=1 xcrun simctl launch --terminate-running-process booted $app
+            SIMCTL_CHILD_SPOOL_VIRTUAL_MIDI=1 xcrun simctl launch --terminate-running-process booted $app
         fi;;
     do)
         shift

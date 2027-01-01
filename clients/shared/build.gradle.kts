@@ -34,7 +34,7 @@ val mirrorJvm = mirrorCore("jvm")
 // Android's app is ../android/app, the iPhone's and iPad's ../ios, and the browser's is wasmJsMain here, whole (../web).
 kotlin {
     android {
-        namespace = "com.example.loom8control.shared"
+        namespace = "com.gabrii.spool8.shared"
         compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 30
         androidResources { enable = true }
@@ -54,18 +54,18 @@ kotlin {
             }
         }
         it.binaries.framework {
-            baseName = "LoomShared"
+            baseName = "SpoolShared"
             isStatic = true
-            binaryOption("bundleId", "com.example.loom8control.shared")
+            binaryOption("bundleId", "com.gabrii.spool8.shared")
         }
     }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        outputModuleName = "loom8control"
+        outputModuleName = "spool8"
         compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }
         browser {
-            commonWebpackConfig { outputFileName = "loom8control.js" }
+            commonWebpackConfig { outputFileName = "spool8.js" }
             testTask { useKarma { useChromeHeadless() } }
         }
         binaries.executable()
@@ -95,7 +95,7 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "com.example.loom8control.resources"
+    packageOfResClass = "com.gabrii.spool8.resources"
 }
 
 // (the tests on this computer run the mirror's core too)

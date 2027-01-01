@@ -4,7 +4,7 @@
  * whose are found first */
 #include <jni.h>
 #include "core/api.h"
-#define FN(type, name) JNIEXPORT type JNICALL Java_com_example_loom8control_mirror_NativeMirror_##name
+#define FN(type, name) JNIEXPORT type JNICALL Java_com_gabrii_spool8_mirror_NativeMirror_##name
 #define CORE(at) ((const mir_core_t *)(intptr_t)(at))
 
 #if FM1B_CARDS

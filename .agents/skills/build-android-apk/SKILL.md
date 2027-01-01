@@ -27,7 +27,7 @@ export ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name zipalign |
 
 ## 1. Run Unit Tests
 
-Always run the unit tests (they are in `clients/shared/src/commonTest/`; `testDebugUnitTest` runs them on the JVM, `:shared:iosSimulatorArm64Test` as iPhone code) after modifying protocol constants (`LcpConstants.kt`) or engine logic (`LoomControlEngine.kt`):
+Always run the unit tests (they are in `clients/shared/src/commonTest/`; `testDebugUnitTest` runs them on the JVM, `:shared:iosSimulatorArm64Test` as iPhone code) after modifying protocol constants (`LcpConstants.kt`) or engine logic (`SpoolEngine.kt`):
 
 ```sh
 cd /Users/gab/side/fm1-loom-controller/clients/android
@@ -51,7 +51,7 @@ ADB=/Users/gab/Library/Android/sdk/platform-tools/adb
 "$ADB" devices -l
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 "$ADB" -s "$SERIAL" install -r clients/android/app/build/outputs/apk/debug/app-debug.apk
-"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.example.loom8control.MainActivity
+"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.gabrii.spool8.MainActivity
 ```
 
 *(If the user provides an explicit IP:port instead, run `"$ADB" connect <ip>:<port>` first, then install to `<ip>:<port>`.)*
@@ -60,7 +60,7 @@ SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 
 Before a release or milestone bump, update **all three**:
 1. `versionCode` and `versionName` in `clients/android/app/build.gradle.kts`
-2. The matching footer version string in `clients/shared/src/commonMain/kotlin/com/example/loom8control/ui/ConnectionSettingsSheet.kt`
+2. The matching footer version string in `clients/shared/src/commonMain/kotlin/com/gabrii/spool8/ui/ConnectionSettingsSheet.kt`
 3. `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `clients/ios/Config.xcconfig` (the iPhone app's)
 
 Then build the R8-minified release APK:

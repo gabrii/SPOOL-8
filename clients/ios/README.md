@@ -20,8 +20,8 @@ It needs a Mac with Apple silicon, Xcode, a JDK (Android Studio's will do), the 
 
 ```sh
 cd clients/ios
-xcodegen                    # makes LoomControl.xcodeproj of project.yml: again whenever that changes
-open LoomControl.xcodeproj
+xcodegen                    # makes Spool8.xcodeproj of project.yml: again whenever that changes
+open Spool8.xcodeproj
 ```
 
 **On your iPhone:** put your team's ten characters (Xcode → Settings → Accounts) in `Local.xcconfig`, which git leaves out:

@@ -103,7 +103,7 @@ git submodule update --init --recursive
 ## 3. Adapt Firmware & Minimal App Compatibility
 
 - Apply any needed adaptations in `app/controller.c` — including bumping `fw_maj, fw_min` in `ctl_emit_hello_reply()` to match the new upstream version and updating `fw == (0, <min>)` assertions in `tests/host/controller_test.py`.
-- Keep `clients/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `LoomControlEngineTest.kt` to match.
+- Keep `clients/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `SpoolEngineTest.kt` to match.
 
 ### The screen mirror (`app/mirror.h`)
 

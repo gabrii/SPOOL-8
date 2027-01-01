@@ -14,7 +14,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 SHARED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "clients", "shared", "src")
-OUT = os.path.join(SHARED, "wasmJsMain", "composeResources", "font", "loom_symbols.ttf")
+OUT = os.path.join(SHARED, "wasmJsMain", "composeResources", "font", "symbols.ttf")
 MID = 350  # half of a capital's height
 
 

@@ -1,16 +1,16 @@
-import LoomShared
+import SpoolShared
 import UIKit
 
-/// The app is `LoomIosApp`, in ../shared: one session for as long as this runs.
+/// The app is `SpoolIosApp`, in ../shared: one session for as long as this runs.
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-    let loom = LoomIosApp()
+    let spool = SpoolIosApp()
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        loom.start()
+        spool.start()
         return true
     }
 }
@@ -18,20 +18,20 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
-    private var loom: LoomIosApp? { (UIApplication.shared.delegate as? AppDelegate)?.loom }
+    private var spool: SpoolIosApp? { (UIApplication.shared.delegate as? AppDelegate)?.spool }
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-        guard let scene = scene as? UIWindowScene, let loom else { return }
+        guard let scene = scene as? UIWindowScene, let spool else { return }
         let window = UIWindow(windowScene: scene)
         window.backgroundColor = .black
-        window.rootViewController = FullScreenController(showing: loom.viewController())
+        window.rootViewController = FullScreenController(showing: spool.viewController())
         window.makeKeyAndVisible()
         self.window = window
     }
 
-    func sceneDidBecomeActive(_ scene: UIScene) { loom?.didBecomeActive() }
+    func sceneDidBecomeActive(_ scene: UIScene) { spool?.didBecomeActive() }
 
-    func sceneDidEnterBackground(_ scene: UIScene) { loom?.didEnterBackground() }
+    func sceneDidEnterBackground(_ scene: UIScene) { spool?.didEnterBackground() }
 }
 
 /// The whole screen for the app: no status bar, no line at the bottom, and a swipe from an edge goes to the app first.

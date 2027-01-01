@@ -5,7 +5,7 @@ addEventListener("fetch", e => {
   if (e.request.method === "GET" && e.request.url.startsWith(registration.scope)) e.respondWith(answer(e.request));
 });
 async function answer(request) {
-  const kept = await caches.open("loom8control");
+  const kept = await caches.open("spool8");
   const old = await kept.match(request, { ignoreSearch: true });
   if (old && /\/[0-9a-f]{16,}\.wasm$/.test(request.url)) return old; // (its name is another when what is in it is)
   try {

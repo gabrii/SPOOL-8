@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.loom8control"
+    namespace = "com.gabrii.spool8"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }

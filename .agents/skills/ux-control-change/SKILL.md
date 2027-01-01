@@ -2,7 +2,7 @@
 name: ux-control-change
 description: >-
   End-to-end cross-stack workflow for adding or changing LOOM-8 Control UX across the
-  FM-1 firmware (LCP v1 & UI hooks), Android companion app (LoomControlEngine, APC LEDs,
+  FM-1 firmware (LCP v1 & UI hooks), Android companion app (SpoolEngine, APC LEDs,
   dashboard, and animated Visual Guide), README spec, automated host/unit tests, and
   live FM-1 USB / Android ADB deployment. Use when changing APC Key 25 MK2 mappings,
   adding sequencer/controller workflows, or evolving LCP v1 UX.
@@ -68,22 +68,22 @@ Add focused tests in `tests/host/controller_test.py` exercising every new LCP co
 
 ## 3. Android Engine, Dashboard & Visual Guide
 
-Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/example/loom8control/` (Android, iPhone, iPad and the browser all run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
+Update the companion app in lockstep inside `clients/shared/src/commonMain/kotlin/com/gabrii/spool8/` (Android, iPhone, iPad and the browser all run it: only Kotlin and Compose Multiplatform there, no `java.*` or `android.*`):
 
 1. **`protocol/LcpConstants.kt`:** Add new command/message IDs, `UI_NAV_*` opcodes, `PF_*` flags, `PAGE_NAMES` / `sectionFor` entries.
-2. **`engine/LoomUiState.kt`:** Extend enums (`MiddleView`, `PadMode`, etc.) and UI state fields if needed.
-3. **`engine/LoomControlEngine.kt`:**
+2. **`engine/SpoolUiState.kt`:** Extend enums (`MiddleView`, `PadMode`, etc.) and UI state fields if needed.
+3. **`engine/SpoolEngine.kt`:**
    - A symbol the app's font lacks (▲, →, ●) has to be drawn for the browser: `tools/gen_app_symbols.py` says which.
    - Keep all timing deterministic via monotonic `nowMs` + `tick(nowMs)`.
    - Update `isActivelyAnimating()` whenever a new timer is checked in `tick(nowMs)`.
    - Keep APC soft-key LEDs truthful (dual-destination buttons solid on 1st dest / blink on 2nd dest; `STOP ALL` solid white whenever in `TRACK_SEQ`; `PLAY` pulses with BPM; Lime Pad 8 alias state machine preserved across `T1–T7` clicks and restored only via Algorithm scrolling to `T8` or wrapping past `MOD` to `T1`).
    - Update `drawAllHardware()`, `drawHardwareButtons()`, `buildUiState()`, `releaseAllHeld()`, and `markDisconnected()`.
-4. **`ui/LoomDashboardScreen.kt`:** Keep Row 1 compact (`compact = true`; what it draws comes from each knob's flags, not its position) and Row 2 full-height with FM-1-exact `KnobValueBar` (bars, centered bipolar, feathered 1.5 px switch pills, `PF_GLOBAL` aux accent).
+4. **`ui/SpoolDashboardScreen.kt`:** Keep Row 1 compact (`compact = true`; what it draws comes from each knob's flags, not its position) and Row 2 full-height with FM-1-exact `KnobValueBar` (bars, centered bipolar, feathered 1.5 px switch pills, `PF_GLOBAL` aux accent).
    On a large screen (`ui/WindowForm.kt`) it is laid out by `LargeDashboard`; a phone's screens don't change with it.
 5. **`ui/ApcPanel.kt` and `engine/ApcUi.kt`:** The APC to play on, on large screens. It is lit by the engine's own lights and presses its APC messages, so a new mapping works there by itself: only what its pads (`padLabel()` in the engine) and buttons (`bottomKeys()`, `sideKeys()`) are called has to follow.
-6. **`ui/LoomGuideOverlay.kt`:** Keep the interactive Visual Guide in sync (Overview zones, action cards, and animated APC mockups — zero MIDI note/CC numbers in user-facing copy).
+6. **`ui/SpoolGuideOverlay.kt`:** Keep the interactive Visual Guide in sync (Overview zones, action cards, and animated APC mockups — zero MIDI note/CC numbers in user-facing copy).
 7. **Version bump (for user-visible feature batches):** Bump `versionCode` / `versionName` in `clients/android/app/build.gradle.kts` AND the matching version footer string in `ui/ConnectionSettingsSheet.kt` AND both versions in `clients/ios/Config.xcconfig`.
-8. **`clients/shared/src/commonTest/.../LoomControlEngineTest.kt`:** Update changed expectations and add deterministic unit tests covering every new gesture, LED color/blink state, alias transition, and disconnect path.
+8. **`clients/shared/src/commonTest/.../SpoolEngineTest.kt`:** Update changed expectations and add deterministic unit tests covering every new gesture, LED color/blink state, alias transition, and disconnect path.
 
 ## 4. Update Documentation
 
@@ -98,7 +98,7 @@ Update the **LCP v1** tables and **APC Key 25 MK2 Control Highlights** in `READM
 # 2. Install & launch Debug APK on connected Android phone (TLS mDNS auto-selects serial)
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 "$ADB" -s "$SERIAL" install -r clients/android/app/build/outputs/apk/debug/app-debug.apk
-"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.example.loom8control.MainActivity
+"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.gabrii.spool8.MainActivity
 
 # 3. Real FM-1 Standard & SD Card release builds + UPKR boot_pack check (if firmware changed)
 ./build.sh --card --release <ver>-lc && UPKR="$UPKR" sh base/tests/boot_pack_test.sh "$PWD/app/build"
