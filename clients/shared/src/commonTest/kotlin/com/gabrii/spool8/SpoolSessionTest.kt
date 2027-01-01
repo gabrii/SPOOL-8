@@ -20,7 +20,7 @@ class SpoolSessionTest {
         r.usb.plug(FakeUsb.FM1)
         assertEquals(listOf(LcpConstants.CMD_HELLO), r.wire.lcp("usb").take(1))
         assertEquals(ActiveFm1Transport.USB, r.connection.activeFm1Transport)
-        assertEquals("LOOM-8 FM-1", r.connection.usbFm1DeviceName)
+        assertEquals("SPOOL-8 FM-1", r.connection.usbFm1DeviceName)
         assertEquals(true, r.linked)
     }
 

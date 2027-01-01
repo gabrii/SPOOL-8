@@ -1,6 +1,7 @@
 // The app from the network, and as it was kept (index.html) when nothing comes from there: on a stage, say.
 addEventListener("install", () => skipWaiting());
-addEventListener("activate", e => e.waitUntil(clients.claim()));
+// (loom8control: what was kept when the app was LOOM-8 Control, at another address of this site)
+addEventListener("activate", e => e.waitUntil(Promise.all([caches.delete("loom8control"), clients.claim()])));
 addEventListener("fetch", e => {
   if (e.request.method === "GET" && e.request.url.startsWith(registration.scope)) e.respondWith(answer(e.request));
 });

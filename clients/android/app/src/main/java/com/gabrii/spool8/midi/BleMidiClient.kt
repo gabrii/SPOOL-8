@@ -30,7 +30,7 @@ import java.util.ArrayDeque
 import java.util.UUID
 
 /**
- * Direct Android BluetoothGatt BLE-MIDI 1.0 client for M-VAVE FM-1 (LOOM-8).
+ * Direct Android BluetoothGatt BLE-MIDI 1.0 client for M-VAVE FM-1 (SPOOL-8).
  *
  * Uses direct GATT instead of Android's system BluetoothMidiService to avoid OEM SysEx
  * fragmentation bugs, control MTU + CONNECTION_PRIORITY_HIGH directly, and provide

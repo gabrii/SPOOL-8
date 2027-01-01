@@ -54,7 +54,7 @@ import com.gabrii.spool8.protocol.LcpConstants
 import com.gabrii.spool8.ui.theme.Spool8Theme
 
 /** The app's privacy policy (tools/installer_page/privacy.html), which the stores want in the app too. */
-private const val PRIVACY_POLICY = "https://gabrii.com/loom/privacy/"
+private const val PRIVACY_POLICY = "https://gabrii.com/spool/privacy/"
 
 enum class ControlCenterTab(val label: String) {
     DEVICES("Devices"),
@@ -148,7 +148,7 @@ fun ConnectionSettingsOverlay(
                             .background(dotColor),
                     )
                     Text(
-                        text = "LOOM-8 CONTROL",
+                        text = "SPOOL-8",
                         color = palette.text,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -478,7 +478,7 @@ private fun Fm1DeviceCard(
     val browser = LocalBrowserLinks.current
 
     SectionCard(
-        title = "M-VAVE FM-1  (LOOM-8)",
+        title = "M-VAVE FM-1  (SPOOL-8)",
         palette = palette,
         trailing = {
             val statusPillText = when {
@@ -561,7 +561,7 @@ private fun Fm1DeviceCard(
                         )
                         val usbStatusText = when {
                             connection.usbFm1Connected ->
-                                "Connected: ${connection.usbFm1DeviceName ?: "LOOM-8 FM-1"}"
+                                "Connected: ${connection.usbFm1DeviceName ?: "SPOOL-8 FM-1"}"
                             fm1UsbCandidates.isNotEmpty() ->
                                 "Detected: ${fm1UsbCandidates.first().name}"
                             else ->
@@ -1338,7 +1338,7 @@ private fun SettingsTabContent(
 
             Row(modifier = Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "LOOM-8 Control v0.18.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
+                    text = "SPOOL-8 v0.18.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
                     color = palette.faint,
                     fontSize = 11.sp,
                     modifier = Modifier.weight(1f),
@@ -1539,15 +1539,15 @@ fun DevicesTabPreview() {
                 activeFm1Transport = ActiveFm1Transport.USB,
                 usbFm1Connected = true,
                 usbFm1DeviceId = 1,
-                usbFm1DeviceName = "LOOM-8 FM-1",
+                usbFm1DeviceName = "SPOOL-8 FM-1",
                 apcConnected = false,
                 serviceRunningInBackground = true,
                 bridgeStopped = false,
                 usbMidiDevices = listOf(
                     UsbMidiDeviceSummary(
                         id = 1,
-                        name = "LOOM-8 FM-1",
-                        manufacturer = "LOOM-8",
+                        name = "SPOOL-8 FM-1",
+                        manufacturer = "SPOOL-8",
                         inputPortCount = 1,
                         outputPortCount = 1,
                         portNames = listOf("Port 1 (#0 IN)", "Port 1 (#0 OUT)"),
@@ -1599,7 +1599,7 @@ fun DevicesStoppedPreview() {
                 bridgeStopped = true,
                 serviceRunningInBackground = false,
             ),
-            config = SpoolConfig(lastBleAddress = "AA:BB:CC:DD:EE:FF", lastBleName = "LOOM-8 FM-1"),
+            config = SpoolConfig(lastBleAddress = "AA:BB:CC:DD:EE:FF", lastBleName = "SPOOL-8 FM-1"),
             hasBluetoothPermissions = true,
             initialTab = ControlCenterTab.DEVICES,
             onRequestPermissions = {},

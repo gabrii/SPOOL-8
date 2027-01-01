@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Brief (~2 s) dark boot splash displaying the edge-aligned LOOM-8 CONTROL vector mark
+ * Brief (~2 s) dark boot splash with the name over its spool, as the FM-1 starts with (tools/make_mark.py)
  * while the MIDI bridge initializes underneath. Tap anywhere to skip immediately.
  */
 @Composable
@@ -64,7 +64,7 @@ fun SpoolSplashScreen(
     ) {
         Image(
             painter = painterResource(Res.drawable.spool_mark),
-            contentDescription = "LOOM-8 Control",
+            contentDescription = "SPOOL-8",
             modifier = Modifier
                 .size(340.dp)
                 .graphicsLayer { alpha = logoAlpha.value },
@@ -73,7 +73,7 @@ fun SpoolSplashScreen(
 }
 
 @Preview(
-    name = "LOOM-8 Splash Screen — Full-Width CONTROL",
+    name = "SPOOL-8 Splash Screen",
     device = "spec:width=854dp,height=390dp,dpi=320",
 )
 @Composable
@@ -87,7 +87,7 @@ private fun SpoolSplashScreenPreview() {
         ) {
             Image(
                 painter = painterResource(Res.drawable.spool_mark),
-                contentDescription = "LOOM-8 Control",
+                contentDescription = "SPOOL-8",
                 modifier = Modifier.size(340.dp),
             )
         }

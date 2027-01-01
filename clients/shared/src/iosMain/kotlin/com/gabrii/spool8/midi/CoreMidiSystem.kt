@@ -52,7 +52,7 @@ internal class CoreMidiSystem(private val loop: EngineLoop, private val withVirt
         check(NSThread.isMainThread) { "CoreMidiSystem is made on the main thread" }
         memScoped {
             val ref = alloc<UIntVar>()
-            val status = withCFString("LOOM-8 Control") { name ->
+            val status = withCFString("SPOOL-8") { name ->
                 MIDIClientCreateWithBlock(name, ref.ptr) { notice ->
                     val id = notice?.pointed?.messageID
                     if (id == kMIDIMsgSetupChanged || id == kMIDIMsgObjectAdded || id == kMIDIMsgObjectRemoved || id == kMIDIMsgPropertyChanged) {
@@ -107,7 +107,7 @@ internal class CoreMidiSystem(private val loop: EngineLoop, private val withVirt
             val to = device.destinations.getOrNull(portNumber) ?: return null
             val port = memScoped {
                 val ref = alloc<UIntVar>()
-                val status = withCFString("LOOM-8 out") { MIDIOutputPortCreate(client, it, ref.ptr) }
+                val status = withCFString("SPOOL-8 out") { MIDIOutputPortCreate(client, it, ref.ptr) }
                 if (status == 0) ref.value else return null
             }
             ports.add(port)
@@ -118,7 +118,7 @@ internal class CoreMidiSystem(private val loop: EngineLoop, private val withVirt
             val from = device.sources.getOrNull(portNumber) ?: return false
             memScoped {
                 val ref = alloc<UIntVar>()
-                val created = withCFString("LOOM-8 in") { name ->
+                val created = withCFString("SPOOL-8 in") { name ->
                     // (comes on CoreMIDI's own thread: copied there, heard on the loop)
                     MIDIInputPortCreateWithBlock(client, name, ref.ptr) { list, _ ->
                         val bytes = list?.let(::bytesOf)

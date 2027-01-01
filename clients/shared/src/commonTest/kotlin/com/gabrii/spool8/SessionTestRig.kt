@@ -124,7 +124,7 @@ internal class FakeUsb(private val loop: FakeLoop, private val wire: Wire) : Mid
 
     companion object {
         val FM1 = MidiDeviceDesc(
-            id = 1, name = "LOOM-8 FM-1", vendorId = 0x1209, productId = 1,
+            id = 1, name = "SPOOL-8 FM-1", vendorId = 0x1209, productId = 1,
             ports = listOf(MidiPortDesc(0, isOutput = false), MidiPortDesc(0, isOutput = true)),
         )
         val APC = MidiDeviceDesc(

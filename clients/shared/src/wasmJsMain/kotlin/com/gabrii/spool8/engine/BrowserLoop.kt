@@ -75,7 +75,7 @@ internal class BrowserLoop : EngineLoop {
         try {
             block()
         } catch (e: Throwable) { // (the browser's own errors are no Exceptions)
-            logError("LOOM-8 Control: ${e.stackTraceToString()}")
+            logError("SPOOL-8: ${e.stackTraceToString()}")
         }
     }
 }

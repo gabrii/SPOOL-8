@@ -25,7 +25,7 @@ internal class LocalStorageStore : KeyValueStore {
     }
 
     private companion object {
-        /** (other pages of the same site share the storage) */
+        /** (other pages of the same site share the storage; the name from before SPOOL-8, as what people have set is under it) */
         const val PREFIX = "loom8."
     }
 }

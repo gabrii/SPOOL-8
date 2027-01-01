@@ -6,17 +6,21 @@ import kotlin.test.Test
 class UsbMidiBridgeTest {
 
     @Test
-    fun detectsLoom8Fm1ByVidPidOrUsbStrings() {
-        // Exact LOOM-8 firmware VID/PID and USB strings from app/fm1.toml & usb.c
-        assertTrue(
-            UsbMidiBridge.matchesFm1Descriptor(
-                vendorId = 0x1209,
-                productId = 0x0001,
-                name = "LOOM-8 FM-1",
-                product = "LOOM-8 FM-1",
-                manufacturer = "LOOM-8",
-            ),
-        )
+    fun detectsFm1ByVidPidOrUsbStrings() {
+        // The firmware's VID/PID and USB strings (app/fm1.toml, usb.c), and those until 0.47-3, as upstream's LOOM-8 has them;
+        // each by its name alone too
+        for (name in listOf("SPOOL-8", "LOOM-8")) {
+            assertTrue(
+                UsbMidiBridge.matchesFm1Descriptor(
+                    vendorId = 0x1209,
+                    productId = 0x0001,
+                    name = "$name FM-1",
+                    product = "$name FM-1",
+                    manufacturer = name,
+                ),
+            )
+            assertTrue(UsbMidiBridge.matchesFm1Descriptor(vendorId = null, productId = null, name = name, product = null, manufacturer = null))
+        }
         // Generic Felucca dev build fallback strings
         assertTrue(
             UsbMidiBridge.matchesFm1Descriptor(

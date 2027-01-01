@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
 # Build the Android app as Google Play takes it, an app bundle, and sign it with your key:
-#   clients/android/play.sh             build and sign: build/play/loom-control-VERSION.aab
-#   clients/android/play.sh --build     only build: build/play/loom-control-VERSION-unsigned.aab
+#   clients/android/play.sh             build and sign: build/play/spool-8-VERSION.aab
+#   clients/android/play.sh --build     only build: build/play/spool-8-VERSION-unsigned.aab
 # It asks for the keystore's password (KEYSTORE=... for another than ~/Untitled.jks), and uploads nothing: what to do with the
 # file is in play/README.md.
 set -eo pipefail
@@ -11,7 +11,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 KEYSTORE="${KEYSTORE:-$HOME/Untitled.jks}"
 VERSION=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
-OUT=build/play/loom-control-$VERSION
+OUT=build/play/spool-8-$VERSION
 
 ./gradlew -q bundleRelease
 mkdir -p build/play

@@ -17,7 +17,7 @@ data class ApcPadUi(
 enum class RecordState { OFF, ARMED, RECORDING }
 
 /**
- * The APC Key 25 MK2 as LOOM-8 Control has it lit, for a picture of it to play on (large screens): the same whether one is
+ * The APC Key 25 MK2 as SPOOL-8 has it lit, for a picture of it to play on (large screens): the same whether one is
  * plugged in or not. [pads] go from the top left one, by rows of eight; [lit] and [blinking] hold the buttons' notes.
  */
 data class ApcUi(

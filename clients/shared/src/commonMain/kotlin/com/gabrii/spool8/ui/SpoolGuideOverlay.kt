@@ -1631,7 +1631,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "sm_mute",
             title = "Unmute After Solo",
-            detail = "Solo uses LOOM-8's built-in mute: hold Mute + tap any red track to bring it back in, or Solo the active track again for all.",
+            detail = "Solo uses the FM-1's built-in mute: hold Mute + tap any red track to bring it back in, or Solo the active track again for all.",
             durationMs = 5_400L,
         ),
         GuideActionInfo(
@@ -2776,7 +2776,7 @@ private fun buildFrame(
                     }
                 }
                 caption = when {
-                    unmutedT2 -> "T6 + T4 + T2 now active — Solo & Mute share LOOM-8's built-in mute"
+                    unmutedT2 -> "T6 + T4 + T2 now active — Solo & Mute share the FM-1's built-in mute"
                     unmutedT4 -> "T4 brought back in alongside T6 right away"
                     else -> "Starting from T6 soloed: hold Mute + tap tracks to bring them back in"
                 }
@@ -3199,7 +3199,7 @@ private fun easeInOut(x: Float): Float {
 private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 
 @Preview(
-    name = "LOOM-8 Visual Guide — Real APC Layout",
+    name = "SPOOL-8 Visual Guide — Real APC Layout",
     device = "spec:width=854dp,height=390dp,dpi=320",
 )
 @Composable
@@ -3210,7 +3210,7 @@ private fun SpoolGuideOverlayPreview() {
 }
 
 @Preview(
-    name = "LOOM-8 Visual Guide — Pattern Clone Fingers",
+    name = "SPOOL-8 Visual Guide — Pattern Clone Fingers",
     device = "spec:width=854dp,height=390dp,dpi=320",
 )
 @Composable

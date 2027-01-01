@@ -44,11 +44,11 @@ class WebMidiPortsTest {
 
     @Test
     fun theFm1AndOthersAreDevicesOfTheirOwn() {
-        val names = arrayOf("LOOM-8 FM-1 MIDI 1", "APC Key 25 mk2 MIDI 1", "APC Key 25 mk2 MIDI 2", "Launchpad X LPX DAW", "Midi Through Port-0")
+        val names = arrayOf("SPOOL-8 FM-1 MIDI 1", "APC Key 25 mk2 MIDI 1", "APC Key 25 mk2 MIDI 2", "Launchpad X LPX DAW", "Midi Through Port-0")
         val all = WebMidiDevice.of(ports(*names, isOutput = true) + ports(*names, isOutput = false)).map { it.describe(0) }
-        assertEquals(listOf("LOOM-8 FM-1", "APC Key 25 mk2", "Launchpad X LPX DAW", "Midi Through Port-0"), all.map { it.name })
-        assertEquals(listOf("LOOM-8 FM-1"), all.filter(UsbMidiBridge::isFm1Device).map { it.name })
-        assertTrue(all.first { it.name == "LOOM-8 FM-1" }.ports.map { it.isOutput } == listOf(false, true))
+        assertEquals(listOf("SPOOL-8 FM-1", "APC Key 25 mk2", "Launchpad X LPX DAW", "Midi Through Port-0"), all.map { it.name })
+        assertEquals(listOf("SPOOL-8 FM-1"), all.filter(UsbMidiBridge::isFm1Device).map { it.name })
+        assertTrue(all.first { it.name == "SPOOL-8 FM-1" }.ports.map { it.isOutput } == listOf(false, true))
     }
 
     @Test

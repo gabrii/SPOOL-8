@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.gabrii.loom8control", appContext.packageName)
+        assertEquals("com.gabrii.spool8", appContext.packageName)
     }
 }

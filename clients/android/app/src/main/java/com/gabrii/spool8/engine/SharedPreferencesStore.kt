@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 /** The app's settings in Android's SharedPreferences, in the file they have always been in. */
 class SharedPreferencesStore(context: Context) : KeyValueStore {
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences("loom8_control_prefs", Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences("spool8_prefs", Context.MODE_PRIVATE)
 
     override fun getString(key: String, default: String?): String? = prefs.getString(key, default)
     override fun getInt(key: String, default: Int): Int = prefs.getInt(key, default)

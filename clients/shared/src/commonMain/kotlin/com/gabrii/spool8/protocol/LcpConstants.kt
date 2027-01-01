@@ -4,7 +4,7 @@ import kotlin.math.pow
 
 /**
  * Live Control Protocol (LCP v1) wire constants, APC Key 25 MK2 palette/LED definitions,
- * and exact FM-1 theme color tables mirrored from LOOM-8 v0.42.1 / TouchOSC v0.9.
+ * and exact FM-1 theme color tables mirrored from the firmware's v0.42.1 / TouchOSC v0.9.
  */
 object LcpConstants {
     // Standard BLE MIDI GATT UUIDs (MMA / Apple BLE-MIDI 1.0 & FM-1 firmware)
@@ -398,7 +398,7 @@ object LcpConstants {
             ),
             apc = intArrayOf(56, 32, 12, 16, 9, 48, 4, 28),
         ),
-        // 2: b/w (default LOOM-8 theme)
+        // 2: b/w (the default theme)
         FmThemePalette(
             id = 2,
             name = "B/W",

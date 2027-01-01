@@ -67,6 +67,6 @@ class BleDiscoveries {
         private fun isFm1(name: String): Boolean = name.uppercase().let { it.startsWith("FM-1") || it.startsWith("FM1") }
 
         fun looksLikeFm1OrMidi(name: String): Boolean =
-            isFm1(name) || name.uppercase().let { it.contains("LOOM") || it.contains("MIDI") }
+            isFm1(name) || name.uppercase().let { it.contains("SPOOL") || it.contains("LOOM") || it.contains("MIDI") }
     }
 }

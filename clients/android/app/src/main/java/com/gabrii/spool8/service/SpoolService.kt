@@ -290,7 +290,7 @@ class SpoolService : Service() {
 
     companion object {
         private const val TAG = "SpoolService"
-        private const val CHANNEL_ID = "loom8_midi_bridge"
+        private const val CHANNEL_ID = "spool8_midi_bridge"
         private const val NOTIFICATION_ID = 8001
         const val ACTION_START_BRIDGE = "com.gabrii.spool8.ACTION_START_BRIDGE"
         const val ACTION_STOP_BRIDGE = "com.gabrii.spool8.ACTION_STOP_BRIDGE"

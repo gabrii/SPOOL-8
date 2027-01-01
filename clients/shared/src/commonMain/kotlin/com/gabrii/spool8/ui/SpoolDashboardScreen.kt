@@ -95,7 +95,7 @@ import kotlin.math.roundToInt
 
 /**
  * Pure FM-1-mimetic landscape dashboard reproducing TouchOSC v0.9 (`build_tosc.py` 960x432)
- * using LOOM-8's exact Barlow Semi Condensed firmware typography (`tnum` tabular figures).
+ * using the firmware's exact Barlow Semi Condensed typography (`tnum` tabular figures).
  */
 @Composable
 internal fun SpoolDashboardScreen(
@@ -1583,7 +1583,7 @@ private fun sampleLinkedState(themeIx: Int = 2): SpoolDashboardState {
 }
 
 @Preview(
-    name = "LOOM-8 Dashboard — B/W (Barlow Semi Condensed)",
+    name = "SPOOL-8 Dashboard — B/W (Barlow Semi Condensed)",
     widthDp = 960,
     heightDp = 432,
 )
@@ -1601,7 +1601,7 @@ fun SpoolDashboardBwPreview() {
 }
 
 @Preview(
-    name = "LOOM-8 Dashboard — Tape Deck Theme",
+    name = "SPOOL-8 Dashboard — Tape Deck Theme",
     widthDp = 960,
     heightDp = 432,
 )
@@ -1619,7 +1619,7 @@ fun SpoolDashboardTapeDeckPreview() {
 }
 
 @Preview(
-    name = "LOOM-8 Dashboard — Blueprint Theme",
+    name = "SPOOL-8 Dashboard — Blueprint Theme",
     widthDp = 960,
     heightDp = 432,
 )

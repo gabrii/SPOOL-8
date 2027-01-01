@@ -8,7 +8,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Hardware MIDI output ports matching TouchOSC v0.9 Connections 1 (APC Control) & 2 (FM-1 LOOM-8).
+ * Hardware MIDI output ports matching TouchOSC v0.9 Connections 1 (APC Control) & 2 (FM-1).
  */
 interface MidiTransportSink {
     fun sendToApcControl(message: ByteArray)
@@ -3973,7 +3973,7 @@ class SpoolEngine(
         private const val PAGES_PID = LcpConstants.ROW_PAGES - LcpConstants.ROW_KNOB
         private const val ASK_MS = 500L // (the names of 126 presets take about as long over Bluetooth)
         private const val PICKED_MS = 800L
-        private const val NEEDS_FIRMWARE = "That needs a newer LOOM-8 Control firmware on the FM-1"
+        private const val NEEDS_FIRMWARE = "That needs a newer SPOOL-8 firmware on the FM-1"
         private const val KIND_MISMATCH = "Can't paste there: kits only go to kits, synths to synths"
 
         /** How bright a pad looks at each of the APC's seven steady levels. */

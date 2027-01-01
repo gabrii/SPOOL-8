@@ -6,8 +6,8 @@ import com.gabrii.spool8.protocol.MidiStreamParser
 /**
  * Manages the MIDI devices with a cable, through the platform's [MidiSystem]:
  * - Auto-discovers and opens Akai APC Key 25 MK2 Control (In + Out) & Keys (Out) ports.
- * - Auto-discovers and opens M-VAVE FM-1 running LOOM-8 firmware over USB cable MIDI
- *   (VID 0x1209 / PID 0x0001, product "LOOM-8 FM-1" / "Felucca") with full parity to BLE MIDI.
+ * - Auto-discovers and opens M-VAVE FM-1 running SPOOL-8 over USB cable MIDI
+ *   (VID 0x1209 / PID 0x0001, product "SPOOL-8 FM-1", "LOOM-8 FM-1" until 0.47-3, or "Felucca") with full parity to BLE MIDI.
  */
 class UsbMidiBridge(
     private val system: MidiSystem,
@@ -401,7 +401,8 @@ class UsbMidiBridge(
             if (matchesApcDescriptor(vendorId, productId, name, product, manufacturer)) return false
             if (vendorId == FM1_USB_VID && productId == FM1_USB_PID) return true
             val hay = listOfNotNull(name, product, manufacturer).joinToString(" ").lowercase()
-            return hay.contains("loom-8") ||
+            return hay.contains("spool-8") ||
+                hay.contains("loom-8") ||
                 hay.contains("loom8") ||
                 hay.contains("fm-1") ||
                 hay.contains("fm1") ||

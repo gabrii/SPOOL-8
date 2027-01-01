@@ -15,10 +15,10 @@ import com.gabrii.spool8.resources.barlow_semi_condensed_semibold
 import org.jetbrains.compose.resources.Font
 
 /**
- * Barlow Semi Condensed — the exact font family rendered by LOOM-8 firmware (`tools/gen_font.py`,
+ * Barlow Semi Condensed — the exact font family rendered by the firmware (`tools/gen_font.py`,
  * `base/assets/fonts/BarlowSemiCondensed-*.ttf`, SIL Open Font License 1.1).
  *
- * Uses OpenType tabular figures (`tnum`) matching LOOM-8's firmware renderer so BPM, millisecond
+ * Uses OpenType tabular figures (`tnum`) matching the firmware's renderer so BPM, millisecond
  * timings, percentages, and track/pattern/scene numbers never jitter horizontally.
  */
 @Composable

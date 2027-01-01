@@ -51,7 +51,7 @@ ADB=/Users/gab/Library/Android/sdk/platform-tools/adb
 "$ADB" devices -l
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 "$ADB" -s "$SERIAL" install -r clients/android/app/build/outputs/apk/debug/app-debug.apk
-"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.gabrii.spool8.MainActivity
+"$ADB" -s "$SERIAL" shell am start -n com.gabrii.spool8/.MainActivity
 ```
 
 *(If the user provides an explicit IP:port instead, run `"$ADB" connect <ip>:<port>` first, then install to `<ip>:<port>`.)*

@@ -30,7 +30,7 @@ val mirrorIos = mirrorCore("ios")
 val mirrorWeb = mirrorCore("web")
 val mirrorJvm = mirrorCore("jvm")
 
-// What every LOOM-8 Control app shares: the engine, the protocol, the session and the screens.
+// What every SPOOL-8 app shares: the engine, the protocol, the session and the screens.
 // Android's app is ../android/app, the iPhone's and iPad's ../ios, and the browser's is wasmJsMain here, whole (../web).
 kotlin {
     android {
