@@ -1357,6 +1357,12 @@ static void ctl_opts(int r, ctl_opts_t *o)
             while (o->cur >= 0 && ctl_eg_nth(o->cur) != par[TP_ENGINE])
                 o->cur--;
         }
+        else if (r == LCP_P_SOUND) {
+            if (is_aux(trk) || mod_sel() || is_midi(trk) || ui.ask)
+                return;
+            o->lst = 1; o->p = -1;
+            ctl_sound(o);
+        }
         else if (r < LCP_NPARAM && !lst.open && !ui.ask) ctl_knob(ui.page, r - 4, o);
         return;
     }
@@ -1556,8 +1562,14 @@ static int ctl_top_pick(const ctl_opts_t *o, int i)   /* PRESETS' or ALGORITHM's
         break;
     case PQ_KBUS:   set_tp(st, TP_FTYPE, i ? FT_DYNAMIC : FT_LP24); break;
     case PQ_FTYPE:  set_tp(st, ftype_param(st, ui.page), i); break;
-    case PQ_KITS:   kit_from(st, kit_next_slot(0, i, &to, &all), 0); break;
-    case PQ_SOUND:  preset_put(st, i, o->n); break;
+    case PQ_KITS:
+    case PQ_SOUND:
+        if (o->id == PQ_KITS)
+            kit_from(st, kit_next_slot(0, i, &to, &all), 0);
+        else
+            preset_put(st, i, o->n);
+        ctl.edited &= (uint8_t)~(1u << st);
+        break;
     case PQ_LANE:   ui.mod_lane = (uint8_t)i; break;
     case PQ_CHSET:  pad_set_to(i); break;
     case PQ_TRACK:
@@ -1610,7 +1622,7 @@ static int ctl_pick(int r, int i)
         ctl_engine(ctl_eg_nth(i));
         return LCP_ERR_OK;
     }
-    if (knob_r ? r > CTL_ROW_KNOB + LCP_P_SELECT && r < CTL_ROW_KNOB + 4 : o.id == PQ_KITS || o.id == PQ_SOUND) {
+    if ((knob_r && r > CTL_ROW_KNOB + LCP_P_SELECT && r < CTL_ROW_KNOB + 4) || o.id == PQ_KITS || o.id == PQ_SOUND) {
         kaud.on = kaud.soon = 0;                 /* (a kit being heard on the FM-1's own list: this one instead) */
         return i == o.cur ? LCP_ERR_OK : ctl_top_pick(&o, i);
     }
@@ -2014,7 +2026,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
     case LCP_CMD_PARAM_SET: {
         int is_set = cmd == LCP_CMD_PARAM_SET, t = ctl_trk(a[0]), pid = a[1];
         ctl_pdesc_t d;
-        if (is_set && pid == LCP_P_ENGINE) {
+        if (is_set && (pid == LCP_P_ENGINE || pid == LCP_P_SOUND)) {
             rc = (uint8_t)ctl_pick(CTL_ROW_KNOB + pid, (int)ctl_u14(a + 2));
             break;
         }
@@ -2179,7 +2191,7 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
         break;
     }
     case LCP_CMD_UI_NAV:
-        if (a[0] > 18u) rc = LCP_ERR_FORMAT;
+        if (a[0] > 19u) rc = LCP_ERR_FORMAT;
         else if (a[0] == 1u || a[0] == 2u) {
             int d = a[0] == 1u ? 1 : -1;
             if (lst.open) list_move(d); else page_turn(d);
@@ -2224,8 +2236,8 @@ __attribute__((noinline)) static void ctl_rx(const uint8_t *p, uint32_t n, uint3
             if (!undo.valid || undo.redo) rc = LCP_ERR_EMPTY;
             do_undo(0);                          /* (nothing left: it says so) */
         } else {
-            static const uint8_t NAV_BTN[18] = {B_SEL, 0, 0, B_HOME, B_GLO, B_ARP, B_EDIT,   /* (the others: above) */
-                                                [16] = B_ENV, [17] = B_LFO};
+            static const uint8_t NAV_BTN[20] = {B_SEL, 0, 0, B_HOME, B_GLO, B_ARP, B_EDIT,   /* (the others: above) */
+                                                [16] = B_ENV, [17] = B_LFO, [19] = B_FX};
             button_up(NAV_BTN[a[0]]);
         }
         break;

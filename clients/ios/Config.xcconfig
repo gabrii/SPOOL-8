@@ -1,5 +1,5 @@
 CODE_SIGN_STYLE = Automatic
-MARKETING_VERSION = 0.17.0
-CURRENT_PROJECT_VERSION = 22
+MARKETING_VERSION = 0.18.0
+CURRENT_PROJECT_VERSION = 23
 // For a real iPhone: DEVELOPMENT_TEAM = (your team's ten characters), in a file that stays out of git
 #include? "Local.xcconfig"

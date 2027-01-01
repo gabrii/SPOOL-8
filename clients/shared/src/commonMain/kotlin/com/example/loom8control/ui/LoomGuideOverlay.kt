@@ -115,7 +115,15 @@ private enum class OverviewZone(
     KNOBS("8 Encoders (K1–K8)", "K1–K4: Master, Select, Presets, Algorithm · K5–K8: Always mirror FM-1", GuideTab.KNOBS),
     FM1_SCREEN(
         "The FM-1's Screen",
-        "The small screen at the top right is a button: it shows the FM-1's page over its four knobs, and all eight knobs again.",
+        "The small screen at the top right is a button: it shows the FM-1's page over its four knobs, and all eight knobs again. Swipe over the " +
+            "page, or tap a name beside it, to go to another one. SEL opens its menu.",
+        null,
+        isOfScreen = true,
+    ),
+    HEADER(
+        "Tap to Change It",
+        "On top of the main screen, tap the button (SEQ, ENV..), the page, the preset or the engine to choose another one. On a track, " +
+            "the headphones solo it and the speaker mutes it.",
         null,
         isOfScreen = true,
     ),
@@ -888,7 +896,7 @@ private fun ApcHardwareCanvas(
                 OverviewZone.BOTTOM -> m.bottomZoneRect
                 OverviewZone.KNOBS -> m.knobsZoneRect
                 OverviewZone.RIGHT_CTRL -> m.rightCtrlZoneRect
-                OverviewZone.ON_SCREEN, OverviewZone.KEYBOARD, OverviewZone.FM1_SCREEN -> Rect.Zero
+                OverviewZone.ON_SCREEN, OverviewZone.KEYBOARD, OverviewZone.FM1_SCREEN, OverviewZone.HEADER -> Rect.Zero
             }
             drawRoundRect(
                 color = accent.copy(alpha = 0.13f),
@@ -1617,7 +1625,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "sm_solo",
             title = "Hold Solo + Switch Track",
-            detail = "Hold Solo and tap any Row 5 Track pad — all other 7 tracks mute red immediately. Tap another track to switch solo.",
+            detail = "Hold Solo and tap any Row 5 Track pad — all other 7 tracks mute red immediately. Tap another track to switch solo. In the app, the headphones on a track do the same.",
             durationMs = 5_200L,
         ),
         GuideActionInfo(
@@ -1638,7 +1646,7 @@ private fun actionsFor(tab: GuideTab): List<GuideActionInfo> = when (tab) {
         GuideActionInfo(
             id = "kn_direct",
             title = "Top 4 Encoders & Live FM-1 Knobs",
-            detail = "K1–K4 are always Master, Select, Presets & Algorithm. K5–K8 always mirror the 4 bottom knobs on your current FM-1 screen (including Home, Mix & Sends). In the app, tap any value, or the engine's name on top, to pick it from a list or drag it on a slider. Master is the FM-1's own volume: it follows that knob, and turning it here moves the same volume.",
+            detail = "K1–K4 are always Master, Select, Presets & Algorithm. K5–K8 always mirror the 4 bottom knobs on your current FM-1 screen (including Home, Mix & Sends). In the app, tap any value to pick it from a list or drag it on a slider, and the button, page, preset or engine on top to change it. Master is the FM-1's own volume: it follows that knob, and turning it here moves the same volume.",
             durationMs = 4_400L,
         ),
         GuideActionInfo(

@@ -83,6 +83,7 @@ internal fun Picker(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     isBipolar: Boolean = false,
+    areButtons: Boolean = false, // (the FM-1's, drawn as the header draws the one it is on)
 ) {
     // (a long run of numbers is an amount with steps: nobody looks for theirs in a list of 64)
     val numbers = options.names.size > LONG && options.names.all { it == null || it.firstOrNull()?.let { c -> c in "0123456789+-." } == true }
@@ -114,7 +115,7 @@ internal fun Picker(
                 val width = at.line?.let { with(LocalDensity.current) { it.width.toDp() } } ?: SLIDER_WIDTH
                 AmountSlider(amount, options.current, name, value, accent, isBipolar, palette, onPick, Modifier.width(width))
             } else {
-                NameList(options, palette) { onDismiss(); if (it != options.current) onPick(it) }
+                NameList(options, palette, areButtons) { onDismiss(); if (it != options.current) onPick(it) }
             }
         }
     }
@@ -145,29 +146,40 @@ private fun Modifier.nextTo(anchor: Rect, centered: Boolean): Modifier = layout 
 }
 
 @Composable
-private fun NameList(options: OptionsUi, palette: LoomUiPalette, onPick: (Int) -> Unit) {
+private fun NameList(options: OptionsUi, palette: LoomUiPalette, areButtons: Boolean, onPick: (Int) -> Unit) {
     val density = LocalDensity.current
-    val scroll = rememberScrollState(with(density) { (OPTION * (options.current - 2)).roundToPx() }.coerceAtLeast(0))
+    // (the eight buttons in one column are too high for a phone on its side)
+    val columns = if (areButtons && options.names.size > 4) 2 else 1
+    val rows = (options.names.size + columns - 1) / columns
+    val scroll = rememberScrollState(with(density) { (OPTION * (options.current % rows.coerceAtLeast(1) - 2)).roundToPx() }.coerceAtLeast(0))
     Box(Modifier.scrollBar(scroll, palette), propagateMinConstraints = true) {
-        Column(Modifier.width(IntrinsicSize.Max).verticalScroll(scroll)) {
-            options.names.forEachIndexed { i, name ->
-                val now = i == options.current
-                if (name == "-" && !now) return@forEachIndexed // (not there on this engine: the FM-1 skips it too)
-                Text(
-                    text = name.orEmpty(),
-                    color = if (now) palette.text else palette.dim,
-                    fontSize = 20.sp,
-                    fontWeight = if (now) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (now) palette.panel2 else Color.Transparent)
-                        .clickable(enabled = name != null) { onPick(i) }
-                        .height(OPTION)
-                        .padding(start = 16.dp, end = 24.dp)
-                        .centeredLine(),
-                )
+        Row(Modifier.width(IntrinsicSize.Max).verticalScroll(scroll)) {
+            for (column in options.names.withIndex().chunked(rows.coerceAtLeast(1))) {
+                Column(Modifier.weight(1f).width(IntrinsicSize.Max)) {
+                    for ((i, name) in column) {
+                        val now = i == options.current
+                        if (name == "-" && !now) continue // (not there on this engine: the FM-1 skips it too)
+                        val color = if (now) palette.text else palette.dim
+                        val place = Modifier
+                            .fillMaxWidth()
+                            .background(if (now) palette.panel2 else Color.Transparent)
+                            .clickable(enabled = name != null) { onPick(i) }
+                            .height(OPTION)
+                        if (areButtons) {
+                            Box(place.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { ButtonBadge(name.orEmpty(), palette, color = color) }
+                            continue
+                        }
+                        Text(
+                            text = name.orEmpty(),
+                            color = color,
+                            fontSize = 20.sp,
+                            fontWeight = if (now) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = place.padding(start = 16.dp, end = 24.dp).centeredLine(),
+                        )
+                    }
+                }
             }
         }
     }

@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import com.example.loom8control.engine.PagesUi
 import com.example.loom8control.mirror.MirrorPicture
 import com.example.loom8control.mirror.MirrorRegion
 import com.example.loom8control.mirror.MirrorStatus
@@ -57,12 +61,15 @@ import kotlin.math.roundToInt
 /**
  * The FM-1's page, as large as there is room for and drawn at this screen's own sharpness ([ScreenMirror]), with the app's
  * own [knobs] in the place of the FM-1's under it, to tap and turn, and the FM-1's hints at the foot. Its header is the app's.
+ * A swipe over it turns its [pages], which have a tab each beside it.
  */
 @Composable
 internal fun MirrorView(
     picture: MirrorPicture,
     status: MirrorStatus,
     palette: LoomUiPalette,
+    pages: PagesUi,
+    onNavigate: PageActions,
     modifier: Modifier = Modifier,
     knobs: @Composable (Modifier) -> Unit,
 ) {
@@ -78,18 +85,25 @@ internal fun MirrorView(
         val hintsHeight = min(maxWidth / (MirrorPicture.HINTS_WIDTH / HINTS_PIXELS), if (LocalWindowForm.current.isLarge) 30.dp else 22.dp)
         val rest = maxHeight - hintsHeight - gap * 2
         // (where the page is as wide as it can be, the knobs get what it leaves)
-        val pageHeight = min(maxWidth / MirrorPicture.SIDE * PAGE_PIXELS, rest - max(rest * 0.3f, 76.dp))
+        val pageHeight = min((maxWidth - TABS_LEAST - TABS_GAP) / MirrorPicture.SIDE * PAGE_PIXELS, rest - max(rest * 0.3f, 76.dp))
+        val pageWidth = pageHeight / PAGE_PIXELS * MirrorPicture.SIDE
         val knobsHeight = min(rest - pageHeight, rest * 0.4f)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.fillMaxWidth().height(pageHeight), contentAlignment = Alignment.Center) {
-                if (why != null) {
-                    Text(why, Modifier.padding(24.dp), color = palette.dim, fontSize = 17.sp, textAlign = TextAlign.Center)
-                } else {
-                    Band(
-                        picture, MirrorPicture.PAGE_TOP, PAGE_PIXELS, MirrorPicture.SIDE, pageHeight,
-                        Modifier.semantics { contentDescription = "The FM-1's screen" },
-                    )
+            Row(Modifier.fillMaxWidth().height(pageHeight), horizontalArrangement = Arrangement.spacedBy(TABS_GAP)) {
+                Box(
+                    Modifier.size(pageWidth, pageHeight).clipToBounds().swiped(pages.names.size > 1, onNavigate.onTurnPage),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (why != null) {
+                        Text(why, Modifier.padding(24.dp), color = palette.dim, fontSize = 17.sp, textAlign = TextAlign.Center)
+                    } else {
+                        Band(
+                            picture, MirrorPicture.PAGE_TOP, PAGE_PIXELS, MirrorPicture.SIDE, pageHeight,
+                            Modifier.semantics { contentDescription = "The FM-1's screen" },
+                        )
+                    }
                 }
+                PageTabs(pages, palette, onNavigate, Modifier.weight(1f).fillMaxHeight())
             }
             knobs(Modifier.fillMaxWidth().height(knobsHeight))
             Box(Modifier.fillMaxWidth().height(hintsHeight).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
@@ -106,6 +120,9 @@ internal fun MirrorMessage(message: MirrorRegion, modifier: Modifier = Modifier)
         Band(MirrorPicture(listOf(message)), 0, message.h, message.w, min(maxWidth / message.w * message.h, 30.dp))
     }
 }
+
+private val TABS_GAP = 10.dp
+private val TABS_LEAST = 120.dp
 
 private const val PAGE_PIXELS = MirrorPicture.PAGE_BOTTOM - MirrorPicture.PAGE_TOP
 private const val HINTS_PIXELS = MirrorPicture.SIDE - MirrorPicture.HINTS_TOP

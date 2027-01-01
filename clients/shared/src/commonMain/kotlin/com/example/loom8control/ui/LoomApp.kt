@@ -128,6 +128,15 @@ private fun LoomScreens(
         ),
     )
 
+    val onNavigate = remember(svc) {
+        PageActions(
+            onOpenPage = { svc?.openPage(it) },
+            onTurnPage = { svc?.turnPage(it) },
+            onOpenSection = { svc?.withEngine { openSection(it) } },
+            onOpenMenu = { svc?.withEngine { openMenu() } },
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize().then(keyboard)) {
         LoomDashboardScreen(
             state = dashboard,
@@ -135,9 +144,11 @@ private fun LoomScreens(
             bridgeStopped = connection.bridgeStopped,
             onSelectTrack = { trackNumber1 -> svc?.selectTrack(trackNumber1) },
             onToggleTrackMute = { trackNumber1 -> svc?.toggleTrackMute(trackNumber1) },
+            onToggleTrackSolo = { trackNumber1 -> svc?.toggleTrackSolo(trackNumber1) },
             onSelectAuxTrack = { trackId0 -> svc?.selectAuxTrack(trackId0) },
             onAskOptions = { row -> svc?.withEngine { askOptions(row) } },
             onPick = { row, value -> svc?.pickOption(row, value) },
+            onNavigate = onNavigate,
             onOpenDevices = {
                 app.showGuide = false
                 app.activeOverlayTab = ControlCenterTab.DEVICES
@@ -159,7 +170,6 @@ private fun LoomScreens(
                     onTapSustain = { svc?.tapSustain() },
                 ),
                 onShowApc = { shown -> svc?.updateConfig { it.copy(showPads = shown) } },
-                onToggleTrackSolo = { trackNumber1 -> svc?.toggleTrackSolo(trackNumber1) },
                 onTurnKnob = { knob, clicks -> svc?.turnKnob(knob, clicks) },
             ),
             mirror = MirrorPlace(
@@ -168,7 +178,7 @@ private fun LoomScreens(
                 screen = if (!app.showMirror) null else { place, knobs ->
                     val picture by (svc?.mirrorPicture ?: noMirror).collectAsState()
                     val status by (svc?.mirrorStatus ?: noMirrorStatus).collectAsState()
-                    MirrorView(picture, status, palette, place, knobs)
+                    MirrorView(picture, status, palette, dashboard.pages, onNavigate, place, knobs)
                 },
             ),
         )

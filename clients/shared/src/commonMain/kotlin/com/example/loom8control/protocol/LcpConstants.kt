@@ -65,7 +65,9 @@ object LcpConstants {
     const val CMD_WATCH = 0x20 // 1 or 0: the screen mirror on or off; or slot, then up to 3 runs of chunks: n, lo, hi (ScreenMirror)
     const val MENU_OPTS_ASK = 0x7F
     const val ROW_KNOB = 0x40 // a knob (its pid added) asked about as a row is, list or no list
+    const val ROW_PAGES = ROW_KNOB + 1 // (SELECT's)
     const val ROW_ENGINE = ROW_KNOB + 8 // the track's engine, asked about and picked as a knob is, though it is none
+    const val ROW_SOUND = ROW_KNOB + 9 // its preset or kit, in the same way
 
     // CLIP_PASTE kinds & flags
     const val CLIP_PATTERN = 0
@@ -109,6 +111,7 @@ object LcpConstants {
     const val UI_NAV_ENV = 16
     const val UI_NAV_LFO = 17
     const val UI_NAV_UNDO = 18
+    const val UI_NAV_FX = 19
 
     // Built-in FM-1 keyboard default velocity (ui.c: engine_key(..., 127)), knob touch hold (900 ms),
     // and APC button tap-vs-hold thresholds (REC settings hold & Shift tap-to-cycle pages)
@@ -261,6 +264,8 @@ object LcpConstants {
         wirePage == 39 -> "REC"
         else -> "ENV"
     }
+
+    const val PAGE_STEP_EDIT = 40
 
     val PAGE_NAMES: Map<Int, String> = mapOf(
         0 to "Arrange", 1 to "Song", 2 to "Steps", 3 to "Feel",

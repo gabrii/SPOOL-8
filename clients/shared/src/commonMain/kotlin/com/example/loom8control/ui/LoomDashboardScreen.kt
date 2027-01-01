@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,10 +80,12 @@ import com.example.loom8control.engine.ActiveFm1Transport
 import com.example.loom8control.engine.ApcUi
 import com.example.loom8control.engine.AuxTrackButtonUi
 import com.example.loom8control.engine.BATTERY_USB
+import com.example.loom8control.engine.FmSection
 import com.example.loom8control.engine.HeaderPillUi
 import com.example.loom8control.engine.KnobCellUi
 import com.example.loom8control.engine.LinkStatus
 import com.example.loom8control.engine.LoomDashboardState
+import com.example.loom8control.engine.OptionsUi
 import com.example.loom8control.engine.PLAY
 import com.example.loom8control.engine.TrackRowUi
 import com.example.loom8control.engine.TrackStatusKind
@@ -104,6 +107,8 @@ internal fun LoomDashboardScreen(
     onSelectAuxTrack: (Int) -> Unit = {},
     onAskOptions: (Int) -> Unit = {},
     onPick: (row: Int, value: Int) -> Unit = { _, _ -> },
+    onToggleTrackSolo: (Int) -> Unit = {},
+    onNavigate: PageActions = PageActions(),
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -113,35 +118,58 @@ internal fun LoomDashboardScreen(
 ) {
     val palette = remember(state.themeIx) { loomPaletteFor(state.themeIx) }
     var tapped by remember { mutableStateOf<Tapped?>(null) }
+    val onTapRow: (Int, Rect) -> Unit = { row, bounds ->
+        tapped = Tapped(row, bounds)
+        if (row != ROW_SECTIONS && row != LcpConstants.ROW_PAGES) onAskOptions(row) // (those two are known already)
+    }
     val onTapKnob: (KnobCellUi, Rect) -> Unit = { knob, bounds ->
         val row = LcpConstants.ROW_KNOB + knob.index - 1
-        tapped = Tapped(row, bounds)
-        onAskOptions(row)
-    }
-    val onTapEngine: (Rect) -> Unit = { bounds ->
-        tapped = Tapped(LcpConstants.ROW_ENGINE, bounds)
-        onAskOptions(LcpConstants.ROW_ENGINE)
+        onTapRow(row, bounds)
     }
 
     Box(modifier.fillMaxSize()) {
         Dashboard(
-            state, activeTransport, bridgeStopped, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, onTapKnob,
-            onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide, large, mirror,
+            state, activeTransport, bridgeStopped, palette, onSelectTrack, onToggleTrackMute, onToggleTrackSolo, onSelectAuxTrack, onTapKnob,
+            onTapRow, onOpenDevices, onOpenSettings, onOpenGuide, large, mirror,
         )
         val at = tapped
-        val options = state.options
+        val options = when (at?.row) {
+            ROW_SECTIONS -> OptionsUi(ROW_SECTIONS, state.sections.indexOfFirst { it.name == state.headerSectionText }, state.sections.map { it.name })
+            LcpConstants.ROW_PAGES -> OptionsUi(LcpConstants.ROW_PAGES, state.pages.current, state.pages.names)
+            else -> state.options
+        }
         if (at != null && options?.row == at.row) {
-            val knob = (state.row1Knobs + state.row2Knobs).getOrNull(at.row - LcpConstants.ROW_KNOB) // (null: the engine)
+            val knob = (state.row1Knobs + state.row2Knobs).getOrNull(at.row - LcpConstants.ROW_KNOB) // (null: none of them)
+            val isSound = at.row == LcpConstants.ROW_SOUND
             Picker(
-                options, knob?.name ?: "Engine", knob?.valueText ?: state.headerEngineText, at,
+                options, knob?.name ?: if (isSound) "Preset" else "Engine",
+                knob?.valueText ?: if (isSound) state.headerSoundText else state.headerEngineText, at,
                 (knob?.accentRgb ?: state.headerTrackBgRgb).toComposeColor(), palette,
-                onPick = { onPick(at.row, it) },
+                onPick = {
+                    when (at.row) {
+                        ROW_SECTIONS -> state.sections.getOrNull(it)?.let(onNavigate.onOpenSection)
+                        LcpConstants.ROW_PAGES -> onNavigate.onOpenPage(it)
+                        else -> onPick(at.row, it)
+                    }
+                },
                 onDismiss = { tapped = null },
                 isBipolar = knob?.isBipolar == true,
+                areButtons = at.row == ROW_SECTIONS,
             )
         }
     }
 }
+
+/** The sections, tapped in the header: no row the FM-1 knows. */
+private const val ROW_SECTIONS = -1
+
+/** Around the FM-1's pages: to one of its button's ([LoomDashboardState.pages]), the next or the last one, another button's, and SEL. */
+internal class PageActions(
+    val onOpenPage: (Int) -> Unit = {},
+    val onTurnPage: (Int) -> Unit = {},
+    val onOpenSection: (FmSection) -> Unit = {},
+    val onOpenMenu: () -> Unit = {},
+)
 
 /**
  * The FM-1's screen in the place of the upper knobs, while it is shown ([screen] is null while it is not): it is given the
@@ -153,12 +181,11 @@ internal class MirrorPlace(
     val screen: (@Composable (Modifier, knobs: @Composable (Modifier) -> Unit) -> Unit)? = null,
 )
 
-/** What a large screen has besides ([WindowForm.isLarge]): the APC to play on, unless [apc] is null, a SOLO on each track, knobs to turn. */
+/** What a large screen has besides ([WindowForm.isLarge]): the APC to play on, unless [apc] is null, and knobs to turn. */
 internal class LargeScreen(
     val apc: ApcUi? = null,
     val onApc: ApcActions = ApcActions(),
     val onShowApc: (Boolean) -> Unit = {},
-    val onToggleTrackSolo: (Int) -> Unit = {},
     val onTurnKnob: (knob: Int, clicks: Int) -> Unit = { _, _ -> },
 )
 
@@ -170,9 +197,10 @@ private fun Dashboard(
     palette: LoomUiPalette,
     onSelectTrack: (Int) -> Unit,
     onToggleTrackMute: (Int) -> Unit,
+    onToggleTrackSolo: (Int) -> Unit,
     onSelectAuxTrack: (Int) -> Unit,
     onTapKnob: (KnobCellUi, Rect) -> Unit,
-    onTapEngine: (Rect) -> Unit,
+    onTapHeader: (row: Int, Rect) -> Unit,
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -192,14 +220,14 @@ private fun Dashboard(
     if (form.isLarge) {
         val header: @Composable () -> Unit = {
             HeaderBar(
-                state, activeTransport, bridgeStopped, palette, onTapEngine, onOpenDevices, onOpenSettings, onOpenGuide,
+                state, activeTransport, bridgeStopped, palette, onTapHeader, onOpenDevices, onOpenSettings, onOpenGuide,
                 mirror, isApcShown = large.apc != null, onShowApc = large.onShowApc,
             )
         }
         val tracks: @Composable (Modifier) -> Unit = {
             TrackColumn(
-                state.tracks, state.auxTracks, palette, onSelectTrack, onToggleTrackMute, onSelectAuxTrack, it,
-                onToggleTrackSolo = large.onToggleTrackSolo, columns = if (form.isUpright) 2 else 1,
+                state.tracks, state.auxTracks, palette, onSelectTrack, onToggleTrackMute, onToggleTrackSolo, onSelectAuxTrack, it,
+                isLarge = true, columns = if (form.isUpright) 2 else 1,
             )
         }
         LargeDashboard(palette, header, knobArea, tracks, apc = large.apc?.let { { ApcPanel(it, palette, large.onApc, Modifier.fillMaxSize()) } })
@@ -226,6 +254,7 @@ private fun Dashboard(
                     palette = palette,
                     onSelectTrack = onSelectTrack,
                     onToggleTrackMute = onToggleTrackMute,
+                    onToggleTrackSolo = onToggleTrackSolo,
                     onSelectAuxTrack = onSelectAuxTrack,
                     topLeft = edges.roundAt(tracksLeft, edges.panelTop),
                     bottomLeft = edges.roundAt(tracksLeft + BUTTON_ROOM, edges.panelBottom + BUTTON_ROOM),
@@ -244,7 +273,7 @@ private fun Dashboard(
                         activeTransport = activeTransport,
                         bridgeStopped = bridgeStopped,
                         palette = palette,
-                        onTapEngine = onTapEngine,
+                        onTapHeader = onTapHeader,
                         onOpenDevices = onOpenDevices,
                         onOpenSettings = onOpenSettings,
                         onOpenGuide = onOpenGuide,
@@ -266,7 +295,7 @@ private fun Dashboard(
                     activeTransport = activeTransport,
                     bridgeStopped = bridgeStopped,
                     palette = palette,
-                    onTapEngine = onTapEngine,
+                    onTapHeader = onTapHeader,
                     onOpenDevices = onOpenDevices,
                     onOpenSettings = onOpenSettings,
                     onOpenGuide = onOpenGuide,
@@ -281,6 +310,7 @@ private fun Dashboard(
                     palette = palette,
                     onSelectTrack = onSelectTrack,
                     onToggleTrackMute = onToggleTrackMute,
+                    onToggleTrackSolo = onToggleTrackSolo,
                     onSelectAuxTrack = onSelectAuxTrack,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -336,7 +366,7 @@ private fun HeaderBar(
     activeTransport: ActiveFm1Transport,
     bridgeStopped: Boolean,
     palette: LoomUiPalette,
-    onTapEngine: (Rect) -> Unit,
+    onTapHeader: (row: Int, Rect) -> Unit,
     onOpenDevices: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -354,7 +384,7 @@ private fun HeaderBar(
     ) {
         val message = mirror.message
         if (message == null) {
-            TrackAndSectionBadges(state, palette)
+            TrackAndSectionBadges(state, palette, onTapSection = { it: Rect -> onTapHeader(ROW_SECTIONS, it) }.takeIf { state.sections.isNotEmpty() })
             Spacer(modifier = Modifier.width(8.dp))
         }
 
@@ -370,7 +400,11 @@ private fun HeaderBar(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.onHeaderLine(),
+                modifier = Modifier
+                    .opensList("Go to another page", isEnabled = state.sections.isNotEmpty() && state.pages.names.size > 1) {
+                        onTapHeader(LcpConstants.ROW_PAGES, it)
+                    }
+                    .onHeaderLine(),
             )
             state.headerDrum?.let { drum ->
                 Spacer(modifier = Modifier.width(7.dp))
@@ -395,11 +429,13 @@ private fun HeaderBar(
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).onHeaderLine(),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .opensList("Set preset", isEnabled = state.hasPresets) { onTapHeader(LcpConstants.ROW_SOUND, it) }
+                        .onHeaderLine(),
                 )
             }
             if (state.headerEngineText.isNotEmpty()) {
-                var engineBounds by remember { mutableStateOf(Rect.Zero) }
                 Text(
                     text = state.headerEngineText,
                     color = palette.faint,
@@ -408,14 +444,9 @@ private fun HeaderBar(
                     maxLines = 1,
                     // (small letters: the room around them is tapped too)
                     modifier = Modifier
-                        .clickable(
-                            remember { MutableInteractionSource() },
-                            indication = null,
-                            enabled = state.linkStatus == LinkStatus.LINKED,
-                            onClickLabel = "Set engine",
-                        ) { onTapEngine(engineBounds) }
-                        .padding(horizontal = 8.dp)
-                        .onGloballyPositioned { engineBounds = it.boundsInRoot() }
+                        .opensList("Set engine", isEnabled = state.linkStatus == LinkStatus.LINKED, room = 8.dp) {
+                            onTapHeader(LcpConstants.ROW_ENGINE, it)
+                        }
                         .onHeaderLine(),
                 )
             }
@@ -609,6 +640,15 @@ private fun HeaderBar(
     }
 }
 
+/** Tapped, it opens the list of what to put in its place, next to it; [room] beside it is tapped too. */
+@Composable
+private fun Modifier.opensList(label: String, isEnabled: Boolean, room: Dp = 0.dp, onTap: (Rect) -> Unit): Modifier {
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    return clickable(remember { MutableInteractionSource() }, indication = null, enabled = isEnabled, onClickLabel = label) { onTap(bounds) }
+        .padding(horizontal = room)
+        .onGloballyPositioned { bounds = it.boundsInRoot() }
+}
+
 private val HEADER_HEIGHT = 36.dp
 private val BADGE_HEIGHT = 26.dp
 
@@ -656,7 +696,7 @@ internal fun Modifier.onHeaderLine(): Modifier = layout { measurable, constraint
 
 /** The track's pill and the section's box ("T1" "[EDIT]"), as in the FM-1's header (draw_header()). */
 @Composable
-internal fun TrackAndSectionBadges(state: LoomDashboardState, palette: LoomUiPalette) {
+internal fun TrackAndSectionBadges(state: LoomDashboardState, palette: LoomUiPalette, onTapSection: ((Rect) -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // What the track plays now, from the foot
         val ink = state.headerTrackBgRgb.toComposeColor()
@@ -685,17 +725,37 @@ internal fun TrackAndSectionBadges(state: LoomDashboardState, palette: LoomUiPal
         Spacer(modifier = Modifier.width(6.dp))
 
         // Outlined section box (e.g. "[SEQ]", "[EDIT]", "[ENV]") — exact mirror of FM-1 draw_header()
+        // (the header's height is tapped, not only the badge's)
         Box(
-            modifier = Modifier
-                .height(BADGE_HEIGHT)
-                .clip(RoundedCornerShape(4.dp))
-                .background(palette.bg)
-                .border(1.dp, palette.dim, RoundedCornerShape(4.dp))
-                .padding(horizontal = 5.dp),
+            Modifier.height(HEADER_HEIGHT).then(
+                if (onTapSection == null) Modifier else Modifier.opensList("Go to another section", isEnabled = true, onTap = onTapSection),
+            ),
             contentAlignment = Alignment.Center,
         ) {
-            CapsText(text = state.headerSectionText, color = palette.dim, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            ButtonBadge(state.headerSectionText, palette)
         }
+    }
+}
+
+/** A button of the FM-1's, as its header writes the one it is on. */
+@Composable
+internal fun ButtonBadge(
+    name: String,
+    palette: LoomUiPalette,
+    height: Dp = BADGE_HEIGHT,
+    fontSize: TextUnit = 20.sp,
+    color: Color = palette.dim,
+) {
+    Box(
+        modifier = Modifier
+            .height(height)
+            .clip(RoundedCornerShape(4.dp))
+            .background(palette.bg)
+            .border(1.dp, color, RoundedCornerShape(4.dp))
+            .padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        CapsText(text = name, color = color, fontSize = fontSize, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -751,22 +811,25 @@ private fun TrackColumn(
     palette: LoomUiPalette,
     onSelectTrack: (Int) -> Unit,
     onToggleTrackMute: (Int) -> Unit,
+    onToggleTrackSolo: (Int) -> Unit,
     onSelectAuxTrack: (Int) -> Unit,
     modifier: Modifier = Modifier,
     // How round the first row and the first button have to be, in the screen's own corners
     topLeft: Dp = 0.dp,
     bottomLeft: Dp = 0.dp,
-    onToggleTrackSolo: ((Int) -> Unit)? = null, // (null: no SOLO beside MUTE)
+    isLarge: Boolean = false,
     columns: Int = 1,
 ) {
-    if (onToggleTrackSolo != null) {
+    if (isLarge) {
         LargeTracks(tracks, auxTracks, columns, palette, onSelectTrack, onToggleTrackMute, onToggleTrackSolo, onSelectAuxTrack, modifier)
         return
     }
     BoxWithConstraints(modifier = modifier) {
-        // MUTE as large as the buttons under the tracks, over the last of them, and as far from the edges of its row
+        // SOLO and MUTE as high as the buttons under the tracks, and as far from the edges of their row
         val row = (maxHeight - ROW_GAP * tracks.size) / (tracks.size + 1)
-        val button = DpSize((maxWidth - BUTTON_ROOM * 2 - AUX_GAP * 3) / 4, (row - BUTTON_ROOM * 2).coerceAtLeast(20.dp))
+        val aux = (maxWidth - BUTTON_ROOM * 2 - AUX_GAP * 3) / 4
+        val button = DpSize(min(aux * 0.72f, 44.dp), (row - BUTTON_ROOM * 2).coerceAtLeast(20.dp))
+        val soloed = soloedOf(tracks)
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             val patternWidth = plainPatternWidth(tracks)
             tracks.forEachIndexed { i, row ->
@@ -775,10 +838,12 @@ private fun TrackColumn(
                     shape = if (i == 0) cornerShape(10.dp, topLeft = topLeft) else RoundedCornerShape(10.dp),
                     markTop = if (i == 0) ScreenEdges(corner = topLeft).clearOfCorner(SOUND_MARK_LEFT, SOUND_MARK_ROUND) else 0.dp,
                     patternWidth = patternWidth,
-                    muteSize = button,
+                    buttonSize = button,
+                    isSoloed = row == soloed || row.statusKind == TrackStatusKind.SOLO,
                     palette = palette,
                     onSelectTrack = onSelectTrack,
                     onToggleTrackMute = onToggleTrackMute,
+                    onToggleTrackSolo = onToggleTrackSolo,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -800,7 +865,10 @@ private fun TrackColumn(
     }
 }
 
-/** The tracks with SOLO and MUTE each, one under the other or in two columns, and the four special ones under them. */
+/** The one track that sounds: all the others are muted, which is how the FM-1's SOLO on its keys does it too. */
+private fun soloedOf(tracks: List<TrackRowUi>): TrackRowUi? = tracks.singleOrNull { !it.isEffectivelyMuted }?.takeIf { tracks.size > 1 }
+
+/** The tracks, one under the other or in two columns, and the four special ones under them. */
 @Composable
 private fun LargeTracks(
     tracks: List<TrackRowUi>,
@@ -814,7 +882,7 @@ private fun LargeTracks(
     modifier: Modifier,
 ) {
     val patternWidth = plainPatternWidth(tracks)
-    val soloed = tracks.filter { !it.isEffectivelyMuted }.takeIf { it.size == 1 && tracks.size > 1 }?.first() // (all the others are muted)
+    val soloed = soloedOf(tracks)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
         val rows = (tracks.size + columns - 1) / columns
         for (r in 0 until rows) {
@@ -826,7 +894,7 @@ private fun LargeTracks(
                             row = row,
                             shape = RoundedCornerShape(10.dp),
                             patternWidth = patternWidth,
-                            muteSize = DpSize(44.dp, min(maxHeight - BUTTON_ROOM * 2, 44.dp)),
+                            buttonSize = DpSize(44.dp, min(maxHeight - BUTTON_ROOM * 2, 44.dp)),
                             palette = palette,
                             onSelectTrack = onSelectTrack,
                             onToggleTrackMute = onToggleTrackMute,
@@ -852,7 +920,7 @@ private fun cornerShape(round: Dp, topLeft: Dp = 0.dp, bottomLeft: Dp = 0.dp) = 
 private val ROW_GAP = 2.dp
 private val AUX_GAP = 5.dp
 private val BUTTON_ROOM = 5.dp
-private val BUTTON_LABELS = listOf("COND", "THROW", "WEAVE", "MOD", "MUTE", "SOLO") // (all in one size)
+private val BUTTON_LABELS = listOf("COND", "THROW", "WEAVE", "MOD") // (all in one size)
 
 @Composable
 private fun AuxTrackRow(
@@ -897,14 +965,14 @@ private fun TrackRowItem(
     row: TrackRowUi,
     shape: Shape,
     patternWidth: Dp,
-    muteSize: DpSize,
+    buttonSize: DpSize,
+    isSoloed: Boolean,
     palette: LoomUiPalette,
     onSelectTrack: (Int) -> Unit,
     onToggleTrackMute: (Int) -> Unit,
+    onToggleTrackSolo: (Int) -> Unit,
     modifier: Modifier = Modifier,
     markTop: Dp = 0.dp, // (where the round corner of the row leaves room for its mark)
-    onToggleTrackSolo: ((Int) -> Unit)? = null,
-    isSoloed: Boolean = false,
     isTall: Boolean = false,
 ) {
     val ink = row.inkRgb.toComposeColor()
@@ -913,12 +981,7 @@ private fun TrackRowItem(
         row.isEffectivelyMuted -> palette.faint
         else -> palette.dim
     }
-    val (muteLabel, muteBg, muteFg) = when (row.statusKind.takeIf { it != TrackStatusKind.SOLO || onToggleTrackSolo == null }) {
-        TrackStatusKind.SOLO -> Triple("SOLO", palette.text, palette.bg)
-        TrackStatusKind.MUTE -> Triple("MUTE", palette.rec, Color.White)
-        TrackStatusKind.WET -> Triple("WET", palette.panel2, palette.dim)
-        else -> Triple("MUTE", palette.panel2, palette.dim)
-    }
+    val isMuted = row.statusKind == TrackStatusKind.MUTE
 
     // (read only while drawing: a level that moves lays nothing out again)
     val level = animateFloatAsState(row.meterNormalized, METER_GLIDE, label = "level")
@@ -974,12 +1037,13 @@ private fun TrackRowItem(
             Text(
                 text = row.name,
                 color = numColor,
-                fontSize = if (isTall) 20.sp else 17.sp,
+                // (SOLO and MUTE leave a phone's longer names less than they take)
+                autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = if (isTall) 20.sp else 17.sp, stepSize = 0.5.sp),
                 lineHeight = if (isTall) 22.sp else 18.sp,
                 fontWeight = if (row.isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(if (isTall) 5.dp else 2.dp))
             Canvas(
@@ -996,43 +1060,40 @@ private fun TrackRowItem(
             }
         }
 
-        if (onToggleTrackSolo != null) {
-            Box(
-                modifier = Modifier
-                    .size(muteSize)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (isSoloed) palette.text else palette.panel2)
-                    .clickable { onToggleTrackSolo(row.trackNumber) },
-                contentAlignment = Alignment.Center,
-            ) {
-                FitText(
-                    text = "SOLO",
-                    sameSizeAs = BUTTON_LABELS,
-                    color = if (isSoloed) palette.bg else palette.dim,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp),
-                )
-            }
-            Spacer(Modifier.width(BUTTON_ROOM))
-        }
-
-        // Tappable / pulsable MUTE button (shows MUTE in red when muted, SOLO when soloed, WET when wet)
-        Box(
-            modifier = Modifier
-                .size(muteSize)
-                .clip(RoundedCornerShape(6.dp))
-                .background(muteBg)
-                .clickable { onToggleTrackMute(row.trackNumber) },
-            contentAlignment = Alignment.Center,
+        TrackButton(
+            if (isSoloed) "Unsolo track ${row.trackNumber}" else "Solo track ${row.trackNumber}", buttonSize,
+            background = if (isSoloed) palette.text else palette.panel2, onTap = { onToggleTrackSolo(row.trackNumber) },
         ) {
-            FitText(
-                text = muteLabel,
-                sameSizeAs = BUTTON_LABELS,
-                color = muteFg,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp),
-            )
+            HeadphonesIcon(if (isSoloed) palette.bg else palette.dim, it)
         }
+        Spacer(Modifier.width(BUTTON_ROOM))
+        TrackButton(
+            if (isMuted) "Unmute track ${row.trackNumber}" else "Mute track ${row.trackNumber}", buttonSize,
+            background = if (isMuted) palette.rec else palette.panel2, onTap = { onToggleTrackMute(row.trackNumber) },
+        ) {
+            // (only what it sends to the effects is heard: Mix's own word for it)
+            if (row.statusKind == TrackStatusKind.WET) {
+                FitText("WET", color = palette.dim, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp))
+            } else {
+                SpeakerIcon(isMuted, if (isMuted) Color.White else palette.dim, it)
+            }
+        }
+    }
+}
+
+/** SOLO or MUTE of a track's row, called [says], with an icon as large as it is given. */
+@Composable
+private fun TrackButton(says: String, size: DpSize, background: Color, onTap: () -> Unit, icon: @Composable (Dp) -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(6.dp))
+            .background(background)
+            .clickable(onClick = onTap)
+            .semantics { contentDescription = says },
+        contentAlignment = Alignment.Center,
+    ) {
+        icon(min(min(size.width, size.height) * 0.78f, 26.dp))
     }
 }
 

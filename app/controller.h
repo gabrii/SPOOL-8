@@ -56,7 +56,7 @@ enum {
     LCP_CMD_DRUM_STEP_TOGGLE = 0x15,  /* req, trk (0..7), sound (0..10), step_lo, step_hi */
     LCP_CMD_SCENE_CLEAR      = 0x16,  /* req, scene (0..31) */
     LCP_CMD_PATTERN_CLEAR    = 0x17,  /* req, trk (0..9,12,13 or 0x7F), pat (0..7) */
-    LCP_CMD_UI_NAV           = 0x18,  /* req, op (0=B_SEL,1=next,2=prev,3=HOME,4=GLO,5=ARP,6=EDIT,7=SEQ,8=rec_on,9=rec_off,10=mv_l,11=mv_r,12=eng+,13=eng-,14=GLO_MIX,15=FX_SENDS,16=ENV,17=LFO,18=undo) */
+    LCP_CMD_UI_NAV           = 0x18,  /* req, op (0=B_SEL,1=next,2=prev,3=HOME,4=GLO,5=ARP,6=EDIT,7=SEQ,8=rec_on,9=rec_off,10=mv_l,11=mv_r,12=eng+,13=eng-,14=GLO_MIX,15=FX_SENDS,16=ENV,17=LFO,18=undo,19=FX) */
     LCP_CMD_PATTERN_CLONE    = 0x19,  /* req, trk (0..9,12,13 or 0x7F), src_pat (0..7), dst_pat (0..7)[, flags] */
     LCP_CMD_TRACK_STEPS_GET  = 0x1A,  /* req, trk (0..9,12,13 or 0x7F), page (0..15, 0x7F=cur bar, 0x7E=unwatch) */
     LCP_CMD_STEP_PAD         = 0x1B,  /* req, trk (0..9,12,13 or 0x7F), page (0..15 or 0x7F), step (0..15), down (0/1) */
@@ -67,9 +67,9 @@ enum {
     LCP_CMD_PATTERN_LEN      = 0x1E,  /* req, trk (0..9,12,13 or 0x7F), len_lo, len_hi (1..256; WEAVE 64) */
     LCP_CMD_MENU_ROW         = 0x1F,  /* req, gen, row, delta (0=SEL on it, else signed 7-bit: its value turned)[, opt
                                        * [, val_lo, val_hi]] — with delta 0, opt 0x7F: send its values' names or its range;
-                                       * else: turn it to that one (val, with one: past 126). Row 0x40 + pid (0..8), any
+                                       * else: turn it to that one (val, with one: past 126). Row 0x40 + pid (0..9), any
                                        * gen: the names or range of PARAM_DESC's pid (PARAM_SET picks one); 8: the
-                                       * track's engine */
+                                       * track's engine, 9: its preset or kit */
     LCP_CMD_WATCH            = 0x20   /* req, slot, up to 3 x (count, chunk_lo, chunk_hi): the screen mirror's slots from
                                        * slot on watch these chunks (mirror.h; past the last: nothing), each sent now and whenever it changes.
                                        * With the slot alone: 0 ends the mirror, 1 starts it (no chunk watched yet), 2
@@ -161,7 +161,8 @@ enum {
     LCP_P_K3      = 6,  /* Mirrored FM-1 Knob 3 */
     LCP_P_K4      = 7,  /* Mirrored FM-1 Knob 4 */
     LCP_NPARAM    = 8,
-    LCP_P_ENGINE  = 8   /* The track's engine: no knob, only asked about (MENU_ROW 0x48) and picked (PARAM_SET) */
+    LCP_P_ENGINE  = 8,  /* The track's engine: no knob, only asked about (MENU_ROW 0x48) and picked (PARAM_SET) */
+    LCP_P_SOUND   = 9   /* Its preset or kit, in the same way (0x49): PRESETS turns those only on some pages */
 };
 
 /* Parameter descriptor flags */

@@ -194,6 +194,14 @@ class LoomControlEngine(
     private var pendingPick: Int? = null
     private var lastPickMs: Long = 0L
     private val menuTitles = HashMap<Int, String>() // by depth, down to the open one
+    private var lastAskMs: Long = 0L
+
+    // --- The pages SELECT turns, by name; and one just picked here, shown as such until the FM-1 is there ---
+    private val pageNames = PageNames(ask = { sendMenuRowAsk(LcpConstants.ROW_PAGES) })
+    private var pages = PagesUi()
+    private var pickedPage: Int? = null
+    private var pickedPageUntilMs: Long = 0L
+    private var fxReqId: Int = 0
 
     // --- Hold-SOLO / Hold-MUTE / Hold-REC modifiers & Shift tap-to-cycle ---
     private var soloHeld: Boolean = false
@@ -376,13 +384,21 @@ class LoomControlEngine(
         val knob = row - LcpConstants.ROW_KNOB
         val hasOptions = when {
             row == LcpConstants.ROW_ENGINE -> uiTrack in 1..8
+            row == LcpConstants.ROW_SOUND -> hasPresets()
             knob >= 0 -> params[knob].avail
             else -> menu?.rows?.getOrNull(row)?.hasOptions == true
         }
         if (!hasOptions) return
         askedRow = row
-        askReqId = sendLcp(LcpConstants.CMD_MENU_ROW, menu?.gen ?: 0, row, 0, LcpConstants.MENU_OPTS_ASK)
+        lastAskMs = lastTickNowMs
+        askReqId = sendMenuRowAsk(row)
     }
+
+    private fun sendMenuRowAsk(row: Int): Int =
+        sendLcp(LcpConstants.CMD_MENU_ROW, menu?.gen ?: 0, row, 0, LcpConstants.MENU_OPTS_ASK)
+
+    /** The track shown has a preset, or a kit. */
+    private fun hasPresets(): Boolean = uiTrack in 1..8 && tracks[uiTrack - 1].eng != LcpConstants.EG_MIDI
 
     /** Set the row or knob asked about to its [value]-th value. A drag sends its latest place, not every one. */
     fun pickOption(row: Int, value: Int, nowMs: Long) {
@@ -403,7 +419,7 @@ class LoomControlEngine(
         val hi = value shr 7
         when {
             knob >= 0 -> {
-                if (o.row != LcpConstants.ROW_ENGINE) knobTouchedUntilMs[knob] = nowMs + LcpConstants.KNOB_TOUCH_HOLD_MS
+                if (o.row < LcpConstants.ROW_ENGINE) knobTouchedUntilMs[knob] = nowMs + LcpConstants.KNOB_TOUCH_HOLD_MS
                 sendLcp(LcpConstants.CMD_PARAM_SET, LcpConstants.NONE7, knob, lo, hi)
             }
 
@@ -504,6 +520,7 @@ class LoomControlEngine(
     private fun onMenuOptions(msg: ByteArray) {
         if (msg.size < 13) return
         val row = b(msg, 7)
+        if (row == LcpConstants.ROW_PAGES) onPageNames(msg)
         if (row != askedRow || (row < LcpConstants.ROW_KNOB && b(msg, 6) != menu?.gen)) return
         val n = b(msg, 8)
         uiDirty = true
@@ -528,9 +545,99 @@ class LoomControlEngine(
         options = OptionsUi(row, b(msg, 9).let { if (it == LcpConstants.NONE7) -1 else it }, names)
     }
 
+    private fun onPageNames(msg: ByteArray) {
+        var pos = 12
+        val names = ArrayList<String>()
+        while (names.size < b(msg, 11) && pos < msg.size - 1) {
+            val (name, next) = readStr(msg, pos)
+            names += name
+            pos = next
+        }
+        pageNames.onNames(pagesPlace(), b(msg, 8), b(msg, 9), b(msg, 10), names, r2Page) { page ->
+            LcpConstants.pageNameFor(page, uiTrack, tracks[instTrack - 1].eng)
+        }
+        uiDirty = true
+    }
+
+    private fun pagesPlace() = PageNames.Place(
+        uiTrack, tracks[instTrack - 1].eng, LcpConstants.sectionFor(r2Page, uiTrack), isStepHeld = r2Page == LcpConstants.PAGE_STEP_EDIT,
+    )
+
+    /** SELECT turns the rows of a list while one is open, not the pages. */
+    private fun isListOpen(): Boolean = menu != null || params[PAGES_PID].txt.equals("list", ignoreCase = true)
+
+    private fun pageCount(): Int = params[PAGES_PID].let { if (it.avail && it.isPages) it.hi - it.lo + 1 else 0 }
+
+    private fun tickPages(nowMs: Long) {
+        if (pickedPage != null && (nowMs >= pickedPageUntilMs || placeOf(params[PAGES_PID]) == pickedPage)) {
+            pickedPage = null
+            uiDirty = true
+        }
+        if (link != LinkStatus.LINKED || isListOpen()) return
+        // (the FM-1 answers one question at a time)
+        pageNames.tick(pagesPlace(), pageCount(), isFree = nowMs - lastAskMs >= ASK_MS, nowMs)
+    }
+
+    private fun pagesUi(): PagesUi {
+        if (link != LinkStatus.LINKED) return PagesUi()
+        if (!isListOpen()) {
+            val shown = placeOf(params[PAGES_PID]).coerceAtLeast(0)
+            val title = LcpConstants.pageNameFor(r2Page, uiTrack, tracks[instTrack - 1].eng)
+            val names = pageNames.find(pagesPlace(), pageCount(), shown, title)
+            pages = PagesUi(names, pickedPage?.takeIf { it in names.indices } ?: shown)
+        }
+        return pages
+    }
+
+    /** One of [LoomDashboardState.pages] picked. */
+    fun openPage(index: Int, nowMs: Long) {
+        val pages = pagesUi()
+        if (index !in pages.names.indices || index == pages.current || isListOpen()) return
+        pickPage(index, nowMs)
+        sendLcp(LcpConstants.CMD_PARAM_SET, LcpConstants.NONE7, PAGES_PID, index, 0)
+    }
+
+    /** To the next page (1) or the one before (-1), around their ends as SELECT does. */
+    fun turnPage(by: Int, nowMs: Long) {
+        val pages = pagesUi()
+        if (pages.names.size < 2 || isListOpen()) return
+        pickPage((pages.current + by).mod(pages.names.size), nowMs)
+        sendLcp(LcpConstants.CMD_UI_NAV, if (by > 0) LcpConstants.UI_NAV_VIEW_NEXT else LcpConstants.UI_NAV_VIEW_PREV)
+    }
+
+    private fun pickPage(index: Int, nowMs: Long) {
+        pages = pages.copy(current = index)
+        pickedPage = index
+        pickedPageUntilMs = nowMs + PICKED_MS
+        uiDirty = true
+    }
+
+    /** The sections the track shown has: for the others the FM-1 would leave it for the instrument played last. */
+    private fun sections(): List<FmSection> = FmSection.entries.filter {
+        when (viewButtonTrack0()) {
+            LcpConstants.AUX_MOD -> it != FmSection.EDIT && hasPage(LcpConstants.AUX_MOD, it.nav)
+            LcpConstants.AUX_PUNCH -> it != FmSection.FX && hasPage(LcpConstants.AUX_PUNCH, it.nav)
+            else -> hasPage(viewButtonTrack0(), it.nav)
+        }
+    }
+
+    /** As its button on the FM-1, to the page of it shown last; on a page of it already, nothing. */
+    fun openSection(section: FmSection) {
+        if (link != LinkStatus.LINKED || section.name == LcpConstants.sectionFor(r2Page, uiTrack)) return
+        disarmConfirm(silent = false)
+        val req = sendLcp(LcpConstants.CMD_UI_NAV, section.nav)
+        if (section == FmSection.FX) fxReqId = req
+        uiDirty = true
+    }
+
+    /** The list of everything the page can do: as SEL. */
+    fun openMenu() {
+        if (link == LinkStatus.LINKED && !isListOpen()) sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_SEL)
+    }
+
     /** A page comes as its number ("#24"), a track as "T3": here with its name, as the header and the sidebar have it. */
     private fun nameOfOption(row: Int, name: String): String {
-        if (row < LcpConstants.ROW_KNOB) return name
+        if (row !in LcpConstants.ROW_KNOB until LcpConstants.ROW_ENGINE) return name
         val track = name.removePrefix("T").toIntOrNull()?.takeIf { name.length == 2 && it in 1..8 }
         return when {
             name.startsWith("#") -> name.drop(1).toIntOrNull()?.let { LcpConstants.pageNameFor(it, uiTrack, tracks[instTrack - 1].eng) } ?: name
@@ -542,7 +649,7 @@ class LoomControlEngine(
     /** Firmware that can't tell what a knob can be set to: from what it says of the knob itself, without words. */
     private fun onAskRefused(nowMs: Long) {
         val row = askedRow
-        if (row == LcpConstants.ROW_ENGINE) return say(NEEDS_FIRMWARE, nowMs)
+        if (row >= LcpConstants.ROW_ENGINE) return say(NEEDS_FIRMWARE, nowMs)
         val pr = params.getOrNull(row - LcpConstants.ROW_KNOB) ?: return
         if (pr.relOnly || pr.hi <= pr.lo) return
         options = OptionsUi(row, pr.valRaw - pr.lo, emptyList(), AmountUi(pr.hi - pr.lo, "", ""))
@@ -556,7 +663,7 @@ class LoomControlEngine(
     /** [options] as they are now: a knob's place is where it was last reported, and names left to be counted are. */
     private fun optionsUi(): OptionsUi? {
         val o = options ?: return null
-        val knob = if (o.row == LcpConstants.ROW_ENGINE) null else params.getOrNull(o.row - LcpConstants.ROW_KNOB)
+        val knob = if (o.row >= LcpConstants.ROW_ENGINE) null else params.getOrNull(o.row - LcpConstants.ROW_KNOB)
         val current = if (knob == null) o.current else placeOf(knob)
         if (o.names.isEmpty() || o.names.any { it != "" }) return o.copy(current = current)
         val text = knob?.txt ?: menu?.rows?.getOrNull(o.row)?.value.orEmpty()
@@ -691,7 +798,7 @@ class LoomControlEngine(
         if (susState == SustainState.ARMED) return true
         if (slots.isTiming || notice.isNotEmpty()) return true
         if (recHoldBtn != 0 && !recHoldActive) return true
-        if (pendingPick != null) return true
+        if (pendingPick != null || pickedPage != null) return true
         if (drumFlash.isNotEmpty()) return true
         for (pid in 0 until 16) {
             if (pendingParamDelta[pid] != 0 || knobTouchedUntilMs[pid] > 0L) return true
@@ -714,6 +821,7 @@ class LoomControlEngine(
             options?.let { sendPick(it, pick, nowMs) }
             pendingPick = null
         }
+        tickPages(nowMs)
 
         // 1. Expire active knob touch highlights (900 ms matching FM-1 firmware ui.c touch())
         for (pid in 0 until 16) {
@@ -1488,8 +1596,8 @@ class LoomControlEngine(
                         LcpConstants.ERR_UNSUP -> say(NEEDS_FIRMWARE, nowMs)
                         else -> say("FM-1 refused that (err $st)", nowMs)
                     }
-                } else if (st != 0 && cmd == LcpConstants.CMD_MENU_ROW && ackReq == askReqId) {
-                    onAskRefused(nowMs)
+                } else if (st != 0 && cmd == LcpConstants.CMD_MENU_ROW) {
+                    if (!pageNames.onRefused(ackReq, nowMs) && ackReq == askReqId) onAskRefused(nowMs)
                 } else if (ackReq == undoReqId && cmd == LcpConstants.CMD_UI_NAV) {
                     undoReqId = 0
                     say(
@@ -1500,6 +1608,9 @@ class LoomControlEngine(
                         },
                         nowMs,
                     )
+                } else if (st != 0 && cmd == LcpConstants.CMD_UI_NAV && ackReq == fxReqId) {
+                    fxReqId = 0
+                    sendLcp(LcpConstants.CMD_UI_NAV, LcpConstants.UI_NAV_FX_SENDS) // (earlier firmware: only to that page of FX's)
                 } else if (st != 0 && cmd == LcpConstants.CMD_UI_NAV) {
                     footer = "Global / Arp shortcut needs FM-1 firmware update"
                     uiDirty = true
@@ -2295,6 +2406,10 @@ class LoomControlEngine(
             headerMeter = if (isAuxUi) 0f else headerMeterOf(trackRows[instTrack - 1].meterNormalized),
             headerSectionText = pgSection,
             headerPageText = pgTitle,
+            // (a view of the pads in the header is none of the FM-1's pages)
+            sections = if (linked && padDrum == null && padView != MiddleView.DRUM_SEQ && padView != MiddleView.PATTERNS) sections() else emptyList(),
+            pages = pagesUi(),
+            hasPresets = linked && hasPresets(),
             headerDrum = hdrDrum,
             headerSoundText = hdrSoundTxt,
             headerEngineText = hdrEngTxt,
@@ -2811,7 +2926,7 @@ class LoomControlEngine(
     private fun hasPage(trk0: Int, op: Int): Boolean = when (op) {
         LcpConstants.UI_NAV_ENV, LcpConstants.UI_NAV_LFO -> !isAuxPad8Track(trk0)
         LcpConstants.UI_NAV_ARP -> trk0 != LcpConstants.AUX_WEAVE && trk0 != LcpConstants.AUX_MOD
-        LcpConstants.UI_NAV_FX_SENDS -> trk0 != LcpConstants.AUX_MOD
+        LcpConstants.UI_NAV_FX, LcpConstants.UI_NAV_FX_SENDS -> trk0 != LcpConstants.AUX_MOD
         else -> true
     }
 
@@ -3122,6 +3237,9 @@ class LoomControlEngine(
         undoReqId = 0
         menu = null
         options = null
+        pageNames.forget()
+        pages = PagesUi()
+        pickedPage = null
         menuClosing = 0
         menuTitles.clear()
         for (t in 0 until 8) {
@@ -3852,6 +3970,9 @@ class LoomControlEngine(
         private const val PARAM_DELTA_MIN_INTERVAL_MS = 18L
         private const val FEW_VALUES = 10
         private const val NOTICE_MS = 2500L
+        private const val PAGES_PID = LcpConstants.ROW_PAGES - LcpConstants.ROW_KNOB
+        private const val ASK_MS = 500L // (the names of 126 presets take about as long over Bluetooth)
+        private const val PICKED_MS = 800L
         private const val NEEDS_FIRMWARE = "That needs a newer LOOM-8 Control firmware on the FM-1"
         private const val KIND_MISMATCH = "Can't paste there: kits only go to kits, synths to synths"
 
