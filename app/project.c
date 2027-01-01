@@ -27,8 +27,8 @@ uint8_t proj_par[NALLTRK][NTP] PLAT_POOL;
 patterns_t pats PLAT_POOL;
 uint32_t pat_lock(void) { return plat_lock(); }   /* (pattern.c's page allocator: the interrupt's recording takes pages too) */
 void pat_unlock(uint32_t f) { plat_unlock(f); }
-char user_name[NUSER_PRESETS][NAME_LEN];     /* the user presets' names ("" none) and engines, in RAM; the presets
-                                                  * in the flash (OBJ_UP0, OBJ_UP1: user_preset_get) */
+char user_name[NUSER_PRESETS][NAME_LEN] LOOM_CR;   /* the user presets' names ("" none) and engines, in RAM; the presets
+                                                        * in the flash (OBJ_UP0, OBJ_UP1: user_preset_get) */
 uint8_t user_engine[NUSER_PRESETS];
 char user_kit_name[NUSER_KITS][NAME_LEN];
 uint8_t proj_slot;
