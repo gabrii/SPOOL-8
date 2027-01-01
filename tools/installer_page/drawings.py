@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The site's drawings, as SVG: the logo's threads, the FM-1 wired to a phone and an APC Key 25 MK2, the pattern under them
+"""The site's drawings, as SVG: the logo's spool, the FM-1 wired to a phone and an APC Key 25 MK2, the pattern under them
 (tools/make_installer_pages.py puts them in index.html, whose script plays them)."""
 import re
 
-# the threads of the FM-1's boot splash (app/app.c app_splash, THEMES[THEME_BW] in app/pages.c): the eight tracks' inks
+# the eight tracks' inks, as on the FM-1 (THEMES[THEME_BW] in app/pages.c)
 INKS = ("#ff5caa", "#28ccc0", "#f4c83c", "#6898ff", "#ff8840", "#28af50", "#b288ff", "#d6b088")
 WEFT, TEXT, DIM = "#3a3a40", "#ebebee", "#96969c"
 
@@ -27,22 +27,27 @@ METERS = (3, 1, 4, 2, 3, 1, 2, 0)
 TURNS = (-60, 20, -110, 40, 45, -30, 10, -80)
 
 
-def threads(w, pitch, rows, row):
-    """the eight threads, each as many pieces as the next, every other one a row lower"""
-    return "".join(f'<rect x="{i * pitch}" y="{j * row}" width="{w}" height="{row}" fill="{ink}"/>'
-                   for i, ink in enumerate(INKS) for j in range(rows) if (i + j) & 1)
+# the mark, on a square of 24: a spool with the eight tracks' threads, as the FM-1 shows it when it starts (app/app.c app_splash). (x, y, width,
+# height, its corners' radius, color), each over the one before: a thread goes on under the next ones, for no seam to show between two. The
+# apps' icons are made of it too (tools/make_mark.py)
+def spool(rim=TEXT):
+    return (*((5, y, 14, 21 - y, 0, ink) for y, ink in zip((3, *range(6, 20, 2)), INKS)), (3, 1, 18, 3, 1.2, rim), (3, 20, 18, 3, 1.2, rim))
+
+
+def wound(rim=TEXT):
+    return "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}"' + (f' rx="{r}"' if r else "") + f' fill="{ink}"/>' for x, y, w, h, r, ink in spool(rim))
 
 
 def mark():
-    """the threads alone, for the bar at the top"""
-    return f'<svg viewBox="0 0 53 24" aria-hidden="true">{threads(4, 7, 8, 3)}</svg>'
+    """the spool alone, for the bar at the top"""
+    return f'<svg viewBox="3 1 18 22" aria-hidden="true">{wound()}</svg>'
 
 
 def start(version):
     """the middle of the FM-1's screen as it starts (app/app.c app_splash), with a version"""
     text = lambda y, size, ink, said: f'<text x="120" y="{y}" font-size="{size}" fill="{ink}" text-anchor="middle">{said}</text>'
-    return (f'<svg viewBox="36 62 168 128" aria-hidden="true" font-family="Barlow Semi Condensed, Barlow, sans-serif" font-weight="700">'
-            f'{text(101, 32, TEXT, "LOOM-8")}<g transform="translate(56 120)">{threads(8, 16, 12, 3)}</g>{text(178, 19, TEXT, f"CONTROL {version}")}</svg>')
+    return (f'<svg viewBox="36 24 168 184" aria-hidden="true" font-family="Barlow Semi Condensed, Barlow, sans-serif" font-weight="700">'
+            f'{text(61, 32, TEXT, "SPOOL-8")}<g transform="translate(72 78) scale(4)">{wound()}</g>{text(197, 19, TEXT, version)}</svg>')
 
 
 def cloth():
