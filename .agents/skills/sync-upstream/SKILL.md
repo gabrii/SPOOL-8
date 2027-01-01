@@ -19,7 +19,7 @@ Follow this workflow to pull new commits or releases from `upstream/main` (`char
 
 ## Repository & Submodule Topology
 
-- **Outer repo (`gabrii/fm1-loom-control`):**
+- **Outer repo (`gabrii/SPOOL-8`):**
   - `main`: untouched mirror of `charlesvestal/fm1-loom:main` (`.gitmodules` points to `charlesvestal/fm1-base`).
   - `loom-control`: default fork branch (`.gitmodules` points `base` to `https://github.com/gabrii/fm1-base`).
 - **Submodule (`base/` -> `gabrii/fm1-base`):**
@@ -98,12 +98,12 @@ git submodule update --init --recursive
 - **`app/app.c`:** Keep upstream changes alongside `#include "controller.h"`, `#include "controller.c"`, `ctl_sysex(p, n) || smp_frame(p, n)`, and the 2-strip `C O N T R O L` `app_splash()`.
 - **`app/ui.c`:** Keep all upstream UI/LED/audition improvements while preserving `encoders()`, `ctl_init()`, `ctl_frame()`, `ctl_ext_keys_mask()`, and fork snap-LED behavior.
 - **Keep the difference small:** code only the controller uses lives in `app/controller.c`; in upstream's files only hooks and splits, made in place with upstream's lines and names left where they are. When upstream merges something the fork had early, take upstream's version, except for the tweaks the README says stay a difference of this fork (the list knobs' sliding pill, for one). Check with `git diff --stat upstream/main -- app/ui.c app/pages.c`.
-- **`app/fm1.toml`:** Keep **both** upstream runtime/packer flags **and** fork URLs (`repo`, `install`, `site` pointing to `gabrii/fm1-loom-control`).
+- **`app/fm1.toml`:** Keep **both** upstream runtime/packer flags **and** fork URLs (`repo`, `install`, `site` pointing to `gabrii/SPOOL-8`).
 
 ## 3. Adapt Firmware & Minimal App Compatibility
 
 - Apply any needed adaptations in `app/controller.c` — including bumping `fw_maj, fw_min` in `ctl_emit_hello_reply()` to match the new upstream version and updating `fw == (0, <min>)` assertions in `tests/host/controller_test.py`.
-- Keep `clients/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `LoomControlEngineTest.kt` to match.
+- Keep `clients/` untouched unless required for wire compatibility or new upstream features (e.g. new wire page IDs, engine names, or `kit_note0` changes). If modified, update `README.md` and `SpoolEngineTest.kt` to match.
 
 ### The screen mirror (`app/mirror.h`)
 
@@ -162,7 +162,7 @@ Always report remaining **Flash, Free SRAM, and `.cache_ram` app free** for BOTH
 
 ```sh
 git push -u origin sync-upstream-<ver>
-gh pr create -R gabrii/fm1-loom-control --base loom-control --head sync-upstream-<ver> \
+gh pr create -R gabrii/SPOOL-8 --base loom-control --head sync-upstream-<ver> \
   --title "Sync loom-control with upstream <ver> (<short_sha>)" \
   --body "<summary of upstream commits, any LCP adaptations, Flash/SRAM/cache_ram headroom, and test results>"
 

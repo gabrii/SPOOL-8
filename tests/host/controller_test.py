@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""End-to-end host simulator tests for LOOM Control Protocol (LCP v1) covering T01-T11."""
+"""End-to-end host simulator tests for Live Control Protocol (LCP v1) covering T01-T11."""
 import array
 import io
 import os
@@ -199,7 +199,7 @@ def decode_lcp(frame: bytes) -> dict | None:
 
 
 def run_scenario(script_lines: list[str], keep: dict | None = None) -> tuple[str, list[dict]]:
-    with tempfile.TemporaryDirectory(prefix="loom_ctl_") as td:
+    with tempfile.TemporaryDirectory(prefix="spool_ctl_") as td:
         td_path = Path(td)
         syx_path = td_path / "out.syx"
         xy_path = td_path / "test.xy"
@@ -1894,7 +1894,7 @@ def test_step_length_knob():
 def test_app_names():
     """The Android app calls pages, tracks, engines and a kit's sounds what the firmware calls them."""
     import re
-    kt = (ROOT / "clients/shared/src/commonMain/kotlin/com/example/loom8control/protocol/LcpConstants.kt").read_text()
+    kt = (ROOT / "clients/shared/src/commonMain/kotlin/com/gabrii/spool8/protocol/LcpConstants.kt").read_text()
 
     def names(path, table):
         body = re.search(r"NAMES\(%s, [^,]+,(.*?)\);" % table, (ROOT / path).read_text(), re.S).group(1)

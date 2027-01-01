@@ -1,4 +1,4 @@
-# LOOM-8 Control in a browser
+# SPOOL-8 in a browser
 
 The same app as on Android and the iPhone, as a page: its engine, protocol and screens are [`../shared`](../shared/), in Kotlin,
 compiled to WebAssembly. What is the browser's own (Web MIDI for the cables, Web Bluetooth for the FM-1) is in
@@ -12,7 +12,7 @@ compiled to WebAssembly. What is the browser's own (Web MIDI for the cables, Web
 | **Firefox** on a computer | yes, after its own question | no |
 | **Safari** | no | no |
 
-It is for computers only. On a phone or a tablet the page says so, sends people to [the app](https://gabrii.com/loom/#app) and loads
+It is for computers only. On a phone or a tablet the page says so, sends people to [the app](https://gabrii.com/spool/#app) and loads
 nothing else.
 
 - **The first time**, press `ALLOW MIDI` and say yes to the browser. It remembers that, and links by itself from then on.
@@ -33,7 +33,7 @@ clients/web/build.sh            # clients/web/build/app: files for any web serve
 clients/web/build.sh serve      # and serves it at http://localhost:8018
 ```
 
-`tools/publish_installer.sh` puts it at <https://gabrii.com/loom/app/> with a release's site.
+`tools/publish_installer.sh` puts it at <https://gabrii.com/spool/app/> with a release's site.
 
 The page asks nothing of other servers, and a rule in `index.html` holds it to that. So the symbols that the app's font lacks are a
 font of ours: `tools/gen_app_symbols.py` draws it, and says when a text has one that isn't there yet.

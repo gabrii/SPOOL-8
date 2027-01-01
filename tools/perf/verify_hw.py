@@ -69,7 +69,7 @@ Subcommands:
           zero crashes throughout.
       Zero-SEL unattended restore:
       By default, `save`, `compare`, and `restore-user` build/cache a local
-      restorer package (`build/hw_qa/loom-restorer.fwsc`, compiled from the
+      restorer package (`build/hw_qa/spool-restorer.fwsc`, compiled from the
       fork with `-DFM1B_AUTO_RESTORE=1`) and use it only to load factory packs
       and restore user backups without requiring physical `SEL` presses on the
       FM-1. Tested stock/candidate/release firmwares stay 100% unmodified.
@@ -113,7 +113,7 @@ from pathlib import Path
 
 HARNESS_DIR = Path(__file__).resolve().parent
 FORK_ROOT = HARNESS_DIR.parents[1]
-DEFAULT_RESTORER = FORK_ROOT / "build" / "hw_qa" / "loom-restorer.fwsc"
+DEFAULT_RESTORER = FORK_ROOT / "build" / "hw_qa" / "spool-restorer.fwsc"
 DEFAULT_USER_BACKUP = FORK_ROOT / "build" / "hw_qa" / "session_user_backup.loom8"
 TIERS = {
     "quick": {"only": {"stress", "stacks"}, "preset_steps": 1},
@@ -136,7 +136,7 @@ def set_repo(path: Path) -> None:
     DEFAULT_PACKS = ROOT / "build" / "hw_qa" / "packs"
 PY = sys.executable
 UNMUTE_WAIT = 12.0                              # seconds: the longest echo and reverb tails
-REC_DEVICE = os.environ.get("FM1_AUDIO", "LOOM-8 FM-1")
+REC_DEVICE = os.environ.get("FM1_AUDIO", "")    # (the FM-1's audio input; else found as it connects: rec_device)
 
 GLO_ALL = [
     "Mix", "FX 1", "FX 2", "Master EQ", "Master FX",
@@ -372,6 +372,7 @@ def connect(tries: int = 45):
     for _ in range(tries):
         try:
             _dev = _fr.FM1()
+            rec_device(_dev.name)
             silence()                       # (a restart gave MASTER back to its knob: before anything can play)
             return _dev
         except SystemExit:
@@ -863,14 +864,26 @@ def _sox_available() -> bool:
     return shutil.which("sox") is not None and _gs is not None
 
 
+def rec_device(port: str):
+    """Upstream's LOOM-8 and this fork's SPOOL-8 each give the audio input their USB name. A Mac may keep an older name for the MIDI port, the
+    one it first saw that FM-1 with: there the name is the audio input's own"""
+    global REC_DEVICE
+    if not os.environ.get("FM1_AUDIO"):
+        seen = [port]
+        if sys.platform == "darwin":
+            seen.insert(0, subprocess.run(["system_profiler", "SPAudioDataType"], capture_output=True, text=True).stdout)
+        found = [m[0] for m in (re.search(r"(?:SPOOL|LOOM)-8 (?:SD )?FM-1", s) for s in seen) if m]
+        REC_DEVICE = found[0] if found else "SPOOL-8 FM-1"
+
+
 def record_start(wav_path: Path):
     wav_path.parent.mkdir(parents=True, exist_ok=True)
     driver = "coreaudio" if sys.platform == "darwin" else "alsa"
     p = subprocess.Popen(
         # (sox's own buffer holds 5 ms of the 10 channels: under a build's load it loses samples and stops; this one 150 ms,
         # and four of them in its CoreAudio driver)
-        # (LOOM_REC_EXACT=1: no dither, the samples as they came: two builds compared to the last bit)
-        ["sox", "-q", *(["-D"] if os.environ.get("LOOM_REC_EXACT") else []), "--buffer", "262144", "-t", driver, REC_DEVICE, "-b", "16",
+        # (SPOOL_REC_EXACT=1: no dither, the samples as they came: two builds compared to the last bit)
+        ["sox", "-q", *(["-D"] if os.environ.get("SPOOL_REC_EXACT") else []), "--buffer", "262144", "-t", driver, REC_DEVICE, "-b", "16",
          str(wav_path)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -1808,7 +1821,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_pack = sub.add_parser("pack", help="Generate factory-only dense project backups via loom_host")
-    p_pack.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+    p_pack.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
     p_pack.add_argument("--out", type=Path, default=None)
     p_pack.add_argument("--host", type=Path, default=None)
     p_pack.add_argument("--no-verify", action="store_true")
@@ -1817,13 +1830,13 @@ def main() -> int:
     p_bu = sub.add_parser("backup-user", help="Snapshot user projects/presets once per QA session")
     p_bu.add_argument("file", nargs="?", type=Path, default=DEFAULT_USER_BACKUP,
                       help=f"Output backup path (default: {DEFAULT_USER_BACKUP})")
-    p_bu.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+    p_bu.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
     p_bu.add_argument("--force", action="store_true", help="Allow overwriting an existing backup file")
 
     p_ru = sub.add_parser("restore-user", help="Restore user projects/presets once at end of QA session")
     p_ru.add_argument("file", nargs="?", type=Path, default=DEFAULT_USER_BACKUP,
                       help=f"Backup path to restore (default: {DEFAULT_USER_BACKUP})")
-    p_ru.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+    p_ru.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
     p_ru.add_argument("--restorer", default=None, help="Path to FM1B_AUTO_RESTORE .fwsc")
     p_ru.add_argument("--no-auto-restorer", action="store_true", help="Use manual SEL confirmation instead of auto-restorer")
     p_ru.add_argument("--reflash", default=None, help="Optional .fwsc package to flash after restoring user memory")
@@ -1831,11 +1844,11 @@ def main() -> int:
 
     for name, text in (("silence", "Stop the song and keep MASTER at 0"), ("unmute", "Give MASTER back to its knob, once nothing sounds")):
         p_sil = sub.add_parser(name, help=text)
-        p_sil.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+        p_sil.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
 
     p_save = sub.add_parser("save", help="Profile a DEV firmware on the real FM-1 and save a JSON snapshot")
     p_save.add_argument("out_json", type=Path)
-    p_save.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+    p_save.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
     p_save.add_argument("--label", default=None)
     p_save.add_argument("--pkg", default=None, help=".fwsc package to flash first (omit with --no-flash)")
     p_save.add_argument("--no-flash", action="store_true")
@@ -1850,14 +1863,14 @@ def main() -> int:
     p_save.add_argument("--leave-stress", action="store_true")
     p_save.add_argument("--resume", action="store_true")
     p_save.add_argument("--no-restore", action="store_true", help="Skip restoring backups (use existing projects in slots)")
-    p_save.add_argument("--restorer", default=None, help="Path to FM1B_AUTO_RESTORE .fwsc (default: auto-build/cache build/hw_qa/loom-restorer.fwsc)")
+    p_save.add_argument("--restorer", default=None, help="Path to FM1B_AUTO_RESTORE .fwsc (default: auto-build/cache build/hw_qa/spool-restorer.fwsc)")
     p_save.add_argument("--no-auto-restorer", action="store_true", help="Use manual SEL confirmation instead of auto-restorer")
     p_save.add_argument("--clear-crashes", action="store_true", help="Clear saved crash history before starting")
 
     p_cmp = sub.add_parser("compare", help="Compare two hardware snapshots or profile live against a baseline JSON")
     p_cmp.add_argument("base_json", type=Path)
     p_cmp.add_argument("cand_json", type=Path, nargs="?", default=None)
-    p_cmp.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+    p_cmp.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
     p_cmp.add_argument("--label", default="candidate")
     p_cmp.add_argument("--pkg", default=None)
     p_cmp.add_argument("--no-flash", action="store_true")
@@ -1879,12 +1892,12 @@ def main() -> int:
                        help="Min allowed USB WAV envelope correlation (default: 0.80)")
     p_cmp.add_argument("--allow-ui-diff", action="store_true")
     p_cmp.add_argument("--no-restore", action="store_true")
-    p_cmp.add_argument("--restorer", default=None, help="Path to FM1B_AUTO_RESTORE .fwsc (default: auto-build/cache build/hw_qa/loom-restorer.fwsc)")
+    p_cmp.add_argument("--restorer", default=None, help="Path to FM1B_AUTO_RESTORE .fwsc (default: auto-build/cache build/hw_qa/spool-restorer.fwsc)")
     p_cmp.add_argument("--no-auto-restorer", action="store_true", help="Use manual SEL confirmation instead of auto-restorer")
     p_cmp.add_argument("--clear-crashes", action="store_true", help="Clear saved crash history before starting")
 
     p_rel = sub.add_parser("release-qa", help="Run full automated QA on an unmodified release .fwsc")
-    p_rel.add_argument("--repo", default=os.environ.get("LOOM_REPO"), help="target fm1-loom checkout/worktree")
+    p_rel.add_argument("--repo", default=os.environ.get("SPOOL_REPO"), help="target fm1-loom checkout/worktree")
     p_rel.add_argument("--pkg", default=None)
     p_rel.add_argument("--no-flash", action="store_true")
     p_rel.add_argument("--out", type=Path, default=None)

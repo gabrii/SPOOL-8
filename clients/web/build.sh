@@ -12,7 +12,7 @@ rm -rf build/app
 mkdir -p build
 cp -R ../shared/build/dist/wasmJs/productionExecutable build/app
 rm -f build/app/*.map
-for f in index.html sw.js app.webmanifest loom8control.js; do [ -f "build/app/$f" ] || { echo "no $f in the build"; exit 1; }; done
+for f in index.html sw.js app.webmanifest spool8.js; do [ -f "build/app/$f" ] || { echo "no $f in the build"; exit 1; }; done
 echo "clients/web/build/app: $(du -sh build/app | cut -f1 | tr -d ' '), $(cat build/app/*.wasm build/app/*.js | gzip -9 | wc -c | awk '{printf "%.1f MB", $1 / 1e6}') of it compressed code"
 if [ "$1" = serve ]; then
     echo "http://localhost:${PORT:-8018}/  (Ctrl-C ends it)"

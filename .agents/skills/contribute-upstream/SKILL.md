@@ -17,7 +17,7 @@ Use this skill whenever opening a feature, UX suggestion, bug fix, or optimizati
 > - **Mandatory Main-Agent Review & Sign-Off:** The main/stronger model *(Antigravity main model; Claude Code **Opus**)* MUST personally inspect and sign off on every subagent's exact `git diff`, test outputs, memory deltas, and before/after screenshots before anything is pushed or published.
 > - **Main-Agent PR Ownership:** All PR authoring, framing, opening, and editing MUST be performed by the main/stronger model itself — never delegated to a cheaper subagent.
 >
-> For real-FM-1 QA, use `tools/perf/verify_hw.py` (`backup-user` once at start, `restore-user` once at end via zero-`SEL` `build/hw_qa/loom-restorer.fwsc`, `--tier deep` or same-flash `quick -> deep`). Never enable `FM1B_AUTO_RESTORE` in release builds or upstream PRs.
+> For real-FM-1 QA, use `tools/perf/verify_hw.py` (`backup-user` once at start, `restore-user` once at end via zero-`SEL` `build/hw_qa/spool-restorer.fwsc`, `--tier deep` or same-flash `quick -> deep`). Never enable `FM1B_AUTO_RESTORE` in release builds or upstream PRs.
 
 ## Core Principles
 
@@ -171,7 +171,7 @@ EOF
 
 ### 7. Optional: Dogfooding an Open Upstream PR on Our Fork (`loom-control`)
 
-When the user wants to test an open upstream PR on real hardware alongside LOOM-8 Control:
+When the user wants to test an open upstream PR on real hardware alongside SPOOL-8:
 1. Branch off `origin/loom-control` in `/Users/gab/side/fm1-loom-controller` (`feat/merge-upstream-pr<N>`).
 2. Merge the upstream PR branch cleanly and remove any overlapping fork-only implementation of the same feature so our fork tracks the exact upstream proposal.
 3. Run fork host + LCP + Android + Standard/SD release checks, open & merge the fork PR targeting `loom-control`, and flash the FM-1.

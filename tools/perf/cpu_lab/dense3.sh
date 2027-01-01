@@ -8,7 +8,7 @@ command -v sox >/dev/null || { echo "dense3.sh: no sox in PATH: without the USB 
 O=$1; mkdir -p "$O" && O=$(cd "$O" && pwd); m=$2; shift 2; keep=
 for x in "main=$m" "$@"; do n=${x%%=*}
     "$PY" "$L/../verify_hw.py" save "$O/$n.json" --pkg "${x#*=}" $keep --only stress --no-mirror --out "$O/$n" --label "$n" \
-        --repo "$R" --restorer "$R/build/hw_qa/loom-restorer.fwsc" --packs "$L/../size_lab/fm1-packs" --no-backup \
+        --repo "$R" --restorer "$R/build/hw_qa/spool-restorer.fwsc" --packs "$L/../size_lab/fm1-packs" --no-backup \
         > "$O/$n.log" 2>&1 </dev/null || { echo "$n: failed ($O/$n.log)"; tail -3 "$O/$n.log"; continue; }
     keep=--no-restore                              # (the songs are on it now)
     [ "$n" = main ] || "$PY" "$L/tab.py" "$O/main.json" "$O/$n.json"

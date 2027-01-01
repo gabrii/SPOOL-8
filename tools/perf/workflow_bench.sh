@@ -5,7 +5,7 @@
 #   tools/perf/workflow_bench.sh [--repo PATH] [--asan]
 set -eu
 HARNESS_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_DIR="${LOOM_REPO:-$(cd "$HARNESS_DIR/../.." && pwd)}"
+REPO_DIR="${SPOOL_REPO:-$(cd "$HARNESS_DIR/../.." && pwd)}"
 ASAN=0
 while [ $# -gt 0 ]; do
     case "$1" in

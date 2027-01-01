@@ -39,5 +39,5 @@ def wrapped(slot, name, secs, out, has_prof=True, record=True):
     print("    blocks", c[0], "functions", len(prof[name]["tab"]), flush=True)
     return r
 vh.play_slot = wrapped
-vh.collect_profile(a.out.with_suffix(".hw.json"), a.out.stem, a.pkg, a.out.with_suffix(""), L / "fm1-packs", a.only, not a.no_record, False, False, False, False, a.no_restore, str(R / "build/hw_qa/loom-restorer.fwsc"))
+vh.collect_profile(a.out.with_suffix(".hw.json"), a.out.stem, a.pkg, a.out.with_suffix(""), L / "fm1-packs", a.only, not a.no_record, False, False, False, False, a.no_restore, str(R / "build/hw_qa/spool-restorer.fwsc"))
 a.out.write_text(json.dumps(prof))

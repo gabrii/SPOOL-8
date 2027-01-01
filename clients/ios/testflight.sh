@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Build the iPhone app, sign it with your team and upload it to App Store Connect, for TestFlight.
 #   clients/ios/testflight.sh             build and upload
-#   clients/ios/testflight.sh --build     only build and sign: build/testflight/LoomControl.xcarchive
+#   clients/ios/testflight.sh --build     only build and sign: build/testflight/Spool8.xcarchive
 # It takes the Apple Developer Program, its account in Xcode (Settings -> Accounts), its team in Local.xcconfig, and the app's
 # entry in App Store Connect. The version is Config.xcconfig's; App Store Connect's next build number is taken if that one is used.
 set -e
@@ -17,9 +17,9 @@ run() {                                                 # (its log only when it 
     xcodebuild "$@" -allowProvisioningUpdates > "$log" 2>&1 || { grep -E "error:|\*\* " "$log" | sort -u || tail -40 "$log"; echo "log: $log"; exit 1; }
 }
 xcodegen --quiet
-run archive -project LoomControl.xcodeproj -scheme LoomControl -configuration Release -destination "generic/platform=iOS" \
-    -derivedDataPath build/derived -archivePath "$WORK/LoomControl.xcarchive" archive
-APP="$WORK/LoomControl.xcarchive/Products/Applications/LoomControl.app"
+run archive -project Spool8.xcodeproj -scheme Spool8 -configuration Release -destination "generic/platform=iOS" \
+    -derivedDataPath build/derived -archivePath "$WORK/Spool8.xcarchive" archive
+APP="$WORK/Spool8.xcarchive/Products/Applications/Spool8.app"
 [ -f "$APP/PrivacyInfo.xcprivacy" ] || { echo "no PrivacyInfo.xcprivacy in the app: App Store Connect refuses it"; exit 1; }
 echo "built $(plutil -extract CFBundleIdentifier raw "$APP/Info.plist") $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist") ($(plutil -extract CFBundleVersion raw "$APP/Info.plist"))"
 [ "$1" != --build ] || exit 0
@@ -34,5 +34,5 @@ cat > "$WORK/export.plist" <<'P'
 	<key>manageAppVersionAndBuildNumber</key><true/>
 </dict></plist>
 P
-run upload -exportArchive -archivePath "$WORK/LoomControl.xcarchive" -exportOptionsPlist "$WORK/export.plist" -exportPath "$WORK/export"
+run upload -exportArchive -archivePath "$WORK/Spool8.xcarchive" -exportOptionsPlist "$WORK/export.plist" -exportPath "$WORK/export"
 echo "uploaded: it shows in App Store Connect -> TestFlight once Apple has processed it"

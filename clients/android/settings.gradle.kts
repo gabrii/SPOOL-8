@@ -23,7 +23,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "loom8-control"
+rootProject.name = "spool8"
 include(":app")
 include(":shared")
 project(":shared").projectDir = file("../shared")

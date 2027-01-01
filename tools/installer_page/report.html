@@ -1,0 +1,114 @@
+<!-- Report an issue: the tab at the side of every page and its dialog, which opens GitHub's page for a new issue with the synth, the
+     device and the firmware's version filled in. tools/make_installer_pages.py puts it at the end of each page, LOOM-8's own too, so its
+     styles are all here. The tab stays within the pages' margins (24px), for it to cover nothing. -->
+<style>
+  .report-tab { position: fixed; right: env(safe-area-inset-right, 0px); top: 50%; translate: 0 -50%; z-index: 3; box-sizing: border-box; width: 21px; margin: 0; padding: .85rem 0;
+                writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; white-space: nowrap; font: 600 .8125rem/1 "Barlow", "Helvetica Neue", Arial, sans-serif;
+                background: var(--card); color: var(--ink); border: 1px solid var(--muted); border-right: 0; border-radius: 9px 0 0 9px; cursor: pointer; }
+  .report-tab::before { content: ""; position: absolute; inset: 0 0 0 -4px; }                                                /* (24px to press) */
+  .report-tab:hover { color: var(--accent); border-color: currentColor; }
+  .report-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
+  html:is(.busy, :has(dialog[open])) .report-tab { visibility: hidden; }
+  @media (min-width: 76rem) { .report-tab { width: 32px; font-size: .95rem; } }
+  @media print { .report-tab { display: none; } }
+
+  #report, #report * { box-sizing: border-box; }
+  #report { width: min(30rem, calc(100vw - 32px)); padding: 0; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink);
+            font: 400 1.0625rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
+  #report::backdrop { background: rgb(0 0 0 / .6); }
+  #report form { padding: 1.6rem; }
+  #report h2 { font: 700 1.5rem/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; margin: 0 0 1rem; padding: 0; border: 0; }
+  #report p { margin: 0; max-width: none; text-wrap: pretty; }
+  #report .field { position: relative; margin-top: 1.1rem; }
+  #report .name { display: flex; align-items: center; gap: .5rem; min-height: 1.75rem; margin-bottom: .3rem; }
+  #report label { font-weight: 600; }
+  #report select { appearance: none; display: block; width: 100%; margin: 0; padding: .7rem 2.6rem .7rem .9rem; font: 400 1.0625rem/1.4 "Barlow", "Helvetica Neue", Arial, sans-serif;
+                   color: var(--ink); border: 1px solid var(--muted); border-radius: 10px; text-overflow: ellipsis; cursor: pointer;
+                   background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%238a8a92' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .9rem center / .75rem; }
+  #report select:user-invalid { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+  #report :is(button, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #report .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 1.6rem; }
+  #report .row button { font: 600 1.0625rem/1.2 "Barlow", "Helvetica Neue", Arial, sans-serif; margin: 0; padding: .85rem 1.3rem; border: 0; border-radius: 10px; background: #ff5caa; color: #101014; cursor: pointer; }
+  #report .row .plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule); }
+  #report .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* how to find the version: over the fields above it, which are chosen by then, and not over its own */
+  #report .tip { position: relative; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: 0; padding: 0; border: 1px solid var(--muted); border-radius: 50%; background: none; color: var(--ink);
+                 font: 600 1rem/1 "Barlow", "Helvetica Neue", Arial, sans-serif; cursor: help; }
+  #report .tip::before { content: ""; position: absolute; inset: -8px; }
+  #report .told { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(100% + 6px); display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: .8rem 1rem .8rem .8rem;
+                  border: 1px solid #4a4a52; border-radius: 12px; background: #000; color: #ebebee; font-size: 1rem; line-height: 1.45; }
+  #report .told::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }                     /* (for the mouse to go over to it) */
+  #report .told svg { display: block; width: 100%; height: auto; border: 1px solid #34343c; border-radius: 6px; }
+  #report [hidden] { display: none; }
+  @media (max-width: 30rem) { #report .told { grid-template-columns: 6rem minmax(0, 1fr); gap: .8rem; } }
+  @media (hover: none) and (pointer: coarse) { html:has(#report[open]) { overflow: hidden; } }
+</style>
+<button class="report-tab" type="button" aria-haspopup="dialog">Report an issue</button>
+<dialog id="report" aria-labelledby="report-h">
+  <form method="dialog">
+    <h2 id="report-h">Report an issue</h2>
+    <p>Next opens a new issue on GitHub with these filled in. You write the rest there, so you need a GitHub account.</p>
+    <div class="field">
+      <div class="name"><label for="report-synth">Synth</label></div>
+      <select id="report-synth" required>
+        <option value="">Choose…</option>
+        <option value="ours">FM-1 with {{PRODUCT}}</option>
+        <option value="ours">FM-1 with {{PRODUCT}} SD</option>
+        <option value="other">FM-1 with another firmware</option>
+      </select>
+    </div>
+    <div class="field">
+      <div class="name"><label for="report-place">Where it happened</label></div>
+      <select id="report-place" required>
+        <option value="">Choose…</option>
+        <option>Android phone</option>
+        <option>Android tablet</option>
+        <option>iPhone</option>
+        <option>iPad</option>
+        <option value="Browser app">The app in a computer's browser</option>
+        <option value="FM-1">Only on the FM-1</option>
+        <option value="Website">This website or its installer</option>
+      </select>
+    </div>
+    <div class="field" id="report-ours">
+      <div class="name"><label for="report-version">Firmware version</label><button class="tip" type="button" aria-label="How to find the version" aria-describedby="report-told">?</button></div>
+      <select id="report-version" required>
+        <option value="">Choose…</option>
+        {{VERSIONS}}
+        <option>I don't know</option>
+      </select>
+      <div class="told" id="report-told" role="tooltip" hidden>{{START}}<p>Turn the FM-1 off and on. The version is on its screen for a moment, under the threads. In 0.47-3 and older, it's after the word CONTROL.</p></div>
+    </div>
+    <div class="row"><button class="plain" type="button">Close</button><button>Next<span class="sr"> (opens GitHub in a new tab)</span></button></div>
+  </form>
+</dialog>
+<script type="module">
+/*REPORT*/
+const dialog = document.getElementById("report"), [synth, place, version] = dialog.querySelectorAll("select");
+const tip = dialog.querySelector(".tip"), told = document.getElementById("report-told"), name = (select) => select.selectedOptions[0].text;
+document.querySelector(".report-tab").addEventListener("click", () => {
+  place.value ||= deviceOf(navigator.userAgent, navigator.maxTouchPoints, Math.min(screen.width, screen.height));
+  dialog.showModal();
+});
+dialog.querySelector(".plain").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+/* (another firmware's version isn't one of these) */
+synth.addEventListener("change", () => { document.getElementById("report-ours").hidden = version.disabled = synth.value === "other"; });
+dialog.querySelector("form").addEventListener("submit", () => {
+  open(newIssue("{{REPO}}", { synth: name(synth), place: name(place), tag: place.value, firmware: version.disabled ? null : name(version) }), "_blank", "noopener");
+});
+
+/* the "?": under the mouse, with the focus, or pressed (again, or anywhere else: away). Escape closes it first, and then the dialog */
+let was = false;
+const show = (on) => { told.hidden = !on; };
+for (const e of [tip, told]) {
+  e.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") show(true); });
+  e.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !told.contains(ev.relatedTarget) && !tip.contains(ev.relatedTarget)) show(false); });
+}
+tip.addEventListener("pointerdown", (e) => { was = e.pointerType !== "mouse" && !told.hidden; });
+tip.addEventListener("click", () => { tip.focus(); show(!was); was = false; });          /* (Safari doesn't focus a button that is pressed) */
+tip.addEventListener("focus", () => show(true));
+tip.addEventListener("blur", () => show(false));
+dialog.addEventListener("close", () => show(false));
+dialog.addEventListener("keydown", (e) => { if (e.key === "Escape" && !told.hidden) { e.preventDefault(); show(false); } });
+</script>

@@ -1,13 +1,13 @@
 ---
 name: build-android-apk
 description: >-
-  Build, test, verify, sign, and install the LOOM-8 Control Android companion app APK
+  Build, test, verify, sign, and install the SPOOL-8 Android companion app APK
   (clients/android/) directly from the CLI without needing Android Studio. Use when
   making Kotlin/Compose changes alongside firmware changes, running Android unit tests,
   installing over ADB, or building debug/release APKs.
 ---
 
-# Build, Sign & Install the LOOM-8 Control Android APK
+# Build, Sign & Install the SPOOL-8 Android APK
 
 The companion app's engine, protocol and screens are in `clients/shared/` (Kotlin Multiplatform, the same for Android and iPhone); `clients/android/` is the Android app around them and the Gradle project of both. It builds completely from the CLI with Gradle, OpenJDK 21, and the installed Android SDK — allowing one agent session to edit both firmware (`app/controller.c`) and app (`clients/`) together in lockstep. The iPhone app: `clients/ios/README.md`.
 
@@ -27,7 +27,7 @@ export ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name zipalign |
 
 ## 1. Run Unit Tests
 
-Always run the unit tests (they are in `clients/shared/src/commonTest/`; `testDebugUnitTest` runs them on the JVM, `:shared:iosSimulatorArm64Test` as iPhone code) after modifying protocol constants (`LcpConstants.kt`) or engine logic (`LoomControlEngine.kt`):
+Always run the unit tests (they are in `clients/shared/src/commonTest/`; `testDebugUnitTest` runs them on the JVM, `:shared:iosSimulatorArm64Test` as iPhone code) after modifying protocol constants (`LcpConstants.kt`) or engine logic (`SpoolEngine.kt`):
 
 ```sh
 cd /Users/gab/side/fm1-loom-controller/clients/android
@@ -51,7 +51,7 @@ ADB=/Users/gab/Library/Android/sdk/platform-tools/adb
 "$ADB" devices -l
 SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 "$ADB" -s "$SERIAL" install -r clients/android/app/build/outputs/apk/debug/app-debug.apk
-"$ADB" -s "$SERIAL" shell am start -n com.gabrii.loom8control/com.example.loom8control.MainActivity
+"$ADB" -s "$SERIAL" shell am start -n com.gabrii.spool8/.MainActivity
 ```
 
 *(If the user provides an explicit IP:port instead, run `"$ADB" connect <ip>:<port>` first, then install to `<ip>:<port>`.)*
@@ -60,7 +60,7 @@ SERIAL=$("$ADB" devices | awk '$2=="device"{print $1; exit}')
 
 Before a release or milestone bump, update **all three**:
 1. `versionCode` and `versionName` in `clients/android/app/build.gradle.kts`
-2. The matching footer version string in `clients/shared/src/commonMain/kotlin/com/example/loom8control/ui/ConnectionSettingsSheet.kt`
+2. The matching footer version string in `clients/shared/src/commonMain/kotlin/com/gabrii/spool8/ui/ConnectionSettingsSheet.kt`
 3. `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `clients/ios/Config.xcconfig` (the iPhone app's)
 
 Then build the R8-minified release APK:
@@ -72,7 +72,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease --console=pla
 # clients/android/app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-### Signing for Distribution (`loom-control-<ver>.apk`)
+### Signing for Distribution (`spool-8-<ver>.apk`)
 
 **Start the release app once before publishing it** (emulator or phone): R8 has broken it at its start while the build, the unit tests and the debug app were all fine (`clients/android/app/keep-rules.pro` says how).
 
@@ -95,7 +95,7 @@ SIGNED=app/build/outputs/apk/release/app-release.apk
   --ks "$HOME/Untitled.jks" \
   --out "$SIGNED" \
   "$ALIGNED"
-# (Pass --ks-key-alias <alias> and --ks-pass env:LOOM_KS_PASS for non-interactive signing,
+# (Pass --ks-key-alias <alias> and --ks-pass env:SPOOL_KS_PASS for non-interactive signing,
 # or sign via Android Studio: Build -> Generate Signed App Bundle / APK.)
 ```
 

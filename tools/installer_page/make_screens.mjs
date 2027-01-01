@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MPL-2.0
 // screens.json: the FM-1's screens that the site plays (screens.js), as the companion app draws them. The firmware's
-// simulator plays a song on each of them with the mirror on (app/host_mirror.h, LOOM_MIRROR_REC), and the browser's build
+// simulator plays a song on each of them with the mirror on (app/host_mirror.h, SPOOL_MIRROR_REC), and the browser's build
 // of the app's core makes of it what it does in the app: lists of shapes and letters (clients/mirror/core/gfx_list.h).
 //   ./build.sh --host && python3 clients/mirror/build.py test steps && node tools/installer_page/make_screens.mjs
 import { execFileSync } from "node:child_process";
@@ -68,7 +68,7 @@ const parts = [], known = new Map();                  // (a region is kept once,
 const screens = SCREENS.map(({ name, go, at }) => {
   const script = path.join(dir, `${name}.xy`), rec = path.join(dir, `${name}.rec`);
   fs.writeFileSync(script, `wait 300\n${SONG}\n${MORE}${go}\nwait 1000\ntap PLAY\nwait ${LOOP * 5}\n`);
-  execFileSync(path.join(ROOT, "app/build/host/loom_host"), [script, dir], { env: { ...process.env, LOOM_MIRROR: lib, LOOM_MIRROR_REC: rec }, stdio: "ignore" });
+  execFileSync(path.join(ROOT, "app/build/host/loom_host"), [script, dir], { env: { ...process.env, SPOOL_MIRROR: lib, SPOOL_MIRROR_REC: rec }, stdio: "ignore" });
   const frames = pictures(rec, module).map((regions) => regions.map((r) => {
     const key = r.join();
     if (!known.has(key)) known.set(key, parts.push(r) - 1);

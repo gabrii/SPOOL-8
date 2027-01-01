@@ -104,7 +104,7 @@ fi
 run host-build sh build.sh --host
 run pan "$PY" tests/host/pan_test.py $B/host/loom_host $OUT/pan    # (both ends of a track's pan: #170)
 run core2-handoff "$PY" tests/host/c2_test.py $B/host/loom_host
-. tests/fork_tests.sh   # (LOOM-8 Control's own: LCP, its BLE transport)
+. tests/fork_tests.sh   # (SPOOL-8's own: LCP, its BLE transport)
 run lookahead sh tests/host/lookahead_test.sh    # (needs the simulator just built)
 run chordhead-speak sh tests/host/chordhead_speak.sh
 run chordline sh tests/host/chordline.sh

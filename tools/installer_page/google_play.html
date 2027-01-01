@@ -1,0 +1,47 @@
+<!-- joining Google Play's test, as TestFlight's above: on the phone itself a button for each step, and on a computer links, with the
+     code of the app's page to scan. Here only while GOOGLE_PLAY_TEST is set (tools/make_installer_pages.py) -->
+<style>
+  #playtest { padding: 0; --track: #28ccc0; }
+  #playtest form { padding: 1.6rem; }
+  #playtest form > p { margin: 1.2rem 0 0; }
+  #playtest h2 + p { margin: 0; }
+</style>
+<dialog id="playtest" aria-labelledby="pth">
+  <form method="dialog">
+    <h2 id="pth">Get it on your Android phone or tablet</h2>
+    <p>The app is in a test on Google Play, free and open to everyone.</p>
+    <ol class="join">
+      <li><span class="tag" aria-hidden="true">1</span><div>
+        <p class="there">Join the testers' group, with the Google account of your Play Store.</p>
+        <p class="here"><a href="{{PLAY_GROUP}}" target="_blank" rel="noopener">Join the testers' group<span class="sr"> (opens in a new tab)</span></a>, with the Google account of your phone's Play Store.</p>
+        <a class="button" href="{{PLAY_GROUP}}" target="_blank" rel="noopener">Join the group<span class="sr"> (opens in a new tab)</span></a>
+      </div></li>
+      <li><span class="tag" aria-hidden="true">2</span><div>
+        <p class="there">Come back here and accept the test, with the same account.</p>
+        <p class="here"><a href="{{PLAY_TEST}}" target="_blank" rel="noopener">Accept the test<span class="sr"> (opens in a new tab)</span></a>, with the same account.</p>
+        <a class="button" href="{{PLAY_TEST}}" target="_blank" rel="noopener">Accept the test<span class="sr"> (opens in a new tab)</span></a>
+      </div></li>
+      <li><span class="tag" aria-hidden="true">3</span><div>
+        <p class="there">Come back once more and install it. If it isn't there yet, try again in a few minutes.</p>
+        <a class="button" href="{{PLAY_PAGE}}" target="_blank" rel="noopener">Open Google Play<span class="sr"> (opens in a new tab)</span></a>
+        <div class="here">
+          <p>Install it on the phone: scan this with its camera, or open <a href="{{PLAY_PAGE}}" target="_blank" rel="noopener">its page on Google Play<span class="sr"> (opens in a new tab)</span></a>. If it isn't there yet, try again in a few minutes.</p>
+          {{PLAY_QR}}
+        </div>
+      </div></li>
+    </ol>
+    <p>Please stay in the test for at least 14 days: Google wants 12 testers for that long before the app can be in the store.</p>
+    <p class="small">Or <a href="{{APK}}">download the APK</a>, without Google Play.</p>
+    <div class="row"><button class="plain">Close</button></div>
+  </form>
+</dialog>
+<script type="module">
+/* Android's button says first how to join (in a new tab, or without this script, it is the test itself) */
+const dialog = document.getElementById("playtest");
+document.querySelector('.store[href="{{PLAY_TEST}}"]').addEventListener("click", (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  dialog.showModal();
+});
+dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+</script>

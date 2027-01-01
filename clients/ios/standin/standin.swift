@@ -82,8 +82,8 @@ func controlHeard(_ b: [UInt8]) {
 var ports = [MIDIEndpointRef]()
 func plug() {
     if !ports.isEmpty { return }
-    fm1Out = source("LOOM-8 FM-1"); keysOut = source("APC Key 25 mk2"); controlOut = source("APC Key 25 mk2")
-    ports = [fm1Out, keysOut, controlOut, destination("LOOM-8 FM-1", fm1Heard),
+    fm1Out = source("SPOOL-8 FM-1"); keysOut = source("APC Key 25 mk2"); controlOut = source("APC Key 25 mk2")
+    ports = [fm1Out, keysOut, controlOut, destination("SPOOL-8 FM-1", fm1Heard),
              destination("APC Key 25 mk2") { say("app -> apc KEYS \(hex($0))") }, destination("APC Key 25 mk2", controlHeard)]
 }
 func unplug() { ports.forEach { MIDIEndpointDispose($0) }; ports = [] }

@@ -23,7 +23,7 @@ What it does:
      the song, a crash, against the host's model of the same project (manifest.json's project_model); the
      readings to build/demos/device/load_<song>.csv, the table to build/demos/device/device_load.txt;
   6. restores before.loom8 and flashes --normal PKG (if given); the FM-1 is left on its own projects.
---record: each song's USB audio recorded (sox, the FM-1 as a Mac audio input: FM1_AUDIO, default "LOOM-8 FM-1")
+--record: each song's USB audio recorded (sox, the FM-1 as a Mac audio input: FM1_AUDIO, default "SPOOL-8 FM-1")
 with Setup's USB AUDIO full and MASTER at 0 (the speaker silent), into build/demos/device/rec_<song>.wav and scanned for breaks (tools/demos/glitch_scan.py). --quiet: nothing asked
 while a song plays (the Debug page read once it has played), as a player has it.
 Run tools/demos/device_projects.py first (the banks, backups and manifest). Never switch Setup > CORES meanwhile.
@@ -51,7 +51,7 @@ import loom_samples as ls  # noqa: E402
 import perf_read as pr  # noqa: E402
 
 PY = sys.executable
-REC_DEVICE = os.environ.get("FM1_AUDIO", "LOOM-8 FM-1")   # (--record: the FM-1's name as a Mac audio input)
+REC_DEVICE = os.environ.get("FM1_AUDIO", "SPOOL-8 FM-1")   # (--record: the FM-1's name as a Mac audio input)
 TOOLS = ROOT / "base" / "tools"
 d = None
 

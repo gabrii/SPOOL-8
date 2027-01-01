@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The site's drawings, as SVG: the logo's threads, the FM-1 wired to a phone and an APC Key 25 MK2, the pattern under them
+"""The site's drawings, as SVG: the logo's thread, the FM-1 wired to a phone and an APC Key 25 MK2, the pattern under them
 (tools/make_installer_pages.py puts them in index.html, whose script plays them)."""
+import math
 import re
 
-# the threads of the FM-1's boot splash (app/app.c app_splash, THEMES[THEME_BW] in app/pages.c): the eight tracks' inks
+# the eight tracks' inks, as on the FM-1 (THEMES[THEME_BW] in app/pages.c)
 INKS = ("#ff5caa", "#28ccc0", "#f4c83c", "#6898ff", "#ff8840", "#28af50", "#b288ff", "#d6b088")
 WEFT, TEXT, DIM = "#3a3a40", "#ebebee", "#96969c"
 
@@ -27,15 +28,56 @@ METERS = (3, 1, 4, 2, 3, 1, 2, 0)
 TURNS = (-60, 20, -110, 40, 45, -30, 10, -80)
 
 
-def threads(w, pitch, rows, row):
-    """the eight threads, each as many pieces as the next, every other one a row lower"""
-    return "".join(f'<rect x="{i * pitch}" y="{j * row}" width="{w}" height="{row}" fill="{ink}"/>'
-                   for i, ink in enumerate(INKS) for j in range(rows) if (i + j) & 1)
+# the mark: the eight tracks' threads of LOOM-8's start screen, each in pieces and a piece lower or higher than the next, wound into one. Its
+# loose end comes along the top to the first line, and each line goes on round a corner into the next one. The FM-1 draws its own as it
+# starts (app/app.c app_splash); the apps' icons are made of this one (tools/make_mark.py)
+WOUND = (INKS[6], *INKS[:6], INKS[7])
+PIECE_W, PIECE_H, LINE, ROWS = 4, 3, 7, 8
+THREAD, CORNER, TOP = 1.5, 2.65, 6.1                     # (the thread's width, its corners' outer radius; the pieces begin TOP down)
+MARK_W, MARK_H = 7 * LINE + PIECE_W, TOP + ROWS * PIECE_H
+
+
+def turn(x, y, r, a, b):
+    """points along a round corner about (x, y), from angle a to b, in quarters"""
+    return [(x + r * math.cos(math.pi / 2 * (a + (b - a) * k / 8)), y + r * math.sin(math.pi / 2 * (a + (b - a) * k / 8))) for k in range(9)]
+
+
+def shapes():
+    """(color, its points) of each, on MARK_W by MARK_H: the thread, then the pieces over it"""
+    t, r, q = THREAD, CORNER, CORNER - THREAD
+    wave = [(r + (MARK_W - r) * k / 32, 1 - math.cos(1.6 * math.pi * k / 32)) for k in range(33)]     # (four fifths of a wave)
+    out = [(WOUND[0], [(0, TOP + 1), *turn(r, r, r, 2, 3), *wave, *((x, y + t) for x, y in reversed(wave)), *turn(r, r, q, 3, 2), (t, TOP + 1)])]
+    for i, ink in enumerate(WOUND[:-1]):
+        x, to = i * LINE + PIECE_W - t, (i + 1) * LINE + .1
+        link = [(x, PIECE_H + 1), *turn(x + r, r, r, 2, 3), (to, 0), (to, t), *turn(x + r, r, q, 3, 2), (x + t, PIECE_H + 1)]
+        out.append((ink, [(px, TOP + py if i % 2 else MARK_H - py) for px, py in link]))
+    for i, ink in enumerate(WOUND):
+        for j in range(i % 2, ROWS, 2):
+            x, y = i * LINE, TOP + j * PIECE_H
+            out.append((ink, [(x, y), (x + PIECE_W, y), (x + PIECE_W, y + PIECE_H), (x, y + PIECE_H)]))
+    return out
+
+
+def outline(points, left=0, top=0, scale=1):
+    """points as a path's d"""
+    n = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
+    return "M" + "L".join(f"{n(left + x * scale)},{n(top + y * scale)}" for x, y in points) + "Z"
+
+
+def wound():
+    return "".join(f'<path d="{outline(points)}" fill="{ink}"/>' for ink, points in shapes())
 
 
 def mark():
-    """the threads alone, for the bar at the top"""
-    return f'<svg viewBox="0 0 53 24" aria-hidden="true">{threads(4, 7, 8, 3)}</svg>'
+    """the mark alone, for the bar at the top"""
+    return f'<svg viewBox="0 0 {MARK_W} {MARK_H:g}" aria-hidden="true">{wound()}</svg>'
+
+
+def start(version):
+    """the middle of the FM-1's screen as it starts (app/app.c app_splash), with a version"""
+    text = lambda y, size, ink, said: f'<text x="120" y="{y}" font-size="{size}" fill="{ink}" text-anchor="middle">{said}</text>'
+    return (f'<svg viewBox="28 24 184 188" aria-hidden="true" font-family="Barlow Semi Condensed, Barlow, sans-serif" font-weight="700">'
+            f'{text(61, 32, TEXT, "SPOOL-8")}<g transform="translate(40.5 80) scale(3)">{wound()}</g>{text(200, 19, TEXT, version)}</svg>')
 
 
 def cloth():

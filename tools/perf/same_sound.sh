@@ -7,7 +7,7 @@
 # same_sound.sh make REF TREE [COMMIT]: makes REF (a folder) from TREE, once a campaign, from the untouched tree.
 #
 # It says nothing of what only the FM-1 compiles (#if FM_CX, code in RAM, tools/loops.py's loops): record there as well
-# (LOOM_REC_EXACT=1 verify_hw.py save .., cpu_lab/exact.py). A tour or scenario that a fix is meant to change differs too:
+# (SPOOL_REC_EXACT=1 verify_hw.py save .., cpu_lab/exact.py). A tour or scenario that a fix is meant to change differs too:
 # compare with the reference tree plus that fix.
 set -u; H=$(cd "$(dirname "$0")" && pwd); PY=${PYTHON:-python3}; make=; [ "${1:-}" = make ] && { make=1; shift; }
 [ $# -ge 2 ] || { sed -n 2,14p "$0" | cut -c3-; exit 2; }

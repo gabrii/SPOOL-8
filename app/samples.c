@@ -245,7 +245,7 @@ static int smp_frame(const uint8_t *p, uint32_t n)
     cmd = p[3], a = p + 4, na = n - 4u;              /* the command, its arguments */
     rp_start(cmd);
     switch (cmd) {
-    case SB_INFO: {
+    case SB_INFO: {                                  /* (SPOOL-8 too: the samples page finds the FM-1 by this name) */
 #if LOOM_CARD
         const char *nm = "LOOM-8 SD " APP_VERSION;   /* (the samples page sends the card build to its own page) */
 #else

@@ -18,7 +18,9 @@ extern const int16_t SYNC_MS[16];
 #include "dsp/synth.h"
 #include "dsp/fx.h"
 
-#define APP_NAME "LOOM-8"
+#define APP_NAME "SPOOL-8"
+#define ANN_NAME "LOOM-8 " APP_VERSION  /* its answer to a HELLO over USB, never on a screen: upstream's pages find the FM-1 by this
+                                         * name and by SB_INFO's (samples.c), so both stay */
 #define APP_BLOCK 256u                  /* frames a render (5.8 ms): fm1-base's USB audio input takes 256-frame halves
                                          * at most (felucca-bsp usb.c); LOOM-8's own platform had 512-frame halves,
                                          * each rendered as two 256-frame calls, which is what the simulator always did */

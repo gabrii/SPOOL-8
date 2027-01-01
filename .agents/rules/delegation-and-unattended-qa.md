@@ -17,7 +17,7 @@ Split work by complexity using **fresh single-use cheaper subagents** rather tha
 
 ## 2. Fork vs. Upstream PR Discipline
 
-- **Own fork (`gabrii/fm1-loom-control` & `gabrii/fm1-base`):**
+- **Own fork (`gabrii/SPOOL-8` & `gabrii/fm1-base`):**
   - Never push directly to `loom-control` — always open a PR targeting `loom-control` (even when self-merging right away, so every batch of changes keeps clean PR context/history).
   - Never commit accidental `app/web/install/firmware.json` or `app/web/install/card/firmware.json` rewrites produced by `./build.sh --release` unless explicitly publishing a release.
   - Keep personal fork-only UX tweaks documented in `README.md` (`Firmware UX Enhancements (Non-LCP)`), and keep firmware LCP, Android app, Visual Guide, tests, and `README.md` in sync.
@@ -30,7 +30,7 @@ Split work by complexity using **fresh single-use cheaper subagents** rather tha
 ## 3. Zero-`SEL` Unattended FM-1 Backup, Restore & Flash-Wear Minimization
 
 - **Never ask the user to press physical `SEL` on the FM-1** to confirm USB backup restores during QA, optimization, or flashing loops.
-- Always use `build/hw_qa/loom-restorer.fwsc` (built from this fork with `-DFM1B_AUTO_RESTORE=1`, auto-built/cached by `tools/perf/verify_hw.py`) exclusively for loading factory packs and restoring user backups over USB without human intervention.
+- Always use `build/hw_qa/spool-restorer.fwsc` (built from this fork with `-DFM1B_AUTO_RESTORE=1`, auto-built/cached by `tools/perf/verify_hw.py`) exclusively for loading factory packs and restoring user backups over USB without human intervention.
 - Keep tested stock, candidate, and release firmwares **100% unmodified** (never enable `FM1B_AUTO_RESTORE` in release builds or upstream PRs), and never pass `--no-auto-restorer` unless explicitly asked.
 - **Session-scoped backup:** Run `tools/perf/verify_hw.py backup-user` **once** at campaign start (refuses to overwrite an existing backup unless `--force` is passed so real user projects can never be clobbered); pass `--no-backup` on all intermediate runs; run `tools/perf/verify_hw.py restore-user` **once** at campaign end.
 - **Single-flash tier escalation:** Default to `--tier deep` for pre-PR and release sign-off. When changes are risky or uncertain, escalate **on the same flash** before switching firmware:

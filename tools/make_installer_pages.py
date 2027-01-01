@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""LOOM-8 Control's site, https://gabrii.com/loom/: a page which backs up an FM-1 with any firmware and installs LOOM-8 Control or
-LOOM-8 Control SD on it, with LOOM-8's sounds (tools/installer_page/, and the steps of LOOM-8's own installer:
-app/web/install_*.js), and LOOM-8's own samples and backup pages under this site's header.
+"""SPOOL-8's site, https://gabrii.com/spool/: a page which backs up an FM-1 with any firmware and installs SPOOL-8 or
+SPOOL-8 SD on it, with LOOM-8's sounds (tools/installer_page/, and the steps of LOOM-8's own installer:
+app/web/install_*.js), and LOOM-8's own samples and backup pages under this site's header. Every page has a tab to report an issue
+(report.html, report.js).
 
 Outputs:
   .nojekyll, index.html, app.webp, ipad.webp, ipad-pads.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
   features/                          what it adds to LOOM-8 (tools/installer_page/features.html), with its chords to play (chords.js, chords.c)
   privacy/                           the privacy policy of the app and the site (tools/installer_page/privacy.html), which the stores ask for
   screens.json                       the FM-1's screens that the first two play (tools/installer_page/make_screens.mjs)
-  firmware/loom-VERSION.fwsc         LOOM-8 Control, the resource region in it
-  firmware/loom-card-VERSION.fwsc    LOOM-8 Control SD, the same
+  firmware/spool-8-VERSION.fwsc      SPOOL-8, the resource region in it
+  firmware/spool-8-sd-VERSION.fwsc   SPOOL-8 SD, the same
   firmware/*-res.bin                 their resource regions, for an FM-1 that has the firmware without its own
   firmware/factory/, sampler/        LOOM-8's sounds and the Sampler for the card (tools/make_pages.py)
   samples/                           the samples page (app/web/samples/) and what it fetches: LOOM-8's sounds and its breaks
@@ -52,6 +53,12 @@ import sampleio  # noqa: E402
 from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
+# what this fork and its app are called and where they are, for the tab to report an issue and Google Play's test
+PRODUCT = "SPOOL-8"
+PACKAGE = "com.gabrii.spool8"                                                                  # (the Android app's id)
+PLAY_GROUP = "https://groups.google.com/a/gabrii.com/g/spool-8-testers"                        # (who is in it may join the test)
+REPO = read_conf(SRC / "app" / "fm1.toml")["repo"]
+
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
 FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
 M_CARD = "https://github.com/jvitkauskas/m-card"
@@ -64,28 +71,43 @@ GOOGLE_PLAY = None
 APP_STORE = None
 TESTFLIGHT = "https://testflight.apple.com/join/mPmZH6jE"
 TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
+# Google Play's closed test, which the app has to be in before it can be in the store: with the test's address here, Android's button
+# says how to join it in a dialog (google_play.html), which has the APK too. None until Google approves the test, and once it's in the store
+GOOGLE_PLAY_TEST = None         # f"https://play.google.com/apps/testing/{PACKAGE}"
+PLAY_PAGE = f"https://play.google.com/store/apps/details?id={PACKAGE}"                         # (google_play.svg is its QR code)
 
 
 def store(href, logo, small, name):
     return f'<a class="store" href="{href}">{logo}<span>{small}<b>{name}</b></span></a>'
 
 
-def invite_qr():
-    svg = (PAGE / "testflight.svg").read_text(encoding="utf-8").strip()
-    if f'"QR code of {TESTFLIGHT}"' not in svg:
-        raise SystemExit("tools/installer_page/testflight.svg: it isn't the QR code of TESTFLIGHT")
+def qr(name, to):
+    svg = (PAGE / name).read_text(encoding="utf-8").strip()
+    if f'"QR code of {to}"' not in svg:
+        raise SystemExit(f"tools/installer_page/{name}: it isn't the QR code of {to}")
     return svg
 
 
+def android(apk):
+    """Android's button, and the dialog it opens: the store, its test, or the release's APK"""
+    if GOOGLE_PLAY:
+        return store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android"), ""
+    if not GOOGLE_PLAY_TEST:
+        return store(apk, draw.ANDROID, "Download the APK", "Android"), ""
+    fill = {"APK": apk, "PLAY_TEST": GOOGLE_PLAY_TEST, "PLAY_GROUP": PLAY_GROUP, "PLAY_PAGE": PLAY_PAGE, "PLAY_QR": qr("google_play.svg", PLAY_PAGE)}
+    dialog = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], (PAGE / "google_play.html").read_text(encoding="utf-8").rstrip())
+    return store(GOOGLE_PLAY_TEST, draw.ANDROID, "Test on Google Play", "Android"), "\n\n" + dialog
+
+
 def icon():
-    bars = "".join(f'<rect x="{3 + i * 7}" y="4" width="5" height="24" rx="2.5" fill="{c}"/>' for i, c in enumerate(draw.INKS[:4]))
-    return quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">{bars}</svg>')
+    """the mark, in the middle of a square"""
+    return quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {(draw.MARK_H - draw.MARK_W) / 2:g} {draw.MARK_W} {draw.MARK_W}">{draw.wound()}</svg>')
 
 
 def whole_names(text):
     """the products' names in the page's text (not in its tags) never broken at their hyphen"""
     parts = re.split(r"(<[^>]*>)", text)
-    parts[::2] = (re.sub(r"\b(?:M-VAVE|FM-1|LOOM-8)\b", r'<span class="nb">\g<0></span>', p) for p in parts[::2])
+    parts[::2] = (re.sub(r"\b(?:M-VAVE|FM-1|LOOM-8|SPOOL-8)\b", r'<span class="nb">\g<0></span>', p) for p in parts[::2])
     return "".join(parts)
 
 
@@ -96,14 +118,28 @@ def script():
 
 
 # where LOOM-8's installers send people to its backup page: here that is step 2, and one page restores for both builds
+# (and the FM-1 may have either edition from LOOM-8 or from here)
 REWORD = {
-    "std": [("Back up on LOOM-8 SD's backup page first. A restore there brings everything back if you return.",
+    "std": [("SD_PORT = /LOOM-8 (SD|card) FM-1/i", "SD_PORT = /(?:LOOM|SPOOL)-8 (SD|card) FM-1/i"),
+            ("This FM-1 runs LOOM-8 SD", "This FM-1 runs the SD edition"),
+            ("Installing the standard LOOM-8 erases what LOOM-8 SD keeps on the FM-1 itself", "Installing the standard edition erases what the SD edition keeps on the FM-1 itself"),
+            ("Back up on LOOM-8 SD's backup page first. A restore there brings everything back if you return.",
              "Back up in step 2 first. A restore brings everything back if you return.")],
-    "sd": [("Back up on the backup page first, then restore that backup on LOOM-8 SD's backup page.",
+    "sd": [("This FM-1 runs the standard LOOM-8", "This FM-1 runs the standard edition"),
+           ("Installing LOOM-8 SD erases what the standard LOOM-8 keeps on the FM-1", "Installing SPOOL-8 SD erases what the standard edition keeps on the FM-1"),
+           ("Back up on the backup page first, then restore that backup on LOOM-8 SD's backup page.",
             "Back up in step 2 first, then restore that backup on the backup page."),
+           ("Your LOOM-8 holds ${n}", "Your FM-1 holds ${n}"),
            ("Back up on the backup page first: a restore there brings your projects and presets to LOOM-8 SD.",
-            "Back up in step 2 first: restored on the backup page, it brings your projects and presets to LOOM-8 SD.")],
+            "Back up in step 2 first: restored on the backup page, it brings your projects and presets to SPOOL-8 SD.")],
 }
+
+
+def our_name(text):
+    """what LOOM-8's own pages and installers say of the firmware that runs, said of SPOOL-8. LOOM-8 stays where it is LOOM-8's: its sounds
+    and kits, its releases, its source and its backups' format; and in what the code compares or writes (the name that the FM-1
+    answers with, the samples' folder on the card)"""
+    return re.sub(r"(?<![\w^/])(?<!older )(?<!newer )LOOM-8(?!'s (?:own|sounds|kits|repository)\b| (?:backup|bank|knows|is MPL|\d)|'s\n *(?:own|sounds))", PRODUCT, text)
 
 
 def steps():
@@ -120,7 +156,7 @@ def steps():
             if code.count(said) != 1:
                 raise SystemExit(f"app/web: the {key} installer no longer says {said!r}: see REWORD")
             code = code.replace(said, here)
-        parts.append(f"{key}: (() => {{\n{code}\nreturn {{ before, after }};\n}})()")
+        parts.append(f"{key}: (() => {{\n{our_name(code)}\nreturn {{ before, after }};\n}})()")
     return "{\n" + ",\n".join(parts) + "\n}"
 
 
@@ -139,19 +175,18 @@ COLORS = {"light": loom_site.PALETTE["light"],
 SHARED_CSS = """<style>
 :root { %s color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { %s color-scheme: dark; } }
-body { padding-top: 0; }
-.lc-top { background: #000; box-shadow: 0 0 0 100vmax #000; clip-path: inset(0 -100vmax); margin-bottom: 2.6rem; }
-.lc-top > div { max-width: 65rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding: .95rem 0;
+body { padding-top: 0; padding-inline: 24px; }
+.sp-top { background: #000; box-shadow: 0 0 0 100vmax #000; clip-path: inset(0 -100vmax); margin-bottom: 2.6rem; }
+.sp-top > div { max-width: 65rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding: .95rem 0;
                 font: 600 1rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
-.lc-top a { color: #a2a2aa; text-decoration: none; }
-.lc-top a:hover, .lc-top a[aria-current] { color: #ebebee; }
-.lc-top a:focus-visible { outline: 3px solid #8fb4e0; outline-offset: 3px; border-radius: 4px; }
-.lc-top .lc-brand { display: inline-flex; align-items: center; gap: .7rem; color: #ebebee; font: 700 1.45rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
-.lc-top .lc-brand svg { height: 1.4rem; width: auto; }
-.lc-top .lc-brand i { font: 400 1em "Barlow", sans-serif; letter-spacing: .09em; color: #a2a2aa; }
-.lc-top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; }
-@media (max-width: 58rem) { .lc-top > div { column-gap: 1rem; } .lc-top nav { column-gap: .9rem; } }
-@media (max-width: 51.4rem) { .lc-top nav { margin-left: 0; } }
+.sp-top a { color: #a2a2aa; text-decoration: none; }
+.sp-top a:hover, .sp-top a[aria-current] { color: #ebebee; }
+.sp-top a:focus-visible { outline: 3px solid #8fb4e0; outline-offset: 3px; border-radius: 4px; }
+.sp-top .sp-brand { display: inline-flex; align-items: center; gap: .7rem; color: #ebebee; font: 700 1.45rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
+.sp-top .sp-brand svg { height: 1.75rem; width: auto; }
+.sp-top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-left: auto; }
+@media (max-width: 58rem) { .sp-top > div { column-gap: 1rem; } .sp-top nav { column-gap: .9rem; } }
+@media (max-width: 51.4rem) { .sp-top nav { margin-left: 0; } }
 </style>
 """ % (loom_site.tokens(COLORS["light"]), loom_site.tokens(COLORS["dark"]))
 
@@ -165,13 +200,12 @@ def nav(repo, up="", here=""):
 def shared(text, here, repo):
     """one of LOOM-8's pages as a page of this site; here: its folder"""
     up = "../" * here.count("/")
-    top = (f'<header class="lc-top"><div><a class="lc-brand" href="{up}">{draw.mark()}<span>LOOM-8 <i>CONTROL</i></span></a>'
-           f'<nav aria-label="LOOM-8 Control">{nav(repo, up, here)}</nav></div></header>')
+    top = (f'<header class="sp-top"><div><a class="sp-brand" href="{up}">{draw.mark()}<span>{PRODUCT}</span></a>'
+           f'<nav aria-label="{PRODUCT}">{nav(repo, up, here)}</nav></div></header>')
     text = re.sub(r'<link [^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\n', "", text)
     if "fonts/fonts.css" not in text:
         text = text.replace("<style>", f'<link rel="stylesheet" href="{up}fonts/fonts.css">\n<style>', 1)
     text = re.sub(r'(href=\\?")(?:\.\./)+(?=(?:export|presets)/)', rf"\g<1>{LOOM}", text)       # (pages that are only there)
-    text = re.sub(r"(<title>[^<]*LOOM-8)", r"\1 Control", text, count=1)
     text = text.replace("</head>", f'<link rel="icon" href="data:image/svg+xml,{icon()}">\n{SHARED_CSS}</head>', 1)
     return re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + top, text, count=1)
 
@@ -185,7 +219,12 @@ def shared_pages(out, tools, repo):
     pages = {"samples/": read("samples/index.html").replace("/*LIB*/", lib),
              "samples/card/": read("card_samples/index.html").replace("/*LIB*/", loom_site.card_page_lib()),
              "backup/": tools["backup/index.html"]}
+    lost = "`${res.loom} didn't answer "                   # (the name that the FM-1 answers with, LOOM-8's in both)
+    if pages["samples/"].count(lost) != 1:
+        raise SystemExit(f"app/web/samples/loom_samples.js: it no longer says {lost!r}")
+    pages["samples/"] = pages["samples/"].replace(lost, "`The FM-1 didn't answer ")
     for here, text in pages.items():
+        text = our_name(text)
         (out / here).mkdir(parents=True, exist_ok=True)
         (out / here / "index.html").write_text(shared(text, here, repo), encoding="utf-8")
     shutil.copy(web / "samples" / "kitdata.json", out / "samples" / "kitdata.json")
@@ -202,6 +241,7 @@ def manual_page(out, repo):
     (at / "img").mkdir(parents=True)
     subprocess.run([sys.executable, str(SRC / "tools" / "make_manual.py"), str(SRC / "docs" / "MANUAL.md"), str(at / "index.html")], check=True)
     text = (at / "index.html").read_text(encoding="utf-8")
+    text = text.replace("<title>LOOM-8 manual<", f"<title>LOOM-8 manual · {PRODUCT}<", 1)
     text = text.replace(':root:not([data-theme="light"])', ":root")       # (its dark colors: the site's, which come after, win)
     text = text.replace(f'href="{LOOM}install/card/"', 'href="../#install"')       # (install/ stays: it has M-VAVE's firmware too)
     text = re.sub(rf'href="{re.escape(LOOM)}(?=(?:samples|backup)/)', 'href="../', text)
@@ -210,32 +250,49 @@ def manual_page(out, repo):
     (at / "index.html").write_text(shared(text, "manual/", repo), encoding="utf-8")
 
 
+TAG = r"^(?:spool|lc)-(?=\d)"
+
+
 def our_releases(repo):
     """this repository's published releases, newest first, as tools/changelog.py has LOOM-8's: {"version", "date", "body"}, the body
-    without how to install it and its files, which its page on GitHub has"""
+    without how to install it and its files, which its page on GitHub has. And "firmware": the version of the one in it, which the
+    FM-1 shows as it starts (0.45 in 0.45-2), and "apk": the address of its Android app, None without one. Their tags are
+    spool-VERSION, and lc-VERSION until 0.47-3, whose files have the names from before SPOOL-8"""
     src = os.environ.get("CHANGELOG_JSON")
     path = "repos/" + repo.removeprefix("https://github.com/") + "/releases?per_page=100"
     raw = json.loads(Path(src).read_text(encoding="utf-8") if src else subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True).stdout)
     out = []
-    for r in sorted((r for r in raw if not r["draft"] and r["tag_name"].startswith("lc-")), key=lambda r: r["published_at"], reverse=True):
+    for r in sorted((r for r in raw if not r["draft"] and re.match(TAG, r["tag_name"])), key=lambda r: r["published_at"], reverse=True):
         body = re.sub(r"(?ms)^##+ (?:Quick Install|Install|Files|Assets)[ \t]*\n.*?(?=^##+ |\Z)", "", r["body"].replace("\r\n", "\n"))
-        out.append({"version": r["tag_name"].removeprefix("lc-"), "date": r["published_at"][:10],
+        version, files = re.sub(TAG, "", r["tag_name"]), [a["name"] for a in r.get("assets", ())]
+        firmware = [m[1] for name in files if (m := re.fullmatch(r"(?:loom|spool-8)-(\d.*)\.fwsc", name))]
+        apk = [f"{repo}/releases/download/{r['tag_name']}/{name}" for name in files if name.endswith(".apk")]
+        out.append({"version": version, "firmware": firmware[0] if firmware else version, "apk": apk[0] if apk else None, "date": r["published_at"][:10],
                     "body": f"{body.strip()}\n\n[Its files and how to install it]({repo}/releases/tag/{r['tag_name']})"})
     return out
 
 
-def changes_page(out, repo):
+def changes_page(out, repo, releases):
     """changes/: LOOM-8's page of what's new, with this fork's versions"""
-    text = changelog.page(our_releases(repo), repo, loom_site.CHANGES_STYLE)
-    for was, now in (("<title>What's new in LOOM-8<", "<title>What's new in LOOM-8 Control<"), ("each version of LOOM-8.", "each version of LOOM-8 Control."),
-                     ('<a href="../install/">install LOOM-8</a>.</p>', '<a href="../#install">install LOOM-8 Control</a>. '
+    text = changelog.page(releases, repo, loom_site.CHANGES_STYLE)
+    for was, now in (("<title>What's new in LOOM-8<", f"<title>What's new in {PRODUCT}<"), ("each version of LOOM-8.", f"each version of {PRODUCT}."),
+                     ('<a href="../install/">install LOOM-8</a>.</p>', f'<a href="../#install">install {PRODUCT}</a>. '
                       f'Each one also has what was new in LOOM-8 up to then, which is on <a href="{LOOM}changes/">LOOM-8\'s own page</a>.</p>')):
         if text.count(was) != 1:
             raise SystemExit(f"tools/changelog.py: its page no longer has {was!r}")
         text = text.replace(was, now)
-    text = re.sub(rf'href="{re.escape(repo)}/releases/tag/lc-([^"]+)">(?!Its files)', r'href="#v\1">', text)     # (another version's notes: on this page)
+    text = re.sub(rf'href="{re.escape(repo)}/releases/tag/(?:spool|lc)-([^"]+)">(?!Its files)', r'href="#v\1">', text)     # (another version's notes: on this page)
     (out / "changes").mkdir(parents=True, exist_ok=True)
     (out / "changes" / "index.html").write_text(shared(text, "changes/", repo), encoding="utf-8")
+
+
+def reported(text, repo, versions):
+    """a page with the tab to report an issue at its end (report.html); versions: the firmware's, newest first"""
+    fill = {"REPO": repo, "PRODUCT": PRODUCT, "VERSIONS": "".join(f"<option>{html.escape(v)}</option>" for v in versions), "START": draw.start(html.escape(versions[0]))}
+    tab = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], (PAGE / "report.html").read_text(encoding="utf-8"))
+    tab = tab.replace("/*REPORT*/", (PAGE / "report.js").read_text(encoding="utf-8").rstrip())
+    page, end = text.rsplit("</body>", 1)
+    return f"{page}{tab}</body>{end}"
 
 
 def check_links(out):
@@ -328,13 +385,13 @@ def features(index, fill):
 def redirect(to):
     to = html.escape(to)
     return (f'<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta http-equiv="refresh" content="0; url={to}">\n'
-            f'<title>LOOM-8 Control</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
+            f'<title>{PRODUCT}</title>\n<p>This page is now at <a href="{to}">{to}</a>.</p>\n</html>\n')
 
 
-def pages(version, release, base, builds, conf, day, backup):
-    """-> index.html, features/index.html, privacy/index.html"""
-    repo = conf["repo"]
-    apk = f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk"
+def pages(version, release, base, builds, conf, day, backup, apk=None):
+    """-> index.html, features/index.html, privacy/index.html; apk: the release's, where it is"""
+    repo = REPO
+    button, play_dialog = android(apk or f"{repo}/releases/download/spool-{release}/spool-8-{release}.apk")
     fill = {
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
@@ -347,9 +404,9 @@ def pages(version, release, base, builds, conf, day, backup):
         "ART_TABLET": draw.alone(draw.tablet, draw.TABLET_W, draw.TABLET_H, 280),
         "ART_IPAD": draw.alone(draw.ipad, draw.IPAD_W, draw.IPAD_H, 250), "ART_LAPTOP": draw.alone(draw.laptop, draw.LAPTOP_W, draw.LAPTOP_H, 290),
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
-        "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
+        "ANDROID": button, "PLAY_DIALOG": play_dialog,
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(TESTFLIGHT, draw.APPLE, "Beta on TestFlight", "iPhone or iPad"),
-        "TESTFLIGHT": TESTFLIGHT, "TESTFLIGHT_SHORT": TESTFLIGHT.removeprefix("https://"), "TESTFLIGHT_APP": TESTFLIGHT_APP, "TESTFLIGHT_QR": invite_qr(),
+        "TESTFLIGHT": TESTFLIGHT, "TESTFLIGHT_SHORT": TESTFLIGHT.removeprefix("https://"), "TESTFLIGHT_APP": TESTFLIGHT_APP, "TESTFLIGHT_QR": qr("testflight.svg", TESTFLIGHT),
         "BROWSER": store("app/", draw.BROWSER, "Open on a computer", "Browser"),
         "DEMO": demo(""), "SCREENS_CSS": (PAGE / "screens.css").read_text(encoding="utf-8").rstrip(), "SCREENS": (PAGE / "screens.js").read_text(encoding="utf-8"),
         "VERSION": version, "RELEASE": release, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",
@@ -375,7 +432,7 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
         shutil.rmtree(out)
     (out / "firmware").mkdir(parents=True)
     builds = {}
-    for key, stem, (pkg, product) in (("std", "loom", std), ("sd", "loom-card", card)):
+    for key, stem, (pkg, product) in (("std", "spool-8", std), ("sd", "spool-8-sd", card)):
         name = f"{stem}-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
         shutil.copy(pkg, out / "firmware" / name)
         res = pkg.with_name(pkg.stem + "-res.bin")
@@ -385,29 +442,34 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     loom_site.factory_files(out)
     loom_site.sampler_files(out)
     tools = loom_site.backup_tools(conf)
-    shared_pages(out, tools, conf["repo"])
-    manual_page(out, conf["repo"])
-    changes_page(out, conf["repo"])
+    shared_pages(out, tools, REPO)
+    manual_page(out, REPO)
+    releases = our_releases(REPO)
+    changes_page(out, REPO, releases)
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
     for f in ("app.webp", "ipad.webp", "ipad-pads.webp", "screens.json", "BarlowSemiCondensed-500.woff2"):
         shutil.copy(PAGE / f, out / f)
     (out / "features").mkdir()
-    for f in ("knobs-loom.webp", "knobs-control.webp", "chance-loom.webp", "chance-control.webp"):
+    for f in ("knobs-loom.webp", "knobs-spool.webp", "chance-loom.webp", "chance-spool.webp"):
         shutil.copy(PAGE / f, out / "features" / f)
-    index, more, policy = pages(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(tools["backup/index.html"]))
+    apk = next((r["apk"] for r in releases if r["version"] == (release or version)), None)
+    index, more, policy = pages(version, release or version, base, builds, conf, date.fromisoformat(day) if day else date.today(), backup_js(our_name(tools["backup/index.html"])), apk)
     (out / "index.html").write_text(index, encoding="utf-8")
     (out / "features" / "index.html").write_text(more, encoding="utf-8")
     (out / "privacy").mkdir()
     (out / "privacy" / "index.html").write_text(policy, encoding="utf-8")
+    versions = list(dict.fromkeys([version, *(r["firmware"] for r in releases)]))
+    for page in out.rglob("*.html"):
+        page.write_text(reported(page.read_text(encoding="utf-8"), REPO, versions), encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"), ("backup/card", "../")):
         (out / path).mkdir(exist_ok=True)
         (out / path / "index.html").write_text(redirect(to), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     check_links(out)
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
-    print(f"site: {out}, {size / 1e6:.1f} MB: LOOM-8 Control {version} for {std[1]} and {card[1]}")
+    print(f"site: {out}, {size / 1e6:.1f} MB: {PRODUCT} {version} for {std[1]} and {card[1]}")
 
 
 if __name__ == "__main__":

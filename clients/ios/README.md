@@ -1,4 +1,4 @@
-# LOOM-8 Control for iPhone and iPad
+# SPOOL-8 for iPhone and iPad
 
 The same app as on Android: its engine, protocol and screens are [`../shared`](../shared/), in Kotlin. Here are the Xcode project
 and the little Swift that shows it. What is Apple's own in Kotlin (CoreMIDI for the cable, CoreBluetooth for the FM-1) is in
@@ -20,8 +20,8 @@ It needs a Mac with Apple silicon, Xcode, a JDK (Android Studio's will do), the 
 
 ```sh
 cd clients/ios
-xcodegen                    # makes LoomControl.xcodeproj of project.yml: again whenever that changes
-open LoomControl.xcodeproj
+xcodegen                    # makes Spool8.xcodeproj of project.yml: again whenever that changes
+open Spool8.xcodeproj
 ```
 
 **On your iPhone:** put your team's ten characters (Xcode → Settings → Accounts) in `Local.xcconfig`, which git leaves out:
@@ -53,7 +53,7 @@ goes there.
 (`standin/standin.sh mac` puts the same two on the Mac itself, for [the app in a browser](../web/README.md).)
 
 `standin/standin.sh` puts a stand-in FM-1 and APC in the booted simulator. The FM-1 is the real firmware, in its simulator on the
-Mac (`./build.sh --host`), so what the app shows is what LOOM-8 answers:
+Mac (`./build.sh --host`), so what the app shows is what SPOOL-8 answers:
 
 ```sh
 standin/standin.sh up                       # and starts the app, if it's installed there

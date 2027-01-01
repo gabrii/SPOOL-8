@@ -1,6 +1,6 @@
-# The iPhone app's Xcode project: `xcodegen` here makes LoomControl.xcodeproj of it.
+# The iPhone app's Xcode project: `xcodegen` here makes Spool8.xcodeproj of it.
 # Its code is ../shared (Kotlin); App/ only shows it. Xcode has Gradle build it, so a JDK has to be there.
-name: LoomControl
+name: Spool8
 options:
   bundleIdPrefix: com.gabrii
   deploymentTarget:
@@ -9,20 +9,20 @@ configFiles:
   Debug: Config.xcconfig
   Release: Config.xcconfig
 targets:
-  LoomControl:
+  Spool8:
     type: application
     platform: iOS
     sources: [App]
     settings:
       base:
-        PRODUCT_NAME: LoomControl
+        PRODUCT_NAME: Spool8
         PRODUCT_BUNDLE_IDENTIFIER: com.gabrii.loom8control
         INFOPLIST_FILE: App/Info.plist
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
-        OTHER_LDFLAGS: $(inherited) -framework LoomShared
+        OTHER_LDFLAGS: $(inherited) -framework SpoolShared
         # (Gradle writes outside what a sandboxed script may)
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # (the Kotlin side is built for Apple silicon only)

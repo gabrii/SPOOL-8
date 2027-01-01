@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The screen mirror's core for the companion app: LOOM-8's pages (app/pages.c) built for each place the app runs in
+"""The screen mirror's core for the companion app: the FM-1's pages (app/pages.c) built for each place the app runs in
 (core/core.c). The app's own builds call it (../shared/build.gradle.kts); by hand:
 
   python3 clients/mirror/build.py android ios web jvm test     (or some of them)
