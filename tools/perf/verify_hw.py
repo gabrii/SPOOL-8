@@ -868,7 +868,7 @@ def rec_device(port: str):
     """Upstream's LOOM-8 and this fork's SPOOL-8 each give the audio input their USB name, as the MIDI port has it"""
     global REC_DEVICE
     if not os.environ.get("FM1_AUDIO"):
-        m = re.search(r"(?:SP|L)OOM-8 (?:SD )?FM-1", port)
+        m = re.search(r"(?:SPOOL|LOOM)-8 (?:SD )?FM-1", port)
         REC_DEVICE = m[0] if m else "SPOOL-8 FM-1"
 
 

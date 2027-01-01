@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render studio-grade hardware mockup diagrams for LOOM-Control v0.9 (APC Key 25 MK2 + M-VAVE FM-1 + TouchOSC)."""
+"""Render studio-grade hardware mockup diagrams for SPOOL-8 v0.9 (APC Key 25 MK2 + M-VAVE FM-1 + TouchOSC)."""
 import math
 import os
 import shutil
