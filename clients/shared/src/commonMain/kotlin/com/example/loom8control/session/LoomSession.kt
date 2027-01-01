@@ -492,6 +492,10 @@ class LoomSession(
 
     fun pickOption(row: Int, value: Int) = withEngine { pickOption(row, value, loop.nowMs()) }
 
+    fun openPage(index: Int) = withEngine { openPage(index, loop.nowMs()) }
+
+    fun turnPage(by: Int) = withEngine { turnPage(by, loop.nowMs()) }
+
     fun toggleTrackMute(trackNumber1: Int) = withEngine { toggleTrackMute(trackNumber1, loop.nowMs()) }
 
     fun selectAuxTrack(trackId0: Int) = withEngine { selectAuxTrack(trackId0, loop.nowMs()) }

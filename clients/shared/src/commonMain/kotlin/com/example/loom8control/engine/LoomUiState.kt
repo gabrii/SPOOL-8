@@ -138,6 +138,11 @@ data class LoomDashboardState(
     val headerMeter: Float = 0f,
     val headerSectionText: String = "ENV",
     val headerPageText: String = "Amp Env",
+    /** The sections to go to from here; none while the header is not the FM-1's page's. */
+    val sections: List<FmSection> = emptyList(),
+    val pages: PagesUi = PagesUi(),
+    /** [headerSoundText] is a preset or a kit: there are others to pick. */
+    val hasPresets: Boolean = false,
     /** The kit sound the page edits ("CGA"), in its pad's color; null off a kit and on a whole kit's pages. */
     val headerDrum: HeaderPillUi? = null,
     val headerSoundText: String = "kit",

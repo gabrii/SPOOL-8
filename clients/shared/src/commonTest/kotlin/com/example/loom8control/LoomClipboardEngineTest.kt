@@ -1,10 +1,12 @@
 package com.example.loom8control
 
 import com.example.loom8control.engine.AmountUi
+import com.example.loom8control.engine.FmSection
 import com.example.loom8control.engine.LoomConfig
 import com.example.loom8control.engine.LoomControlEngine
 import com.example.loom8control.engine.MenuRowKind
 import com.example.loom8control.engine.OptionsUi
+import com.example.loom8control.engine.PagesUi
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.scrollToShow
 import kotlin.test.Test
@@ -402,6 +404,116 @@ class LoomClipboardEngineTest {
 
         selected(8); sent()
         engine.askOptions(row); assertTrue("an aux track has no engine", sent().isEmpty())
+    }
+
+    /** SELECT as on a page that is the [at]-th of [n]. */
+    private fun select(n: Int, at: Int, text: String = "${at + 1}/$n") =
+        param(1, LcpConstants.PF_REL_ONLY or LcpConstants.PF_PAGES, n, at, "select", text)
+
+    private fun pageNames(at: Int, vararg pages: Int, from: Int = 0, n: Int = pages.size) =
+        fm1(LcpConstants.MSG_MENU_OPTS, 0, LcpConstants.ROW_PAGES, n, at, from, pages.size, *pages.flatMap { str("#$it").toList() }.toIntArray())
+
+    private fun tick(ms: Long) { now += ms; engine.tick(now) }
+    private fun pages() = engine.buildUiState().pages
+    private fun set(page: Int) = listOf(LcpConstants.CMD_PARAM_SET, 0x7F, 1, page, 0)
+    private fun nav(op: Int) = listOf(LcpConstants.CMD_UI_NAV, op)
+
+    @Test
+    fun thePagesOfASectionAreNamedOnceAndOpened() {
+        boot(); selected(0, 24); select(3, 0)
+        assertEquals("until their names are here", PagesUi(listOf("Players", "", ""), 0), pages())
+        tick(600); assertEquals(listOf(ask(LcpConstants.ROW_PAGES)), sent())
+        tick(50); assertTrue("one question at a time", sent().isEmpty())
+        pageNames(0, 24, 42, from = 0, n = 3); pageNames(0, 27, from = 2, n = 3)
+        assertEquals(PagesUi(listOf("Players", "Chords", "Weave"), 0), pages())
+        assertNull("no list was asked for", engine.buildUiState().options)
+
+        engine.openPage(2, now); assertEquals(listOf(set(2)), sent())
+        assertEquals("lit at once", 2, pages().current)
+        selected(0, 27); select(3, 2); tick(600)
+        assertEquals(PagesUi(listOf("Players", "Chords", "Weave"), 2), pages())
+        engine.openPage(2, now); engine.openPage(3, now); tick(600)
+        assertTrue("there already, or none; and the names are known", sent().isEmpty())
+
+        engine.openPage(0, now); sent(); tick(900)
+        assertEquals("the FM-1 stayed", 2, pages().current)
+    }
+
+    @Test
+    fun aSwipeTurnsThePagesAround() {
+        boot(); selected(0, 27); select(3, 2)
+        engine.turnPage(1, now); assertEquals(0, pages().current)
+        engine.turnPage(-1, now); assertEquals(2, pages().current)
+        assertEquals(listOf(nav(LcpConstants.UI_NAV_VIEW_NEXT), nav(LcpConstants.UI_NAV_VIEW_PREV)), sent())
+        selected(0, 28); select(1, 0); tick(900); sent()
+        engine.turnPage(1, now); assertTrue("the only one", sent().isEmpty())
+    }
+
+    @Test
+    fun namesThatCameLateAreNotAnotherSections() {
+        boot(); selected(0, 24); select(3, 0); tick(600); sent()
+        selected(0, 22); select(3, 0)
+        pageNames(0, 24, 42, 27)
+        assertEquals(PagesUi(listOf("LFO", "", ""), 0), pages())
+        tick(600); assertEquals(listOf(ask(LcpConstants.ROW_PAGES)), sent())
+    }
+
+    @Test
+    fun withoutNamesThePagesAreNumbered() {
+        boot(); selected(0, 24); select(3, 0); tick(600)
+        ack(LcpConstants.CMD_MENU_ROW, 1, tx.drainLcpCommands().single()[6].toInt())
+        assertEquals(PagesUi(listOf("Players", "Page 2", "Page 3"), 0), pages())
+        tick(1000); assertTrue("not over and over", sent().isEmpty())
+        engine.openPage(1, now); assertEquals(listOf(set(1)), sent())
+    }
+
+    @Test
+    fun anOpenListKeepsTheTabsButTurnsNone() {
+        boot(); selected(0, 24); select(3, 0); tick(600); sent(); pageNames(0, 24, 42, 27); pages()
+        engine.openMenu(); assertEquals(listOf(nav(LcpConstants.UI_NAV_SEL)), sent())
+        select(1, 0, "list"); menu(1, 5, 0, 1, "Players")
+        assertEquals(listOf("Players", "Chords", "Weave"), pages().names)
+        engine.openPage(1, now); engine.turnPage(1, now); engine.openMenu(); tick(900)
+        assertTrue("SEL would pick its row", sent().isEmpty())
+    }
+
+    @Test
+    fun sectionsAreThoseOfTheTrack() {
+        boot(); selected(0, 24)
+        assertEquals(FmSection.entries.toList(), engine.buildUiState().sections)
+        engine.openSection(FmSection.ARP); assertTrue("its button again would leave the page", sent().isEmpty())
+        engine.openSection(FmSection.LFO); assertEquals(listOf(nav(LcpConstants.UI_NAV_LFO)), sent())
+
+        engine.openSection(FmSection.FX)
+        val req = tx.drainLcpCommands().single().also { assertEquals(LcpConstants.UI_NAV_FX, it[7].toInt()) }[6].toInt()
+        ack(LcpConstants.CMD_UI_NAV, 5, req)
+        assertEquals("earlier firmware has no such button", listOf(nav(LcpConstants.UI_NAV_FX_SENDS)), sent())
+
+        selected(LcpConstants.AUX_MOD)
+        val mod = engine.buildUiState().sections
+        assertTrue(mod.toString(), FmSection.EDIT !in mod && FmSection.FX !in mod && FmSection.SEQ in mod)
+    }
+
+    @Test
+    fun thePresetIsPickedByNameFromAnyPage() {
+        boot(); selected(1, 24)
+        assertTrue(engine.buildUiState().hasPresets)
+        val row = LcpConstants.ROW_SOUND
+        engine.askOptions(row); assertEquals(listOf(ask(row)), sent())
+        fm1(LcpConstants.MSG_MENU_OPTS, 0, row, 3, 1, 0, 3, *str("INIT"), *str("#1 BASS"), *str("T1"))
+        val o = engine.buildUiState().options!!
+        assertEquals("as they are called", listOf("INIT", "#1 BASS", "T1") to 1, o.names to o.current)
+        now += 100; engine.pickOption(row, 2, now)
+        assertEquals(listOf(listOf(LcpConstants.CMD_PARAM_SET, 0x7F, 9, 2, 0)), sent())
+
+        engine.askOptions(row)
+        ack(LcpConstants.CMD_MENU_ROW, 1, tx.drainLcpCommands().single()[6].toInt())
+        assertNull(engine.buildUiState().options)
+        assertTrue(footer(), footer().contains("newer"))
+
+        selected(8); sent()
+        engine.askOptions(row); assertTrue("an aux track has none", sent().isEmpty())
+        assertFalse(engine.buildUiState().hasPresets)
     }
 
     @Test
