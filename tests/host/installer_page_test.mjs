@@ -210,22 +210,22 @@ const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `i
 }
 // ---- the first page with Google Play's test off and on (GOOGLE_PLAY_TEST)
 {
-  const TEST = "https://play.google.com/apps/testing/com.gabrii.loom8control", APK = "https://github.com/who/what/releases/download/lc-0.9-2/loom-control-0.9-2.apk";
-  const [off, on, out] = JSON.parse(python(`import datetime, json
+  const APK = "https://github.com/who/what/releases/download/lc-0.9-2/loom-control-0.9-2.apk";
+  const [off, on, out, GROUP, TEST, STORE] = JSON.parse(python(`import datetime, json
+m.REPO, TEST = "https://github.com/who/what", "https://play.google.com/apps/testing/" + m.PACKAGE
 def first(test, store=None):
     m.GOOGLE_PLAY_TEST, m.GOOGLE_PLAY = test, store
-    return m.pages("0.9", "0.9-2", "0.9", {}, {"repo": "https://github.com/who/what", "licence": "MPL-2.0"}, datetime.date(2027, 1, 1), "")[0]
-print(json.dumps([first(None), first("${TEST}"), first("${TEST}", m.PLAY_PAGE)]))`));
+    return m.pages("0.9", "0.9-2", "0.9", {}, {"licence": "MPL-2.0"}, datetime.date(2027, 1, 1), "")[0]
+print(json.dumps([first(None), first(TEST), first(TEST, m.PLAY_PAGE), m.PLAY_GROUP, TEST, m.PLAY_PAGE]))`));
   const button = (page) => page.match(/<a class="store" href="([^"]*)">(?:(?!<\/a>)[^])*<span>([^<]*)<b>Android<\/b>/).slice(1), DIALOG = /\n\n<!-- joining Google Play's test[^]*?<\/script>(?=\n)/;
   check(same(button(off), [APK, "Download the APK"]) && !/playtest|play\.google|\{\{\w/.test(off), "Google Play's test off: the APK, and nothing of the test in the page");
   check(same(button(on), [TEST, "Test on Google Play"]) && !/\{\{\w/.test(on) && on.replace(DIALOG, "").replace(/<a class="store"[^]*?<\/a>/, "") === off.replace(/<a class="store"[^]*?<\/a>/, ""),
     "on: the button goes to the test, and its dialog is all that's new");
   const dialog = on.match(DIALOG)[0].split("</dialog>")[0], steps = dialog.split("<li>").slice(1), to = (step) => [...new Set([...step.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))];
-  check(steps.length === 3 && same(to(steps[0]), ["https://groups.google.com/a/gabrii.com/g/loom-8-control-testers"]) && same(to(steps[1]), [TEST]) &&
+  check(steps.length === 3 && same(to(steps[0]), [GROUP]) && same(to(steps[1]), [TEST]) &&
     steps.every((s) => /class="button"/.test(s) && /class="here"/.test(s) && /class="there"/.test(s)), "its steps: the group, the test, the app, each on a phone and on a computer");
-  const store = "https://play.google.com/store/apps/details?id=com.gabrii.loom8control";
-  check(steps[2].includes(`aria-label="QR code of ${store}"`) && same(to(steps[2]), [store, APK]), "the code to scan is the app's page; the APK is there too");
-  check(same(button(out), [store, "On Google Play"]) && !/playtest/.test(out), "once it's in the store: the store, whatever the test says");
+  check(steps[2].includes(`aria-label="QR code of ${STORE}"`) && same(to(steps[2]), [STORE, APK]), "the code to scan is the app's page; the APK is there too");
+  check(same(button(out), [STORE, "On Google Play"]) && !/playtest/.test(out), "once it's in the store: the store, whatever the test says");
 }
 await Promise.all([whole(), fromStock(), cutOff(), region(), backup()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");

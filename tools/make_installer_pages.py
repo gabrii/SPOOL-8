@@ -53,6 +53,12 @@ import sampleio  # noqa: E402
 from fm1_resources import ResError, payload_of  # noqa: E402
 from make_site import product_of, read_conf, strip_module  # noqa: E402
 
+# what this fork and its app are called and where they are, for the tab to report an issue and Google Play's test
+PRODUCT = "LOOM-8 Control"
+PACKAGE = "com.gabrii.loom8control"                                                            # (the Android app's id)
+PLAY_GROUP = "https://groups.google.com/a/gabrii.com/g/loom-8-control-testers"                 # (who is in it may join the test)
+REPO = read_conf(SRC / "app" / "fm1.toml")["repo"]
+
 LOOM = "https://charlesvestal.github.io/fm1-loom/"
 FM_1 = "https://www.m-vave.com/product.html?id=fm-1"
 M_CARD = "https://github.com/jvitkauskas/m-card"
@@ -67,9 +73,8 @@ TESTFLIGHT = "https://testflight.apple.com/join/mPmZH6jE"
 TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
 # Google Play's closed test, which the app has to be in before it can be in the store: with the test's address here, Android's button
 # says how to join it in a dialog (google_play.html), which has the APK too. None until Google approves the test, and once it's in the store
-GOOGLE_PLAY_TEST = None         # "https://play.google.com/apps/testing/com.gabrii.loom8control"
-PLAY_GROUP = "https://groups.google.com/a/gabrii.com/g/loom-8-control-testers"                 # (who is in it may join the test)
-PLAY_PAGE = "https://play.google.com/store/apps/details?id=com.gabrii.loom8control"            # (google_play.svg is its QR code)
+GOOGLE_PLAY_TEST = None         # f"https://play.google.com/apps/testing/{PACKAGE}"
+PLAY_PAGE = f"https://play.google.com/store/apps/details?id={PACKAGE}"                         # (google_play.svg is its QR code)
 
 
 def store(href, logo, small, name):
@@ -260,7 +265,7 @@ def changes_page(out, repo, releases):
 
 def reported(text, repo, versions):
     """a page with the tab to report an issue at its end (report.html); versions: the firmware's, newest first"""
-    fill = {"REPO": repo, "VERSIONS": "".join(f"<option>{html.escape(v)}</option>" for v in versions), "START": draw.start(html.escape(versions[0]))}
+    fill = {"REPO": repo, "PRODUCT": PRODUCT, "VERSIONS": "".join(f"<option>{html.escape(v)}</option>" for v in versions), "START": draw.start(html.escape(versions[0]))}
     tab = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], (PAGE / "report.html").read_text(encoding="utf-8"))
     tab = tab.replace("/*REPORT*/", (PAGE / "report.js").read_text(encoding="utf-8").rstrip())
     page, end = text.rsplit("</body>", 1)
@@ -362,7 +367,7 @@ def redirect(to):
 
 def pages(version, release, base, builds, conf, day, backup):
     """-> index.html, features/index.html, privacy/index.html"""
-    repo = conf["repo"]
+    repo = REPO
     button, play_dialog = android(f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk")
     fill = {
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
@@ -414,10 +419,10 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     loom_site.factory_files(out)
     loom_site.sampler_files(out)
     tools = loom_site.backup_tools(conf)
-    shared_pages(out, tools, conf["repo"])
-    manual_page(out, conf["repo"])
-    releases = our_releases(conf["repo"])
-    changes_page(out, conf["repo"], releases)
+    shared_pages(out, tools, REPO)
+    manual_page(out, REPO)
+    releases = our_releases(REPO)
+    changes_page(out, REPO, releases)
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
@@ -433,7 +438,7 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     (out / "privacy" / "index.html").write_text(policy, encoding="utf-8")
     versions = list(dict.fromkeys([version, *(r["firmware"] for r in releases)]))
     for page in out.rglob("*.html"):
-        page.write_text(reported(page.read_text(encoding="utf-8"), conf["repo"], versions), encoding="utf-8")
+        page.write_text(reported(page.read_text(encoding="utf-8"), REPO, versions), encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"), ("backup/card", "../")):
         (out / path).mkdir(exist_ok=True)
         (out / path / "index.html").write_text(redirect(to), encoding="utf-8")
