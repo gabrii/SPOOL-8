@@ -61,8 +61,8 @@ changes its questions now and then: where one reads differently, what the app do
 
     Installing custom firmware on your FM-1 is at your own risk. LOOM-8 Control is an independent project, not affiliated with M-VAVE, Akai or LOOM-8. FM-1 and APC Key 25 are trademarks of their owners.
 
-**Category**: Music & Audio. **Website**: `https://gabrii.com/loom`. **E-mail**: required and shown to everybody, so one you don't mind
-being public. **Phone**: leave it empty.
+**Category**: Music & Audio. **Website**: `https://gabrii.com/loom`. **E-mail**: `me@gabrii.com`, which everybody sees. **Phone**: leave
+it empty.
 
 **Release notes** of the first version
 
