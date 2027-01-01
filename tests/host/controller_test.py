@@ -705,18 +705,20 @@ def test_ui_nav_global_arp():
         "wait 80",
         sx(CMD_UI_NAV, 9, 7),               # op=7 -> B_SEQ (P_STEPS=2)
         "wait 80",
-        sx(CMD_UI_NAV, 7, 19),              # op=19 -> invalid -> ERR_FORMAT (5)
+        sx(CMD_UI_NAV, 14, 19),             # op=19 -> B_FX: the page of FX's shown last (P_SENDS=18)
+        "wait 60",
+        sx(CMD_UI_NAV, 7, 20),              # op=20 -> invalid -> ERR_FORMAT (5)
         "wait 40",
     ])
     acks = {m["req"]: m for m in msgs if m.get("msg") == MSG_ACK}
-    for r in (3, 4, 5, 6, 8, 9, 10, 11, 12, 13):
+    for r in (3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14):
         assert acks[r]["status"] == 0, f"UI_NAV req={r} failed: {acks[r]}"
-    assert acks[7]["status"] == 5, f"expected ERR_FORMAT for op=19: {acks[7]}"
+    assert acks[7]["status"] == 5, f"expected ERR_FORMAT for op=20: {acks[7]}"
     pages = [m["page"] for m in msgs if m.get("msg") == MSG_TRACK_SEL and m.get("page") is not None]
     for p in (24, 42, 27, 28, 19, 18, 4, 10, 22, 2):
         assert p in pages, f"expected wire page {p} in {pages}"
-    assert [p for p in pages if p in (24, 42, 27)] == [24, 42, 27], pages
-    print("  ok   LCP_CMD_UI_NAV (0x18): Global/Mix/FX Sends/Arp/LFO/Edit/Env/Seq nav & op>=19 ERR_FORMAT")
+    assert [p for p in pages if p in (24, 42, 27)] == [24, 42, 27] and pages[-1] == 18, pages
+    print("  ok   LCP_CMD_UI_NAV (0x18): Global/Mix/FX Sends/Arp/LFO/Edit/Env/Seq/FX nav & op>=20 ERR_FORMAT")
 
 
 def test_v038_adaptations():
@@ -1936,6 +1938,33 @@ def test_engine_pick():
     print(f"  ok   The engine picked by name (0x1F row 0x48, 0x08 pid 8): {len(names)} engines")
 
 
+def test_sound_pick():
+    """The track's preset or kit (0x49): asked for and picked on a page whose PRESETS turns something else; none on a MIDI or an aux track."""
+    hello = ["wait 100", sx(CMD_HELLO, 1, 0x7F, 1, 50), "wait 200"]
+    ask = [sx(CMD_MENU_ROW, 9, 0, 0x49, 0, 0x7F), "wait 500"]
+    infos = lambda msgs, t: [m for m in msgs if m.get("msg") == MSG_TRACK_INFO and m["trk"] == t]
+    for trk, pages in ((1, (4, 7, 19, 16)), (0, (7, 19))):      # T2 a synth (Mix, Steps, FX, Env), T1 a kit
+        lists = []
+        for op in pages:
+            pre = [*hello, sx(CMD_SELECT_TRACK, 2, trk), "wait 60", sx(CMD_UI_NAV, 3, op), "wait 100"]
+            names, cur = options_of(run_scenario([*pre, *ask])[1], 0x49)
+            lists.append(names)
+            _, msgs = run_scenario([*pre, sx(CMD_PARAM_SET, 8, 0x7F, 9, 3, 0), "wait 400", *ask])
+            assert acks_of(msgs)[8] == 0 and options_of(msgs, 0x49)[1] == 3, (trk, op, acks_of(msgs))
+            assert infos(msgs, trk)[-1]["name"].lower() == names[3].lower(), (trk, op, infos(msgs, trk)[-1], names[3])
+            sel = [m["page"] for m in msgs if m.get("msg") == MSG_TRACK_SEL]
+            want = [m["page"] for m in run_scenario(pre)[1] if m.get("msg") == MSG_TRACK_SEL]
+            assert sel[-1] == want[-1], (trk, op, sel, want)            # (the page stays)
+        assert all(n == lists[0] for n in lists) and len(lists[0]) >= 5, lists
+        over = run_scenario([*hello, sx(CMD_SELECT_TRACK, 2, trk), "wait 60", sx(CMD_PARAM_SET, 8, 0x7F, 9, len(lists[0]), 0), "wait 200"])[1]
+        assert acks_of(over)[8] == 1, acks_of(over)
+    midi = ["wait 100", "knob 3 engine midi", *hello[1:], sx(CMD_SELECT_TRACK, 3, 2)]
+    for way in ([*hello, sx(CMD_SELECT_TRACK, 3, 8)], [*hello, sx(CMD_SELECT_TRACK, 3, 12)], [*hello, sx(CMD_SELECT_TRACK, 3, 13)], midi):
+        _, msgs = run_scenario([*way, "wait 100", sx(CMD_PARAM_SET, 8, 0x7F, 9, 0, 0), "wait 100", *ask])
+        assert acks_of(msgs)[8] and acks_of(msgs)[9] and not any(m.get("msg") == MSG_MENU_OPTS for m in msgs), (way, acks_of(msgs))
+    print("  ok   The preset or kit picked by name on any page (0x1F row 0x49, 0x08 pid 9)")
+
+
 def chunks_of(m):
     """a CHUNK message's chunks: {number: its bytes, the zeros left out}"""
     d, out = iter(m["raw"]), {}
@@ -2066,6 +2095,7 @@ def main():
     test_length_two_again_is_one()
     test_step_length_knob()
     test_engine_pick()
+    test_sound_pick()
     test_app_names()
     test_screen_mirror()
     print("ALL LCP HOST TESTS PASSED")
