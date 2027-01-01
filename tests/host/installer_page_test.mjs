@@ -3,7 +3,8 @@
 // part of the package read back as an FM-1 reads it, the resource region after it, and what step 2 (backup.js) puts in the
 // file from the backup page's own code (tests/host/backup_web.mjs tests that). What the update loader does with it
 // is fm1-base's to test (base/tests/installer_fast_test.mjs, against the real one), and LOOM-8's sounds are
-// tests/host/install_web.mjs's. And the chords the Features page plays (chords.c), against the firmware's names and the manual.
+// tests/host/install_web.mjs's. And the chords the Features page plays (chords.c), against the firmware's names and the manual;
+// and the tab to report an issue (report.html, report.js).
 //   node tests/host/installer_page_test.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -176,6 +177,36 @@ async function backup() {
     "chords: 24 sets of eight, three to go on to at most");
   const NOTE = JSON.parse(`[${words(page, "NOTE\\[12\\] = ")}]`), row = text("docs/MANUAL.md").match(/^chord  (C4 E4 G4 .*)$/m)[1].split("|").map((c) => c.trim());
   check(sets[0][0] === "pop 1" && same(sets[0][1].map(([, notes]) => notes.map((n) => NOTE[n % 12] + (Math.floor(n / 12) - 1)).join(" ")), row), "chords: pop 1 as the manual has it");
+}
+// ---- the tab to report an issue: what GitHub opens with, the device known beforehand, and its dialog on a page
+const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `import sys\nsys.path.insert(0, "tools")\nimport make_installer_pages as m\n${code}`], { cwd: ROOT, encoding: "utf8" });
+{
+  const { newIssue, deviceOf } = new Function(`${readFileSync(path.join(ROOT, "tools/installer_page/report.js"), "utf8")}\nreturn { newIssue, deviceOf };`)();
+  const asked = (chosen) => { const url = new URL(newIssue("https://github.com/who/what", chosen)); return [url.origin + url.pathname, [...url.searchParams.keys()].join(), url.searchParams.get("title"), url.searchParams.get("body")]; };
+  const [at, keys, title, body] = asked({ synth: "FM-1 with LOOM-8 Control SD", place: "The app in a computer's browser", tag: "Browser app", firmware: "0.47-3" });
+  check(at === "https://github.com/who/what/issues/new" && keys === "title,body" && title === "[Browser app] ", "an issue: GitHub's page for a new one, its title after the device");
+  check(body.startsWith("- **Synth:** FM-1 with LOOM-8 Control SD\n- **Where:** The app in a computer's browser\n- **Firmware version:** 0.47-3\n\n### What happened\n") &&
+    same(body.match(/^### .*/gm), ["### What happened", "### What I expected", "### How to make it happen again", "### Photo or video"]), "its text: what was chosen, then what to write");
+  check(!/Firmware/.test(asked({ synth: "FM-1 with another firmware", place: "iPad", tag: "iPad", firmware: null })[3]), "another firmware: no version of ours in it");
+  const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0", MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+  check(same([[`Mozilla/5.0 (Linux; Android 10; K) ${CHROME} Mobile Safari/537.36`, 5, 412], [`Mozilla/5.0 (Linux; Android 10; K) ${CHROME} Safari/537.36`, 10, 800],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1", 5, 393], [MAC, 5, 393], [MAC, 5, 744], [MAC, 0, 900],
+    [`Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME} Safari/537.36`, 10, 800], [`Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) ${CHROME} Safari/537.36`, 10, 800]].map((x) => deviceOf(...x)),
+  ["Android phone", "Android tablet", "iPhone", "iPhone", "iPad", "", "", ""]), "the device: known on phones and tablets, asked on computers");
+
+  const page = python(`print(m.reported("<body>\\n<p></body></p>\\n</body></html>", "https://github.com/who/what", ["0.9-2", "0.9"]))`);
+  const options = (id) => [...page.match(new RegExp(`<select id="${id}" required>([^]*?)</select>`))[1].matchAll(/<option(?: value="([^"]*)")?>([^<]*)/g)].map(([, value, text]) => value ?? text);
+  check(page.startsWith("<body>\n<p></body></p>\n<!--") && page.endsWith("</script>\n</body></html>\n") && !/\{\{|\/\*REPORT/.test(page), "the tab: at the end of a page, filled in");
+  check(same(options("report-version"), ["", "0.9-2", "0.9", "I don't know"]), "its versions: the newest first, and none known");
+  check(same(options("report-place"), ["", "Android phone", "Android tablet", "iPhone", "iPad", "Browser app", "FM-1", "Website"]), "its devices: the supported ones, the FM-1 alone and the site");
+  check(page.includes('open(newIssue("https://github.com/who/what",') && !/<textarea|<input|fetch\(|<form[^>]*action/.test(page), "nothing to type in it, and nothing sent from it");
+  const splash = readFileSync(path.join(ROOT, "app/app.c"), "utf8").match(/^void app_splash[^]*?^}/m)[0];
+  check(splash.includes('"CONTROL " APP_VERSION') && page.includes(">CONTROL 0.9-2</text>") && /on its screen for a moment, after CONTROL\./.test(page), "how to find the version: as the FM-1 shows it when it starts");
+  const releases = [["lc-0.9-2", "loom-0.9.fwsc"], ["lc-0.9", "loom-0.9.fwsc"], ["lc-0.8-rc1", "loom-0.8-rc1.fwsc"]].map(([tag_name, name], i) =>
+    ({ tag_name, draft: false, published_at: `2026-12-0${9 - i}T00:00:00Z`, body: "", assets: [{ name: name.replace("loom-", "loom-card-") }, { name: name.replace(".fwsc", "-res.bin") }, { name }] }));
+  writeFileSync(path.join(path.dirname(file), "releases.json"), JSON.stringify(releases));
+  const ours = JSON.parse(python(`import json, os\nos.environ["CHANGELOG_JSON"] = ${JSON.stringify(path.join(path.dirname(file), "releases.json"))}\nprint(json.dumps([[r["version"], r["firmware"]] for r in m.our_releases("https://github.com/who/what")]))`));
+  check(same(ours, [["0.9-2", "0.9"], ["0.9", "0.9"], ["0.8-rc1", "0.8-rc1"]]), "a release that brought only apps: its firmware's version");
 }
 await Promise.all([whole(), fromStock(), cutOff(), region(), backup()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");

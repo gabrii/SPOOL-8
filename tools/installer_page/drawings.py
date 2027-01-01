@@ -38,6 +38,13 @@ def mark():
     return f'<svg viewBox="0 0 53 24" aria-hidden="true">{threads(4, 7, 8, 3)}</svg>'
 
 
+def start(version):
+    """the middle of the FM-1's screen as it starts (app/app.c app_splash), with a version"""
+    text = lambda y, size, ink, said: f'<text x="120" y="{y}" font-size="{size}" fill="{ink}" text-anchor="middle">{said}</text>'
+    return (f'<svg viewBox="36 62 168 128" aria-hidden="true" font-family="Barlow Semi Condensed, Barlow, sans-serif" font-weight="700">'
+            f'{text(101, 32, TEXT, "LOOM-8")}<g transform="translate(56 120)">{threads(8, 16, 12, 3)}</g>{text(178, 19, TEXT, f"CONTROL {version}")}</svg>')
+
+
 def cloth():
     """the pattern, repeated along the page"""
     out = []

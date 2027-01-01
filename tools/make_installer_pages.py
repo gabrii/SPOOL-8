@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """LOOM-8 Control's site, https://gabrii.com/loom/: a page which backs up an FM-1 with any firmware and installs LOOM-8 Control or
 LOOM-8 Control SD on it, with LOOM-8's sounds (tools/installer_page/, and the steps of LOOM-8's own installer:
-app/web/install_*.js), and LOOM-8's own samples and backup pages under this site's header.
+app/web/install_*.js), and LOOM-8's own samples and backup pages under this site's header. Every page has a tab to report an issue
+(report.html, report.js).
 
 Outputs:
   .nojekyll, index.html, app.webp, ipad.webp, ipad-pads.webp, fonts/ (and app/, the app in a browser: tools/publish_installer.sh puts it there)
@@ -139,7 +140,7 @@ COLORS = {"light": loom_site.PALETTE["light"],
 SHARED_CSS = """<style>
 :root { %s color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { %s color-scheme: dark; } }
-body { padding-top: 0; }
+body { padding-top: 0; padding-inline: 24px; }
 .lc-top { background: #000; box-shadow: 0 0 0 100vmax #000; clip-path: inset(0 -100vmax); margin-bottom: 2.6rem; }
 .lc-top > div { max-width: 65rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding: .95rem 0;
                 font: 600 1rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif; }
@@ -212,21 +213,24 @@ def manual_page(out, repo):
 
 def our_releases(repo):
     """this repository's published releases, newest first, as tools/changelog.py has LOOM-8's: {"version", "date", "body"}, the body
-    without how to install it and its files, which its page on GitHub has"""
+    without how to install it and its files, which its page on GitHub has. And "firmware": the version of the one in it, which the
+    FM-1 shows as it starts (0.45 in 0.45-2)"""
     src = os.environ.get("CHANGELOG_JSON")
     path = "repos/" + repo.removeprefix("https://github.com/") + "/releases?per_page=100"
     raw = json.loads(Path(src).read_text(encoding="utf-8") if src else subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True).stdout)
     out = []
     for r in sorted((r for r in raw if not r["draft"] and r["tag_name"].startswith("lc-")), key=lambda r: r["published_at"], reverse=True):
         body = re.sub(r"(?ms)^##+ (?:Quick Install|Install|Files|Assets)[ \t]*\n.*?(?=^##+ |\Z)", "", r["body"].replace("\r\n", "\n"))
-        out.append({"version": r["tag_name"].removeprefix("lc-"), "date": r["published_at"][:10],
+        version = r["tag_name"].removeprefix("lc-")
+        firmware = [m[1] for a in r.get("assets", ()) if (m := re.fullmatch(r"loom-(\d.*)\.fwsc", a["name"]))]
+        out.append({"version": version, "firmware": firmware[0] if firmware else version, "date": r["published_at"][:10],
                     "body": f"{body.strip()}\n\n[Its files and how to install it]({repo}/releases/tag/{r['tag_name']})"})
     return out
 
 
-def changes_page(out, repo):
+def changes_page(out, repo, releases):
     """changes/: LOOM-8's page of what's new, with this fork's versions"""
-    text = changelog.page(our_releases(repo), repo, loom_site.CHANGES_STYLE)
+    text = changelog.page(releases, repo, loom_site.CHANGES_STYLE)
     for was, now in (("<title>What's new in LOOM-8<", "<title>What's new in LOOM-8 Control<"), ("each version of LOOM-8.", "each version of LOOM-8 Control."),
                      ('<a href="../install/">install LOOM-8</a>.</p>', '<a href="../#install">install LOOM-8 Control</a>. '
                       f'Each one also has what was new in LOOM-8 up to then, which is on <a href="{LOOM}changes/">LOOM-8\'s own page</a>.</p>')):
@@ -236,6 +240,15 @@ def changes_page(out, repo):
     text = re.sub(rf'href="{re.escape(repo)}/releases/tag/lc-([^"]+)">(?!Its files)', r'href="#v\1">', text)     # (another version's notes: on this page)
     (out / "changes").mkdir(parents=True, exist_ok=True)
     (out / "changes" / "index.html").write_text(shared(text, "changes/", repo), encoding="utf-8")
+
+
+def reported(text, repo, versions):
+    """a page with the tab to report an issue at its end (report.html); versions: the firmware's, newest first"""
+    fill = {"REPO": repo, "VERSIONS": "".join(f"<option>{html.escape(v)}</option>" for v in versions), "START": draw.start(html.escape(versions[0]))}
+    tab = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], (PAGE / "report.html").read_text(encoding="utf-8"))
+    tab = tab.replace("/*REPORT*/", (PAGE / "report.js").read_text(encoding="utf-8").rstrip())
+    page, end = text.rsplit("</body>", 1)
+    return f"{page}{tab}</body>{end}"
 
 
 def check_links(out):
@@ -387,7 +400,8 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     tools = loom_site.backup_tools(conf)
     shared_pages(out, tools, conf["repo"])
     manual_page(out, conf["repo"])
-    changes_page(out, conf["repo"])
+    releases = our_releases(conf["repo"])
+    changes_page(out, conf["repo"], releases)
     for lic in sorted((BASE / "LICENSES").glob("*.txt")):
         shutil.copy(lic, out / "firmware" / lic.name)
     shutil.copytree(BASE / "web" / "fonts", out / "fonts")
@@ -401,6 +415,9 @@ def main(pkg_path, version, out_dir, card_path, day=None, release=None):
     (out / "features" / "index.html").write_text(more, encoding="utf-8")
     (out / "privacy").mkdir()
     (out / "privacy" / "index.html").write_text(policy, encoding="utf-8")
+    versions = list(dict.fromkeys([version, *(r["firmware"] for r in releases)]))
+    for page in out.rglob("*.html"):
+        page.write_text(reported(page.read_text(encoding="utf-8"), conf["repo"], versions), encoding="utf-8")
     for path, to in (("install", "../"), ("install/card", "../../"), ("backup/card", "../")):
         (out / path).mkdir(exist_ok=True)
         (out / path / "index.html").write_text(redirect(to), encoding="utf-8")

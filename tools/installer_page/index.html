@@ -209,7 +209,6 @@
   @media (max-width: 58rem) { .top .in { column-gap: 1rem; } .top nav { column-gap: .9rem; } }   /* (the links beside the name as long as they fit, then under it) */
   @media (max-width: 52.7rem) { .top nav { margin-left: 0; } }
   @media (max-width: 44rem) {
-    .in { padding-inline: 20px; }
     .top { position: static; }
     .top nav { gap: .1rem 1.15rem; }
     html { scroll-padding-top: 1rem; }
@@ -544,6 +543,7 @@ addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 const log = (t) => console.log(t);
 function working(on) {
   busy = on;
+  document.documentElement.classList.toggle("busy", on);          /* (no tab to report an issue meanwhile: report.html) */
   $("connect").disabled = on;
   $("save").disabled = on || !fm1?.build || fm1.resume;
   $("go").disabled = on || !fm1;
