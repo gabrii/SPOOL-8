@@ -9,6 +9,12 @@ Secondary Licenses"), and its whole source must be available under it when you d
 MPL-2.0 on its own: take it out of LOOM-8 and it is MPL-2.0 again. A build that linked JieLi's binary libraries
 (`ble_stack = "jieli"`, WiFi) could not include the acid engine: it would have to leave it out.
 
+SPOOL-8's companion app (`clients/`, for phones, tablets and browsers) has nothing of LOOM-8 that is under the GPL, because an app
+store's terms don't go together with it: it draws the firmware's pages and plays nothing. In the place of the acid engine
+and the 909 kit models it has silent stand-ins of its own (`clients/mirror/core/bass303.h`, `d909.h`, MPL-2.0), and none
+of the samples. `clients/mirror/build.py` fails when a file under the GPL gets in. (In the app's versions 0.17.0 to 0.19.0 the acid
+engine's formula for the cutoff's text was in it.)
+
 LOOM-8 was GPL-3.0-only up to 0.7. Its author relicensed it to MPL-2.0 for 0.8, so that it can link JieLi's
 Bluetooth libraries (binary only), as fm1-base allows a firmware to. It now runs Bluetooth on fm1-base's own stack
 instead, and links nothing of JieLi's. Before that, every part that was not his own
