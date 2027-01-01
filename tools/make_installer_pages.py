@@ -65,17 +65,33 @@ GOOGLE_PLAY = None
 APP_STORE = None
 TESTFLIGHT = "https://testflight.apple.com/join/mPmZH6jE"
 TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
+# Google Play's closed test, which the app has to be in before it can be in the store: with the test's address here, Android's button
+# says how to join it in a dialog (google_play.html), which has the APK too. None until Google approves the test, and once it's in the store
+GOOGLE_PLAY_TEST = None         # "https://play.google.com/apps/testing/com.gabrii.loom8control"
+PLAY_GROUP = "https://groups.google.com/a/gabrii.com/g/loom-8-control-testers"                 # (who is in it may join the test)
+PLAY_PAGE = "https://play.google.com/store/apps/details?id=com.gabrii.loom8control"            # (google_play.svg is its QR code)
 
 
 def store(href, logo, small, name):
     return f'<a class="store" href="{href}">{logo}<span>{small}<b>{name}</b></span></a>'
 
 
-def invite_qr():
-    svg = (PAGE / "testflight.svg").read_text(encoding="utf-8").strip()
-    if f'"QR code of {TESTFLIGHT}"' not in svg:
-        raise SystemExit("tools/installer_page/testflight.svg: it isn't the QR code of TESTFLIGHT")
+def qr(name, to):
+    svg = (PAGE / name).read_text(encoding="utf-8").strip()
+    if f'"QR code of {to}"' not in svg:
+        raise SystemExit(f"tools/installer_page/{name}: it isn't the QR code of {to}")
     return svg
+
+
+def android(apk):
+    """Android's button, and the dialog it opens: the store, its test, or the release's APK"""
+    if GOOGLE_PLAY:
+        return store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android"), ""
+    if not GOOGLE_PLAY_TEST:
+        return store(apk, draw.ANDROID, "Download the APK", "Android"), ""
+    fill = {"APK": apk, "PLAY_TEST": GOOGLE_PLAY_TEST, "PLAY_GROUP": PLAY_GROUP, "PLAY_PAGE": PLAY_PAGE, "PLAY_QR": qr("google_play.svg", PLAY_PAGE)}
+    dialog = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], (PAGE / "google_play.html").read_text(encoding="utf-8").rstrip())
+    return store(GOOGLE_PLAY_TEST, draw.ANDROID, "Test on Google Play", "Android"), "\n\n" + dialog
 
 
 def icon():
@@ -347,7 +363,7 @@ def redirect(to):
 def pages(version, release, base, builds, conf, day, backup):
     """-> index.html, features/index.html, privacy/index.html"""
     repo = conf["repo"]
-    apk = f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk"
+    button, play_dialog = android(f"{repo}/releases/download/lc-{release}/loom-control-{release}.apk")
     fill = {
         "ICON": icon(), "MARK": draw.mark(), "MOCKUPS": draw.mockup(True) + draw.mockup(False), "BRIDGES": draw.words(), "BRIDGE_NAMES": ", ".join(name for name, _ in draw.BRIDGES[:-1]) + " or browser",
         "CLOTH": draw.cloth(), "CLOTH_W": str(draw.STEP_W * len(draw.PATTERN[0])),
@@ -360,9 +376,9 @@ def pages(version, release, base, builds, conf, day, backup):
         "ART_TABLET": draw.alone(draw.tablet, draw.TABLET_W, draw.TABLET_H, 280),
         "ART_IPAD": draw.alone(draw.ipad, draw.IPAD_W, draw.IPAD_H, 250), "ART_LAPTOP": draw.alone(draw.laptop, draw.LAPTOP_W, draw.LAPTOP_H, 290),
         "ASK": repo + "/issues/new?title=" + quote("Support for another device: "), "LICENSE": conf["licence"],
-        "ANDROID": store(GOOGLE_PLAY, draw.ANDROID, "On Google Play", "Android") if GOOGLE_PLAY else store(apk, draw.ANDROID, "Download the APK", "Android"),
+        "ANDROID": button, "PLAY_DIALOG": play_dialog,
         "IPHONE": store(APP_STORE, draw.APPLE, "On the App Store", "iPhone") if APP_STORE else store(TESTFLIGHT, draw.APPLE, "Beta on TestFlight", "iPhone or iPad"),
-        "TESTFLIGHT": TESTFLIGHT, "TESTFLIGHT_SHORT": TESTFLIGHT.removeprefix("https://"), "TESTFLIGHT_APP": TESTFLIGHT_APP, "TESTFLIGHT_QR": invite_qr(),
+        "TESTFLIGHT": TESTFLIGHT, "TESTFLIGHT_SHORT": TESTFLIGHT.removeprefix("https://"), "TESTFLIGHT_APP": TESTFLIGHT_APP, "TESTFLIGHT_QR": qr("testflight.svg", TESTFLIGHT),
         "BROWSER": store("app/", draw.BROWSER, "Open on a computer", "Browser"),
         "DEMO": demo(""), "SCREENS_CSS": (PAGE / "screens.css").read_text(encoding="utf-8").rstrip(), "SCREENS": (PAGE / "screens.js").read_text(encoding="utf-8"),
         "VERSION": version, "RELEASE": release, "BASE": base, "DATE_ISO": day.isoformat(), "DATE": f"{day:%B} {day.day}, {day.year}",

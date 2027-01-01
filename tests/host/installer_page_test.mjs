@@ -4,7 +4,7 @@
 // file from the backup page's own code (tests/host/backup_web.mjs tests that). What the update loader does with it
 // is fm1-base's to test (base/tests/installer_fast_test.mjs, against the real one), and LOOM-8's sounds are
 // tests/host/install_web.mjs's. And the chords the Features page plays (chords.c), against the firmware's names and the manual;
-// and the tab to report an issue (report.html, report.js).
+// and the tab to report an issue (report.html, report.js), and Android's button and how to join Google Play's test (google_play.html).
 //   node tests/host/installer_page_test.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -179,7 +179,7 @@ async function backup() {
   check(sets[0][0] === "pop 1" && same(sets[0][1].map(([, notes]) => notes.map((n) => NOTE[n % 12] + (Math.floor(n / 12) - 1)).join(" ")), row), "chords: pop 1 as the manual has it");
 }
 // ---- the tab to report an issue: what GitHub opens with, the device known beforehand, and its dialog on a page
-const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `import sys\nsys.path.insert(0, "tools")\nimport make_installer_pages as m\n${code}`], { cwd: ROOT, encoding: "utf8" });
+const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `import sys\nsys.path.insert(0, "tools")\nimport make_installer_pages as m\n${code}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
 {
   const { newIssue, deviceOf } = new Function(`${readFileSync(path.join(ROOT, "tools/installer_page/report.js"), "utf8")}\nreturn { newIssue, deviceOf };`)();
   const asked = (chosen) => { const url = new URL(newIssue("https://github.com/who/what", chosen)); return [url.origin + url.pathname, [...url.searchParams.keys()].join(), url.searchParams.get("title"), url.searchParams.get("body")]; };
@@ -207,6 +207,25 @@ const python = (code) => execFileSync(process.env.PYTHON || "python3", ["-c", `i
   writeFileSync(path.join(path.dirname(file), "releases.json"), JSON.stringify(releases));
   const ours = JSON.parse(python(`import json, os\nos.environ["CHANGELOG_JSON"] = ${JSON.stringify(path.join(path.dirname(file), "releases.json"))}\nprint(json.dumps([[r["version"], r["firmware"]] for r in m.our_releases("https://github.com/who/what")]))`));
   check(same(ours, [["0.9-2", "0.9"], ["0.9", "0.9"], ["0.8-rc1", "0.8-rc1"]]), "a release that brought only apps: its firmware's version");
+}
+// ---- the first page with Google Play's test off and on (GOOGLE_PLAY_TEST)
+{
+  const TEST = "https://play.google.com/apps/testing/com.gabrii.loom8control", APK = "https://github.com/who/what/releases/download/lc-0.9-2/loom-control-0.9-2.apk";
+  const [off, on, out] = JSON.parse(python(`import datetime, json
+def first(test, store=None):
+    m.GOOGLE_PLAY_TEST, m.GOOGLE_PLAY = test, store
+    return m.pages("0.9", "0.9-2", "0.9", {}, {"repo": "https://github.com/who/what", "licence": "MPL-2.0"}, datetime.date(2027, 1, 1), "")[0]
+print(json.dumps([first(None), first("${TEST}"), first("${TEST}", m.PLAY_PAGE)]))`));
+  const button = (page) => page.match(/<a class="store" href="([^"]*)">(?:(?!<\/a>)[^])*<span>([^<]*)<b>Android<\/b>/).slice(1), DIALOG = /\n\n<!-- joining Google Play's test[^]*?<\/script>(?=\n)/;
+  check(same(button(off), [APK, "Download the APK"]) && !/playtest|play\.google|\{\{\w/.test(off), "Google Play's test off: the APK, and nothing of the test in the page");
+  check(same(button(on), [TEST, "Test on Google Play"]) && !/\{\{\w/.test(on) && on.replace(DIALOG, "").replace(/<a class="store"[^]*?<\/a>/, "") === off.replace(/<a class="store"[^]*?<\/a>/, ""),
+    "on: the button goes to the test, and its dialog is all that's new");
+  const dialog = on.match(DIALOG)[0].split("</dialog>")[0], steps = dialog.split("<li>").slice(1), to = (step) => [...new Set([...step.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))];
+  check(steps.length === 3 && same(to(steps[0]), ["https://groups.google.com/a/gabrii.com/g/loom-8-control-testers"]) && same(to(steps[1]), [TEST]) &&
+    steps.every((s) => /class="button"/.test(s) && /class="here"/.test(s) && /class="there"/.test(s)), "its steps: the group, the test, the app, each on a phone and on a computer");
+  const store = "https://play.google.com/store/apps/details?id=com.gabrii.loom8control";
+  check(steps[2].includes(`aria-label="QR code of ${store}"`) && same(to(steps[2]), [store, APK]), "the code to scan is the app's page; the APK is there too");
+  check(same(button(out), [store, "On Google Play"]) && !/playtest/.test(out), "once it's in the store: the store, whatever the test says");
 }
 await Promise.all([whole(), fromStock(), cutOff(), region(), backup()]);   // (side by side: the update's own pauses take most of the time)
 console.log(fails ? "INSTALLER PAGE TEST FAILED" : "installer page test passed");

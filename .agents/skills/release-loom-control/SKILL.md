@@ -77,6 +77,9 @@ keystore password: start the signing command in a terminal tab **and open that t
 
 For Google Play, `clients/android/play.sh` builds the app bundle and asks for the keystore password as above; the user uploads it in the
 Play Console. `clients/android/play/README.md` has the store's texts and pictures and the answers to Google's forms.
+Once Google approves the closed test, put its address in `GOOGLE_PLAY_TEST` in `tools/make_installer_pages.py` (it's in the comment there)
+and publish the site again: Android's button then says how to join the test, with the APK as the second choice. `GOOGLE_PLAY`, for when the
+app is in the store, goes before it.
 
 The iPhone and iPad app goes to TestFlight with `clients/ios/testflight.sh`, once the user says so: it uploads to their App Store Connect
 account. A build there works for 90 days, and App Store Connect takes the next build number by itself if `Config.xcconfig`'s is used.
