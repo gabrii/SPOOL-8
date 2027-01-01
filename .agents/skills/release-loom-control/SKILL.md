@@ -75,6 +75,9 @@ keystore password: start the signing command in a terminal tab **and open that t
 - `apksigner verify --print-certs` succeeds.
 - `shasum -a 256 <apk>` differs from the previous release's APK.
 
+For Google Play, `clients/android/play.sh` builds the app bundle and asks for the keystore password as above; the user uploads it in the
+Play Console. `clients/android/play/README.md` has the store's texts and pictures and the answers to Google's forms.
+
 The iPhone and iPad app goes to TestFlight with `clients/ios/testflight.sh`, once the user says so: it uploads to their App Store Connect
 account. A build there works for 90 days, and App Store Connect takes the next build number by itself if `Config.xcconfig`'s is used.
 The site's iPhone button, `README.md` and `clients/ios/README.md` have the public invite, which gives the latest build of its group:

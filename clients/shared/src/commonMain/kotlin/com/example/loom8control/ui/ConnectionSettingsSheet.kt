@@ -31,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,9 @@ import com.example.loom8control.engine.ThemeOverride
 import com.example.loom8control.engine.UsbMidiDeviceSummary
 import com.example.loom8control.protocol.LcpConstants
 import com.example.loom8control.ui.theme.LOOM8ControlTheme
+
+/** The app's privacy policy (tools/installer_page/privacy.html), which the stores want in the app too. */
+private const val PRIVACY_POLICY = "https://gabrii.com/loom/privacy/"
 
 enum class ControlCenterTab(val label: String) {
     DEVICES("Devices"),
@@ -1331,12 +1336,23 @@ private fun SettingsTabContent(
                 )
             }
 
-            Text(
-                text = "LOOM-8 Control v0.18.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
-                color = palette.faint,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            Row(modifier = Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "LOOM-8 Control v0.18.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
+                    color = palette.faint,
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                val links = LocalUriHandler.current
+                Text(
+                    text = "Privacy Policy",
+                    color = palette.dim,
+                    fontSize = 11.sp,
+                    textDecoration = TextDecoration.Underline,
+                    // (a device may have nothing that opens pages)
+                    modifier = Modifier.clickable { runCatching { links.openUri(PRIVACY_POLICY) } }.padding(horizontal = 8.dp, vertical = 10.dp),
+                )
+            }
         }
     }
 }
