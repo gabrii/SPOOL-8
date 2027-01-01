@@ -250,6 +250,6 @@ git clone --recursive https://github.com/gabrii/SPOOL-8.git
 
 ## Licensing & Credits
 
-Built on top of [LOOM-8](https://github.com/charlesvestal/fm1-loom) by Charles Vestal, [fm1-base](https://github.com/charlesvestal/fm1-base), and [felucca-bsp](https://github.com/hugelton/felucca-bsp) (from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita / Hügelton Instruments). See [`LICENSING.md`](LICENSING.md) for full upstream credits and per-file provenance; the firmware as a whole is **GPL-3.0-only** ([`COPYING`](COPYING)), with most files individually **MPL-2.0** ([`LICENSE`](LICENSE)).
+Built on top of [LOOM-8](https://github.com/charlesvestal/fm1-loom) by Charles Vestal, [fm1-base](https://github.com/charlesvestal/fm1-base), and [felucca-bsp](https://github.com/hugelton/felucca-bsp) (from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita / Hügelton Instruments). See [`LICENSING.md`](LICENSING.md) for full upstream credits and per-file provenance; the firmware as a whole is **GPL-3.0-only** ([`COPYING`](COPYING)), with most files individually **MPL-2.0** ([`LICENSE`](LICENSE)). The companion app has none of the GPL's files in it.
 
 Not affiliated with M-VAVE, Akai or LOOM-8; FM-1 and APC Key 25 are trademarks of their owners.

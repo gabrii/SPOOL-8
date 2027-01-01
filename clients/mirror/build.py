@@ -23,6 +23,7 @@ import ast
 import fcntl
 import glob
 import hashlib
+import json
 import os
 import platform
 import re
@@ -42,7 +43,7 @@ EDITIONS = ("std", "card")
 # and tools/card_conf.py). One missing here moves MIR_ID or the drawing: tests/mirror says so
 DEFS = ("PLAT_HOST MIR_CORE GFX_LIST APP_CANVAS_PX=57600u FM1B_BACKUP=1 FM1B_CPU2=1 FM1B_USB_HOST=1 FM1B_RES=1 "
         "FM1B_LCD_PANEL=1 FM1B_CACHE_RAM=6 FM1B_UAC_CH=10 FM1B_UAC_2CH=1 FM1B_BLE=1 FM1B_BLE_CENTRAL=1 FM1B_UAC=1 "
-        "FM1B_UAC_OUT=0").split()
+        "FM1B_UAC_OUT=0 SMP_FACT_MOVED").split()           # (the last: without the factory samples, as on the FM-1)
 EDITION_DEFS = {
     "std": "FM1B_SD_WAKE=1 FM1B_APP_END=0x97000u FL_APP_END=0x97000u".split(),
     "card": ('FM1B_SD=1 FM1B_CARD_FILES=1 FM1B_MAPPS=1 FM1B_USB_DRIVE=1 FM1B_CARDS=1 CS_NSLOT=100 CS_NFIX=68 CS_NLEAN=48 '
@@ -50,8 +51,12 @@ EDITION_DEFS = {
              'FL_APP_END=0xae000u').split(),
 }
 UNITS = ["clients/mirror/core/core.c", "clients/mirror/core/smp.c",
-         *(f"app/dsp/{u}.c" for u in "synth drumline digisophie fx efx bass303 d909 bench".split()),
+         *(f"app/dsp/{u}.c" for u in "synth drumline digisophie fx efx bench".split()),
          "app/seq/pattern.c", "app/seq/seq.c"]
+# the firmware's parts under the GPL, whose terms an app from a store can't keep: the compiler reads the app's own file in
+# the place of each (clang -ivfsoverlay), so that the firmware's sources stay as they are. Another one fails the build (no_gpl)
+STAND_INS = {"app/dsp/bass303.h": "clients/mirror/core/bass303.h", "app/dsp/d909.h": "clients/mirror/core/d909.h"}
+OVERLAY = OUT / "overlay.json"
 FLAGS = ["-Oz", "-std=gnu99", "-w", "-ffp-contract=off", "-fvisibility=hidden", "-ffunction-sections", "-fdata-sections", "-fno-common",
          # (core/guard.h: a text written past its place on the stack is found out, "-fstack-protector-strong")
          # the loads traced (core/api.c), the copies too (core/trace.h): none made by the compiler out of a loop
@@ -145,6 +150,10 @@ def generate():
     OUT.mkdir(exist_ok=True)
     with open(OUT / "lock", "w") as lock:            # (Gradle builds for several places at once)
         fcntl.flock(lock, fcntl.LOCK_EX)
+        want = json.dumps({"version": 0, "roots": [{"type": "file", "name": str(ROOT / f), "external-contents": str(ROOT / own)}
+                                                   for f, own in STAND_INS.items()]}, indent=1)
+        if not OVERLAY.is_file() or OVERLAY.read_text() != want:
+            OVERLAY.write_text(want)
         generate_missing()
 
 
@@ -170,12 +179,25 @@ def generate_missing():
         list(ex.map(one, todo))
 
 
+def read_by(o):
+    """the files an object was compiled from"""
+    files = re.split(r"(?<!\\)\s+", o.with_suffix(".d").read_text().split(":", 1)[1].replace("\\\n", " "))
+    return [ROOT / f.replace("\\ ", " ") for f in files if f]
+
+
+def no_gpl(o):
+    """nothing under the GPL went into an object"""
+    for f in read_by(o):
+        if re.search(r"SPDX-License-Identifier:.*GPL", f.read_text(errors="replace")[:2000]):
+            fail(f"{f} is under the GPL, and the app can't be: a stand-in for it in STAND_INS (clients/mirror/build.py)")
+
+
 def objects(ed, name, flags, extra=(), units=()):
     """an edition's units compiled for a target; those whose sources changed"""
     d = OUT / ed / "obj" / name
     d.mkdir(parents=True, exist_ok=True)
     base = [*clang(), *FLAGS, *(f"-D{x}" for x in (*DEFS, *EDITION_DEFS[ed])), *(f"-I{i}" for i in INCS),
-            f"-I{OUT / ed / 'gen'}", *flags]
+            f"-I{OUT / ed / 'gen'}", "-ivfsoverlay", str(OVERLAY), *flags]
     jobs, objs = [], []
     for u in (*UNITS, *units, *extra):
         o = d / (Path(u).stem + ".o")
@@ -184,9 +206,7 @@ def objects(ed, name, flags, extra=(), units=()):
         objs.append(o)
         line, dep = o.with_suffix(".cmd"), o.with_suffix(".d")
         if o.exists() and line.is_file() and line.read_text() == repr(cmd) and dep.is_file():
-            files = [Path(f.replace("\\ ", " ")) for f in re.split(r"(?<!\\)\s+", dep.read_text().split(":", 1)[1].replace("\\\n", " ")) if f]
-            files = [f if f.is_absolute() else ROOT / f for f in files]
-            if all(f.is_file() and f.stat().st_mtime <= o.stat().st_mtime for f in files):
+            if all(f.is_file() and f.stat().st_mtime <= o.stat().st_mtime for f in (OVERLAY, *read_by(o))):
                 continue
         jobs.append((cmd, line))
     return objs, jobs
@@ -197,6 +217,7 @@ def compile_all(jobs):
         cmd, line = j
         line.unlink(missing_ok=True)
         run(cmd)
+        no_gpl(Path(cmd[-1]))
         line.write_text(repr(cmd))
 
     with ThreadPoolExecutor(min(7, os.cpu_count() or 2)) as ex:
