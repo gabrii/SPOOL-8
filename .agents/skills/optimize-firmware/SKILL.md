@@ -37,7 +37,35 @@ export HW_PY=/Users/gab/g22/base/.venv/bin/python
 
 > **Architecture rule:** The verification harness (`tools/perf/verify_opt.py` and `tools/perf/verify_hw.py`) lives on the `loom-control` branch, while upstreamable optimizations live in a **clean git worktree** branched directly off `upstream/main`. Always drive the harness against that clean worktree with `--repo <worktree>` so upstream PRs never carry fork files.
 >
-> **When an optimization lives in `base/` (`fm1-base`):** Create the clean `fm1-opt-<topic>` worktree off `upstream/main`, then check out a topic branch inside `base/` off `charlesvestal/fm1-base:main` (`git -C base checkout -b opt-<topic> origin/main`). Run the exact same `verify_opt.py` / `verify_hw.py` baseline-and-compare loop against `/Users/gab/side/fm1-opt-<topic>` (plus `sh base/tests/run_tests.sh`), push the `base/` branch to `gabrii/fm1-base`, and open the upstream PR against `charlesvestal/fm1-base:main` (see `contribute-upstream`). *(If an optimization targets `base/bsp/`, that lives one submodule deeper in `hugelton/felucca-bsp`.)*
+> **When an optimization lives in `base/` (`fm1-base`):** Create the clean `fm1-opt-<topic>` worktree off `upstream/main`, then check out a topic branch inside `base/` off `charlesvestal/fm1-base:main` (`git -C base checkout -b opt-<topic> origin/main`). Run the exact same `verify_opt.py` / `verify_hw.py` baseline-and-compare loop against `/Users/gab/side/fm1-opt-<topic>` (plus `sh base/tests/run_tests.sh`), push the `base/` branch to `gabrii/fm1-base`, and open the upstream PR against `charlesvestal/fm1-base:main` (see `contribute-upstream`). *(What is in `base/bsp/` is `hugelton/felucca-bsp`, which upstream uses as it is: neither charlesvestal nor gabrii has a fork of it. Don't make one; do the work in `fm1-base` around it, as `base/device/ram_once.h` does, unless the user says otherwise.)*
+
+## Making It Faster Without Making It Bigger
+
+What the user wants from CPU work (31 December 2026), with what that campaign found:
+
+- **Agree on a flash budget first** (then: 10 KB for the whole set, better 5) and give each area its share. The first, unlimited round gave 18 points for 27 KB; most of its bytes gave little.
+- **Every change earns its bytes.** Set the points it gained on the FM-1 against its bytes, function by function (the PC profile before and after, `llvm-nm -S` of both images). Under about 0.2 points a KB (400 cycles a block for each 100 B), it gets smaller or goes. In that campaign six functions for cane's models cost 2.2 KB for 0.3 points; the voice path gave 9 points for 4.4 KB.
+- **Prefer rebuilding the logic to copying it.** Look for less work in about `main`'s bytes, or fewer. Both cores share a 32 KB instruction cache and a miss costs about 600 cycles, so smaller code that stays together is often the faster code. What worked:
+  - a case as data, not as a copy of the code (a plain saw is the shaped saw with a shape of 0: the same bits);
+  - find the events first (edges, wraps, the end of a stage), then run plain loops between them, with one finder for all cases;
+  - the usual path in one tight loop, all the rare ones together in one general function built for size (`COLD`);
+  - work out once a call, or once a change, what was worked out for every sample;
+  - what runs together lies together: few calls and jumps out of the busy path.
+  - Tartan: a function for each wave cost 3,658 B; rebuilt this way it costs 272 B and keeps three quarters of the gain (cycles counted on this Mac, not yet on the FM-1). Lush came out 402 B smaller than `main` and 1.6 points faster.
+- **The registers decide the shape of a loop.** There are 16. If the states of both sides fit, do both in one turn; if not, a side at a time, or a pass for each job. Values that spill to the stack cost more than a second pass over the samples (the phaser, the chorus, the rumble and the master's stages each got 7 to 20 % faster this way, by count).
+- **A read or a write beside a float sum is free.** Read the next sample while the last one is written. For an array changed in place the compiler sees this only when a `noinline` function gets the same pointer twice, once to read and once to write.
+- **Mostly under a threshold** (a knee, a ceiling)? Find the largest of 16 samples first, by its bits: about 3 cycles a sample, and the run passes by.
+- **Check that a glide can arrive.** A one-pole glide to 0.5 or more stops some 1.3e-5 short, so a test for "at its target" keeps it on the slow path for good. Ask whether another step would change it (`glide_rests`).
+- **Unrolled loops and a function for each case come last,** only where a measurement on the FM-1 shows that they pay.
+- **Code moved to RAM makes the image smaller** (it is stored packed, at about 0.7 of its size), but SRAM is the scarcest of all: only for what waits most for the flash.
+- **Small is fast.** The first round (27.4 KB more than `main`) took 18.0 points off the three stress songs on the FM-1; the same ideas rebuilt to 4.8 KB took 20.2. The second pass, which makes each part small, is not a price to pay: it is where the last points come from.
+- **Merge early and measure the whole.** It shows where two areas changed the same lines, and what each part is worth beside the others.
+- **SRAM buys both.** A hot function moved to RAM gets faster and takes 30 % less flash. Spend free SRAM there first, down to what `main` leaves free, and only then on keeping rare branches in RAM code to save flash.
+- **What looks free may be someone's limit.** More RAM code pushed the SD Card build 576 B into the stack that the sampler m-app is started on, and it would never have started again. No test noticed; a reviewer with the images did. After a change of the memory's layout, look for every address written as a number (`grep 0x01C0`), and give such a limit a check in the build.
+- **A name on the RAM list (`tools/ram_far.py`) can no longer be inlined.** `PL`, a few instructions, was put there in a batch of 14 names: the voices then called it 650 times a block, 37 before, which ate up what the rest of the batch gave (about 0.6 points by count). After every change to the list, count the calls to its small functions in the disassembly, before and after.
+- **Don't shrink unrelated code to pay for speed.** Note such ideas in a list for a flash campaign (`docs/superpowers/2026-12-31-flash-ideas.md`), and ask the workers for theirs.
+- **What is fast but too dear goes on a list for the user to choose from,** with its gain, its bytes and who gains. Don't drop it silently.
+- **Before you call code unused, look at which songs play it.** "hall" in the demo songs is the PSX hall; it was nearly taken out as unmeasured.
 
 ## Core Optimization Loop
 
@@ -153,14 +181,23 @@ Reject or refine any commit that increases real-silicon CPU load or drops stack 
 **Measure the right thing**
 - **Size and CPU are one gate.** Changes that only aimed at size, four compiler settings among them, made dense songs up to 1 point slower, and this was seen only after they were in the pull request. Anything that touches the sound's code or its settings goes to the FM-1 (`cpu_lab/dense3.sh`, 3 minutes a build) before it is called a saving. Instruction counts and the simulator do not show it.
 - **Compare equal work.** The firmware lightens the sound under load, so a faster build may play more and read higher. Look at `guard`, `cap`, `lite` and the recording's level; `cpu_lab/patch_guards.py` turns the guards off in copies of both trees.
-- **Noise:** up to 1 point of CPU between builds with the same sound code, and some 30 B when any text changes. Judge by several songs, and do not chase less.
+- **Noise:** up to 1 point of CPU between builds with the same sound code, and some 30 B when any text changes. With the guards off (`patch_guards.py`) a repeat of the same build stays within 0.05 points, and a placebo (the same code, moved about by small gaps) gives up to 0.15 in the mean of the three dense songs, 0.33 in one. So a mean under 0.2 is luck. Use idle time on the FM-1 for repeats and placebos.
+- **The same sound on this Mac is not proof for the FM-1.** Loops made with the CPU's own `rep` passed every test here and played wrong on the FM-1, 1.4 dB louder; their "gain" was work left undone. Whatever changes instructions, the compiler's settings, the order of the code or FM-1-only code (copex, assembly) needs recordings compared sample by sample: `LOOM_REC_EXACT=1` (without it `sox` adds dither), against two recordings of `main`, as tracks with random or free-running parts differ between any two runs. Try a new instruction in a small self-test that runs only when asked over USB, never at start-up.
+- **`rep` on the FM-1** (`cpu_lab/patch_rep.py`: 86,400 cases right by 1 January 2027, with division, bytes, half words, minimum and maximum, and read-change-write of memory in the body): it saves 6 cycles a turn against a branch, whatever the body. Its register count has 5 bits: right from 0 to 31; from 32 on it makes (n mod 32) + 1 turns and leaves the rest in the register. So `top: rep rN { BODY }` with `if (rN != 0) goto top` after it is right for any count, and costs no more bytes than the branch it replaces.
+- **The CPU's multiply-add gives the bits of a multiply and an add** (`cpu_lab/patch_mac.py`, 31 December 2026: 0 of 6,307,840 cases differ, on both cores, where rounding once would change 1,556,920). So a sum may move between a unit whose compiler writes `r0 += r1 * r2 (f)` and one that does not.
+- **A replay of three songs is not a test.** A shortcut in the voices replayed all three the same and was wrong for a mod envelope on the pitch; only random settings over the whole synth found it (39 of 16,000 runs). For each condition of a shortcut, plant its error and see it caught.
+- **So play at random, old against new** (`tools/perf/fuzz_voices/fuzz_voices.sh`, a minute; the sequencer's `tests/host/seq_same.sh`): after every shortcut, and after every merge.
+- **A merge without a conflict can still be wrong.** When the CPU work of December 2026 met `loom-control`, git marked four places; two more were wrong without a mark: a cache kept its keys where the fork's chord keeps its notes, and a shortcut skipped the code whose calls the fork counts. Read what the other branch added against what the shortcut takes for granted, then compare the merged tree with the fork before it, at random.
+- **The songs must play what you change.** The three stress songs play one cane model, one tartan wave, few drum models, no sampler and no PSX reverb. If a change touches something that no song plays, write a song that does and add it to the set. It need not sound nice; it has to cover ground and repeat from run to run. The aim is the full set: every engine, model, unusual preset, drum kit and effect.
+- **Show what it means to a player: the overload songs** (`--only overload`, the guards on). `overload` is a dense song that `main` 0.47 cannot play: it goes down to 8 voices and loses audio, and without its guards it cannot keep time at all. A build that plays it with 16 voices and no `drops` has freed something people hear. `overload_steps` adds a layer at a time: its report says when the first voice goes. Counters: `guard` (cut to 8 voices), `cap`, `steals` (release tails ended early), `drops` (lost audio), `lite` (plainer 303s and grains). Say so when `lite` still comes on.
+- **Measure ordinary songs too** (`--only songs,extra`), and the engines one by one (`--only sweep`), not only the dense ones. `--tier deep` is the last check before anything is called ready.
 - **`sox` must be in `PATH`** (`/opt/homebrew/bin`), or the load reads 7 points lower.
 - **What survives a reset must not move** (`.noinit`: the crash record, the boot guard). `compare_trees.sh` checks it.
 - **Build and run both Standard and SD Card.** Each has code that the other lacks.
 - **Make sure that a planted test change is really in the image**: the compiler drops code that it can prove never runs, and the size then says nothing.
 
 **Techniques that paid, to try first on new code**
-- **Look for the waiting, not the instructions.** Most of the first core's waiting is for code that is not in the flash's cache (32 KB for both cores); `cpu_lab/patch_stalls.py` shows where. Running from RAM what every voice does in every block gave most of the 3 points that songs got faster; code that never came up in a profile gave its RAM back.
+- **Look for the waiting, not the instructions.** On `main` the first core waits for code in 10 to 13 points of a block (three stress songs, December 2026). Some 1.5 to 2 of them look like code missing from the flash's cache (32 KB for both cores), mostly in functions that run once a block; the rest is there in loops and in RAM code too. `cpu_lab/patch_stalls.py` measures it, `cpu_lab/waitshow.py` shows where the 1.5 to 2 are. Running from RAM what every voice does in every block gave most of the 3 points that songs got faster; code that never came up in a profile gave its RAM back.
 - **Spend one saving on another:** the SRAM freed by the size work paid for the speed.
 - **Search instead of guessing** which functions to keep apart (`size_lab/attr_search.py`): 1 to 2.5 KB after every larger change. Results do not add up, so search again at the end.
 - **Fewer passes over the same samples**, with the same operations in the same order, stay the same to the bit.
@@ -191,10 +228,20 @@ Every item below was empirically tested on LOOM-8 / `pi32v2-llvm` and either reg
   - `upkr -p 1` / `-p 4`: `+125` to `+313 B` larger than default `upkr -9 -p 2`.
   - LTO without `-funified-lto` fails `ld.lld`'s bitcode compatibility check; non-`volatile` XIP→RAM function pointers (`c2_run` / `c2_wait`) under LTO devirtualize into out-of-range `R_PI32V2_LONG_JUMP_23M2` relocations.
 - **`tools/size_fns.py` `COLD` propagation:** Never add a wrapper that exclusively calls a hot DSP loop to `COLD` (`cold_helpers()` propagates `COLD` downward).
+- **An order of the functions made for the flash's cache** (31 December 2026): a model of the cache promised -1.2, -3.9 and -0.3 points in the three stress songs; the FM-1 gave +0.15, -0.33 and +0.38, and +0.29 on average (up to +0.49) over nine other songs. So where the same code lies is worth some 0.3 points either way, by luck: a change to layout or settings has to beat that in most songs. An earlier one had given -0.67, -0.85 and -0.28 (promised: -5.4, -3.6, -0.8), before the functions that waited longest went to RAM. The model took only the sound's code to use the cache, all of its reads to be waited for at 600 cycles, and the line used longest ago to be thrown out; none of the three was measured. Measure those first, if anyone tries again. An order also fits one build only, and is stale after the next change. What the profile shows: the waiting that is too much is 1 to 2 points on the first core, spread over dozens of functions that run once a block and wait 50 to 90 % of their time (a tight loop in flash waits about 9 %, code in RAM 21 to 22 %, for other reasons). `cpu_lab/waitshow.py` lists them by what they lose for their bytes: the first of them are for the RAM list.
 
 ## Swarm / Multi-Agent Coordination
 
-For multi-issue optimization campaigns, split work cleanly into **3 sequential roles** sharing the clean worktree (never let two workers edit files concurrently):
+**Large campaigns: workers side by side.** Ten workers, one for each area (voice path, engines, drums, effects, sequencer, RAM placement, code order, ...), each on its own branch in a worktree of its own, never two on the same files. The coordinator alone uses the FM-1, reads every diff, merges and measures.
+- **No time limits and no deadlines for an idea or a worker.** Deep changes take long, and a limit makes a worker drop just those. Say what is wanted and what it may cost, and leave the way to it free.
+- **Look in on every worker about every 25 minutes** instead: its last commits, uncommitted files, last messages and calls. Turn it round or stop it if it repeats itself, drifts from its aim or polishes what gains nothing.
+- **Give workers the FM-1's numbers as soon as you have them,** by function. They cut and rebuild far better from those than from their own estimates.
+- **Pass on what works:** when one worker finds a good way, show it to the others with its commit.
+- A worker commits each step that keeps the sound, so that stopping it loses nothing.
+
+**Smaller batches: three roles in turn.**
+
+Split the work cleanly into **3 sequential roles** sharing the clean worktree (never let two workers edit files concurrently):
 
 | Role | Model | Owns | Does NOT Do |
 | --- | --- | --- | --- |

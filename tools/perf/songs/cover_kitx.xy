@@ -1,0 +1,233 @@
+# LOOM-8 cover song: the drum models that the usual kits have not (dsp/drumline.c x_*, sophie, clang; dsp/digisophie.c); not
+# music.
+#   T1 a kit of the x models: kick, snare, hat, clap, tom, rim, fm, noise, a second kick, hat and fm at other knobs
+#   T2 a second kit: sophie's seven models (fuse stack split shard pipe boom kick), clang's four (fuse boom pipe shard)
+# Every sound two to sixteen times a bar, both kits sent to the delay and the lush reverb. One scene, 8 bars
+master 4096
+bpm 128
+knob 2 engine kit
+knob 11 engine delay
+knob 12 engine lush
+knob 1 d1.model 11
+knob 1 d1.k1 35
+knob 1 d1.k2 46
+knob 1 d1.k3 46
+knob 1 d1.k4 91
+knob 1 d1.k5 13
+knob 1 d1.k6 15
+knob 1 d1.k7 23
+knob 1 d2.model 12
+knob 1 d2.k1 53
+knob 1 d2.k2 30
+knob 1 d2.k3 97
+knob 1 d2.k4 28
+knob 1 d2.k5 97
+knob 1 d2.k6 15
+knob 1 d2.k7 23
+knob 1 d3.model 13
+knob 1 d3.k1 82
+knob 1 d3.k2 10
+knob 1 d3.k3 97
+knob 1 d3.k4 28
+knob 1 d3.k5 117
+knob 1 d3.k6 15
+knob 1 d3.k7 23
+knob 1 d4.model 14
+knob 1 d4.k1 97
+knob 1 d4.k2 34
+knob 1 d4.k3 23
+knob 1 d5.model 15
+knob 1 d5.k1 43
+knob 1 d5.k2 43
+knob 1 d5.k3 97
+knob 1 d5.k4 28
+knob 1 d5.k5 40
+knob 1 d5.k6 60
+knob 1 d5.k7 23
+knob 1 d6.model 16
+knob 1 d6.k1 74
+knob 1 d6.k2 13
+knob 1 d6.k3 97
+knob 1 d6.k4 28
+knob 1 d6.k5 13
+knob 1 d6.k6 60
+knob 1 d7.model 17
+knob 1 d7.k1 59
+knob 1 d7.k2 30
+knob 1 d7.k3 97
+knob 1 d7.k4 28
+knob 1 d7.k5 13
+knob 1 d7.k6 85
+knob 1 d7.k7 23
+knob 1 d8.model 18
+knob 1 d8.k1 60
+knob 1 d8.k2 41
+knob 1 d8.k3 70
+knob 1 d9.model 11
+knob 1 d9.k1 50
+knob 1 d9.k2 30
+knob 1 d9.k3 90
+knob 1 d9.k4 20
+knob 1 d9.k5 90
+knob 1 d9.k6 80
+knob 1 d9.k7 90
+knob 1 d10.model 13
+knob 1 d10.k1 60
+knob 1 d10.k2 70
+knob 1 d10.k3 60
+knob 1 d10.k4 90
+knob 1 d10.k5 20
+knob 1 d10.k6 110
+knob 1 d10.k7 60
+knob 1 d11.model 17
+knob 1 d11.k1 80
+knob 1 d11.k2 60
+knob 1 d11.k3 40
+knob 1 d11.k4 70
+knob 1 d11.k5 60
+knob 1 d11.k6 40
+knob 1 d11.k7 0
+knob 2 d1.model 20
+knob 2 d1.k1 38
+knob 2 d1.k2 40
+knob 2 d1.k3 66
+knob 2 d1.k4 97
+knob 2 d1.k5 0
+knob 2 d1.k6 23
+knob 2 d1.k7 82
+knob 2 d1.k8 38
+knob 2 d2.model 20
+knob 2 d2.k1 43
+knob 2 d2.k2 40
+knob 2 d2.k3 66
+knob 2 d2.k4 97
+knob 2 d2.k5 1
+knob 2 d2.k6 33
+knob 2 d2.k7 82
+knob 2 d2.k8 46
+knob 2 d3.model 20
+knob 2 d3.k1 48
+knob 2 d3.k2 40
+knob 2 d3.k3 66
+knob 2 d3.k4 97
+knob 2 d3.k5 2
+knob 2 d3.k6 43
+knob 2 d3.k7 82
+knob 2 d3.k8 54
+knob 2 d4.model 20
+knob 2 d4.k1 53
+knob 2 d4.k2 40
+knob 2 d4.k3 66
+knob 2 d4.k4 97
+knob 2 d4.k5 3
+knob 2 d4.k6 53
+knob 2 d4.k7 82
+knob 2 d4.k8 62
+knob 2 d5.model 20
+knob 2 d5.k1 58
+knob 2 d5.k2 40
+knob 2 d5.k3 66
+knob 2 d5.k4 97
+knob 2 d5.k5 4
+knob 2 d5.k6 63
+knob 2 d5.k7 82
+knob 2 d5.k8 70
+knob 2 d6.model 20
+knob 2 d6.k1 63
+knob 2 d6.k2 40
+knob 2 d6.k3 66
+knob 2 d6.k4 97
+knob 2 d6.k5 5
+knob 2 d6.k6 73
+knob 2 d6.k7 82
+knob 2 d6.k8 78
+knob 2 d7.model 20
+knob 2 d7.k1 68
+knob 2 d7.k2 40
+knob 2 d7.k3 66
+knob 2 d7.k4 97
+knob 2 d7.k5 6
+knob 2 d7.k6 83
+knob 2 d7.k7 82
+knob 2 d7.k8 86
+knob 2 d8.model 19
+knob 2 d8.k1 45
+knob 2 d8.k2 50
+knob 2 d8.k3 64
+knob 2 d8.k4 90
+knob 2 d8.k5 0
+knob 2 d8.k6 64
+knob 2 d8.k7 40
+knob 2 d8.k8 0
+knob 2 d9.model 19
+knob 2 d9.k1 51
+knob 2 d9.k2 50
+knob 2 d9.k3 64
+knob 2 d9.k4 90
+knob 2 d9.k5 1
+knob 2 d9.k6 74
+knob 2 d9.k7 40
+knob 2 d9.k8 30
+knob 2 d10.model 19
+knob 2 d10.k1 57
+knob 2 d10.k2 50
+knob 2 d10.k3 64
+knob 2 d10.k4 90
+knob 2 d10.k5 2
+knob 2 d10.k6 84
+knob 2 d10.k7 40
+knob 2 d10.k8 60
+knob 2 d11.model 19
+knob 2 d11.k1 63
+knob 2 d11.k2 50
+knob 2 d11.k3 64
+knob 2 d11.k4 90
+knob 2 d11.k5 3
+knob 2 d11.k6 94
+knob 2 d11.k7 40
+knob 2 d11.k8 90
+knob 1 send1 20
+knob 1 send2 30
+knob 2 send1 20
+knob 2 send2 30
+knob 2 level 84
+
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+hits 1 1 2 ....x.......x...
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 4 ....x.....x.....
+hits 1 1 5 x..x..x..x..x..x
+hits 1 1 6 ..x..x....x..x..
+hits 1 1 7 ..x...x...x...x.
+hits 1 1 8 x.......x.......
+hits 1 1 9 .......x.......x
+hits 1 1 10 .x.x.x.x.x.x.x.x
+hits 1 1 11 ...x...x...x...x
+
+pat 2 1 16
+hits 2 1 1 x.......x.......
+hits 2 1 2 ..x.......x.....
+hits 2 1 3 ....x.......x...
+hits 2 1 4 x.x.x.x.x.x.x.x.
+hits 2 1 5 ...x...x...x...x
+hits 2 1 6 ......x.......x.
+hits 2 1 7 x...x...x...x...
+hits 2 1 8 .x.......x......
+hits 2 1 9 .....x.......x..
+hits 2 1 10 ...x.......x....
+hits 2 1 11 .......x.......x
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav cover_kitx.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats

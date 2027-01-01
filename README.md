@@ -41,7 +41,7 @@ A fork of Charles Vestal's [LOOM-8](https://github.com/charlesvestal/fm1-loom), 
 
 ## Differences From Upstream
 
-In step with upstream **v0.47** ([`284d9db`](https://github.com/charlesvestal/fm1-loom/commit/284d9db2)), all of it included; `base/` with [fm1-base `8b7e16b`](https://github.com/charlesvestal/fm1-base/commit/8b7e16b8). The fork stays as close to upstream as it can, and this section lists everything that still differs. The presets, kits, fonts and project format are upstream's, unchanged, and so is the sound engine (`app/dsp/`) but for the chords' part in Tartan and in FOLLOWS COND, a function that gives the screen mirror a track's locks, and a development build's effects memory (`efx.h`).
+In step with upstream **v0.47** ([`284d9db`](https://github.com/charlesvestal/fm1-loom/commit/284d9db2)), all of it included; `base/` with [fm1-base `8b7e16b`](https://github.com/charlesvestal/fm1-base/commit/8b7e16b8). The fork stays as close to upstream as it can, and this section lists everything that still differs. The presets, kits, fonts and project format are upstream's, unchanged. The sound engine (`app/dsp/`) sounds as upstream's does, to the bit, but is [rebuilt for a lower load](#a-lower-cpu-load); beside that it has the chords' part in Tartan and in FOLLOWS COND, a function that gives the screen mirror a track's locks, and a development build's effects memory (`efx.h`).
 
 ### Firmware UX Enhancements (Non-LCP)
 Personal tweaks, there with or without a controller, and not meant for upstream unless a line says so:
@@ -69,6 +69,14 @@ Personal tweaks, there with or without a controller, and not meant for upstream 
   - The Random player's third page is titled `Hold`, as the arpeggiator's is; the FM-1 calls it `Players 3`.
 - **In [the manual](docs/MANUAL.md)**: a few places, for the step's `LENGTH` (its knob, and tapping the next step twice), the playing notes on the keys, and the chords. The other tweaks are described only here.
 
+### A Lower CPU Load
+The same sound for about a third less work, to be proposed upstream. Measured on an FM-1 against this fork without it (the same songs, everything played in full): the three densest songs went from 67.5 to 44.2 % of the time there is, nine songs that play every engine, kit and effect from 57.9 to 40.9 %.
+
+- **What a player gets from it:** more notes at once before the FM-1 starts to cut voices. A test song that makes v0.47 go down to 8 voices and lose audio plays through with all 16.
+- **Where:** `app/dsp/`, `app/engine.c`, `app/seq/seq.c`, what runs from RAM (`tools/ram_far.py`, `tools/size_fns.py`), the sound's short loops as the CPU's own (`tools/loops.py`), and `base/`.
+- **One sound is different, a fault mended:** a send's effect changed for another while it sounds no longer fades out on the new one's numbers, which could make the output infinite and cut every voice.
+- **How it was made and checked**, and what the code depends on now: `docs/superpowers/2027-01-01-cpu-handoff.md`.
+
 ### Code That Changes Nothing by Itself
 Silent until a controller says hello. Most of it is `app/controller.c` and `app/controller.h`; upstream's files have only what those need:
 
@@ -81,13 +89,13 @@ Silent until a controller says hello. Most of it is `app/controller.c` and `app/
 | `app/ui.c` | Functions split so that the controller can call their parts for any track or scene: encoders, presets, kits, paste, pattern length |
 | `app/host.c` | Simulator commands for the tests: `blesx`, `knobfeel` |
 | `tools/size_fns.py` | `app/controller.c` among the files built small |
-| `base/` | [gabrii/fm1-base](https://github.com/gabrii/fm1-base): `FM1B_AUTO_RESTORE`, three lines for unattended tests, never in a release |
+| `base/` | [gabrii/fm1-base](https://github.com/gabrii/fm1-base): `FM1B_AUTO_RESTORE`, three lines for unattended tests, never in a release; and the lower load's part (RAM code that only a start or an update runs, `asm_pass`, where an m-app's stack begins) |
 
 ### Around the Firmware
 - **Links**: `app/fm1.toml`, `firmware.json` and `.gitmodules` point to this fork's site and repositories.
 - **Site**: a page of its own (`tools/installer_page/`) in place of upstream's, which connects, backs up and installs over any firmware, with upstream's own steps for the sounds (`app/web/install_app.js`, `install_card.js`), and upstream's samples and backup pages under the same header. The manual (`docs/MANUAL.md`) and what's new (the releases' notes) are pages of their own there; presets, export, m-bootloader and M-VAVE's firmware are on upstream's site. Another, [Features](https://gabrii.com/loom/features/), says what this fork adds (`features.html`); there and on the first page, some of the FM-1's screens play as the app draws them (`screens.js`, recorded by `make_screens.mjs`), and the chord sets can be played on the FM-1's keys (`chords.js`, from the firmware's own table).
-- **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
-- **Tools and notes**: `clients/`, `tools/perf/`, `tools/loom_control/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `LOOM-Control-Specification-v0.1.md` and `docs/superpowers/2026-12-26-flash-size-handoff.md`.
+- **Tests**: the fork's own (`tests/fork_tests.sh`, `controller_test.py`, `controller_ble_test.c`, `installer_page_test.mjs`, and the scenarios `kitfirstnote`, `kitleds`, `playkeys`, `snapleds`). Changed: `run_tests.sh` (runs them), `multistep.xy` (the steps of `LENGTH`), `fx_test.c` (a send's effect changed for another), `loops_test.py` and `seq_same.sh` (new, for the lower load), `lane_loops_test.py` (reads the controller too) and `drumline_test.c` (860 instructions a sample allowed, not 800: a newer compiler).
+- **Tools and notes**: `clients/`, `tools/perf/`, `tools/loom_control/`, the installer, screenshot and size scripts in `tools/`, `.agents/`, `.claude/`, a few lines in `.gitignore`, `LOOM-Control-Specification-v0.1.md` and in `docs/superpowers/` the handoffs of the flash and the CPU work (`2026-12-26-flash-size-handoff.md`, `2027-01-01-cpu-handoff.md`, `2026-12-31-flash-ideas.md`).
 
 ---
 

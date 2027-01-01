@@ -39,21 +39,25 @@ Subcommands:
 
   save OUT.json [--pkg PKG | --no-flash] [--out DIR] [--packs DIR]
                 [--tier {quick,standard,deep}]
-                [--only stress,songs,extra,sweep,ui,stacks] [--no-record]
+                [--only stress,panel,overload,sweep,ui,stacks] [--no-record]
                 [--no-mirror] [--no-backup] [--leave-stress] [--resume]
       Run the hardware profiling battery on a DEV build (./build.sh or
       ./build.sh --dev, LOOM_DIAG=1):
         - Tiers (used when --only is omitted):
             quick    : stress, stacks (preset_steps=1)
             standard : stress, sweep, ui, stacks (preset_steps=2, default)
-            deep     : stress, songs, extra, sweep, ui, stacks (preset_steps=4)
+            deep     : stress, panel, overload, sweep, ui, stacks (preset_steps=4)
+        - panel: every engine, kit and effect and the sequencer's tricks in nine short songs of three packs (panel_eng,
+          panel_fx, panel_songs: --only panel_fx plays one)
+        - songs, extra, cover (by their names alone): the older sets, which panel covers. cover's packs: pack --only cover
+        - overload: a dense song past the limits, and the same built up a part every two bars: guard,
+          min_cap, lite, steals, and the load and the voices over time ("trace")
         - Escalate on the same flash with `--no-flash --resume --tier deep` to
           keep already-recorded stress songs without re-flashing or re-restoring
           pack_stress.loom8.
         - Safely backs up user projects/presets before touching slots and
           restores them on completion or error (unless --no-backup).
-        - Plays dense factory songs (stress, stress_new, stress_lace, techno,
-          ambient, weave_demo, weave_live, dense_v035) while recording 24 MHz
+        - Plays those songs while recording 24 MHz
           cycle-accurate perf_read.py stages, worst-block peaks, per-engine
           costs, guard/dropout/steal counts, and optional 10-channel USB audio
           via sox + glitch_scan.py.
@@ -114,7 +118,7 @@ DEFAULT_USER_BACKUP = FORK_ROOT / "build" / "hw_qa" / "session_user_backup.loom8
 TIERS = {
     "quick": {"only": {"stress", "stacks"}, "preset_steps": 1},
     "standard": {"only": {"stress", "sweep", "ui", "stacks"}, "preset_steps": 2},
-    "deep": {"only": {"stress", "songs", "extra", "sweep", "ui", "stacks"}, "preset_steps": 4},
+    "deep": {"only": {"stress", "panel", "overload", "sweep", "ui", "stacks"}, "preset_steps": 4},
 }
 ROOT = FORK_ROOT
 BASE_TOOLS = ROOT / "base" / "tools"
@@ -152,6 +156,25 @@ CHORD6 = [WHITE_K[i] for i in (1, 3, 5, 7, 9, 11)]
 STRESS_SLOTS = ((1, "stress", 15), (2, "stress_new", 15), (3, "stress_lace", 15))
 SONG_SLOTS = ((1, "techno", 30), (2, "ambient", 38))
 EXTRA_SLOTS = ((1, "weave_demo", 15), (2, "weave_live", 15), (3, "dense_v035", 15))
+COVER_DIR = HARNESS_DIR / "songs"                # the cover songs, 8 bars each (a pack: three of them, its slots 1..3)
+COVER_PACKS = {
+    "cover_eng1": ("cover_braids", "cover_tartan", "cover_lace"),
+    "cover_eng2": ("cover_fm", "cover_knit", "cover_smp"),
+    "cover_drums": ("cover_kitx", "cover_kit909", "cover_kit"),
+    "cover_fx": ("cover_psx", "cover_shimmer", "cover_slots"),
+    # the same ground in fewer packs, a part of the firmware each (synth engines; kits and effects; sequencer and music)
+    "panel_eng": ("panel_cane", "panel_wave", "panel_knit"),
+    "panel_fx": ("panel_kits", "panel_hall", "panel_plate"),
+    "panel_songs": ("panel_seq", "techno", "ambient"),
+    "overload": ("overload", "overload_steps"),  # (by its name alone: does the firmware give way? its "trace")
+}
+COVER_SECS = {"overload": 25, "overload_steps": 41, "panel_seq": 30, "techno": 30, "ambient": 38}   # (the others: 15)
+SONG_ORDER = {"techno": "song 3:4 4:4 5:8", "ambient": "song 1:2 2:2 3:4 4:2"}   # the bars of these that the packs play
+
+
+def cover_packs(only: set) -> list:
+    """the cover packs that `only` names: a group ("cover", "panel"), or one by its name"""
+    return [p for p in COVER_PACKS if p in only or ("_" in p and p.split("_")[0] in only)]
 
 _fr = None
 _pr = None
@@ -233,7 +256,10 @@ def _setup_lines(song: str) -> list[str]:
             "song 1:4 2:4",
             "songloop 0",
         ]
-    lines = (DEMOS / f"{song}.xy").read_text().splitlines()
+    src = COVER_DIR / f"{song}.xy"
+    if not src.exists():
+        src = DEMOS / f"{song}.xy"
+    lines = src.read_text().splitlines()
     if song == "weave_live":
         out = []
         for ln in lines:
@@ -250,10 +276,10 @@ def _setup_lines(song: str) -> list[str]:
                 if x.strip() and not x.lstrip().startswith("#")
                 and not x.startswith(("master ", "samples "))
             ]
-    raise RuntimeError(f"verify_hw: no 'tap HOME' marker in {DEMOS / (song + '.xy')}")
+    raise RuntimeError(f"verify_hw: no 'tap HOME' marker in {src}")
 
 
-def build_factory_packs(out_dir: Path, host_bin: Path | None = None, verify: bool = True) -> dict:
+def build_factory_packs(out_dir: Path, host_bin: Path | None = None, verify: bool = True, only: set | None = None) -> dict:
     """Build 100%-factory dense project backups via loom_host (zero private WAVs)."""
     host = host_bin or (ROOT / "app" / "build" / "host" / "loom_host")
     if not host.exists():
@@ -264,13 +290,15 @@ def build_factory_packs(out_dir: Path, host_bin: Path | None = None, verify: boo
         "stress": (["stress", "stress_new", "stress_lace"], {}),
         "songs": (
             ["techno", "ambient", "weave_demo"],
-            {"techno": "song 3:4 4:4 5:8", "ambient": "song 1:2 2:2 3:4 4:2"},
+            SONG_ORDER,
         ),
         "extra": (
             ["weave_demo", "weave_live", "dense_v035"],
             {"weave_demo": "song 1:2 2:2 3:2 4:2"},
         ),
     }
+    pack_specs = {k: v for k, v in pack_specs.items() if not only or k in only}
+    pack_specs.update({k: (list(COVER_PACKS[k]), SONG_ORDER) for k in cover_packs(only or {"cover"})})
     built = {}
     for name, (songs, overrides) in pack_specs.items():
         script = [f"# verify_hw factory pack: {name}", "master 4096"]
@@ -299,13 +327,15 @@ def build_factory_packs(out_dir: Path, host_bin: Path | None = None, verify: boo
             with tempfile.TemporaryDirectory(prefix=f"verify_hw_{name}_") as td:
                 for slot, song in enumerate(songs, 1):
                     other = 3 if slot == 2 else 2
+                    # (another project first: the restore left slot 1 open; a pack of two songs has no slot 3, nor needs it)
+                    first = "" if other > len(songs) else (
+                        f"row PROJECT {other}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {other}\n"
+                        f"tap SEL\nwait 300\nrow Projects\nwait 200\ntap SEL\nwait 300\n")
                     play_xy = Path(td) / f"play_{slot}.xy"
                     play_xy.write_text(
                         f"master 4096\nrestore {pack_path}\nexpect restore_rc 0\nwait 300\nlisten\n"
                         f"tap GLO\nwait 300\ntap SEL\nwait 300\nrow Projects\nwait 200\ntap SEL\nwait 300\n"
-                        f"row PROJECT {other}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {other}\n"
-                        f"tap SEL\nwait 300\nrow Projects\nwait 200\ntap SEL\nwait 300\n"
-                        f"row PROJECT {slot}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {slot}\n"
+                        f"{first}row PROJECT {slot}\nwait 200\ntap SEL\nwait 500\nsaid LOADED slot {slot}\n"
                         f"tap HOME\nwait 300\ntap HOME\nwait 300\nstats reset\ntap PLAY\n"
                         f"wait 1000\nsaid Play\nwait 90000\nexpect playing 0\nstats\n"
                     )
@@ -323,10 +353,14 @@ def build_factory_packs(out_dir: Path, host_bin: Path | None = None, verify: boo
     return built
 
 
-def _ensure_packs(packs_dir: Path) -> Path:
+def _ensure_packs(packs_dir: Path, only: set) -> Path:
     if not (packs_dir / "pack_stress.loom8").exists() or not (packs_dir / "pack_songs.loom8").exists() or not (packs_dir / "pack_extra.loom8").exists():
         print(f"==> Generating factory stress/song/extra packs in {packs_dir} ...", flush=True)
-        build_factory_packs(packs_dir, verify=False)
+        build_factory_packs(packs_dir, verify=False, only={"stress", "songs", "extra"})
+    lack = {p for p in cover_packs(only) if not (packs_dir / f"pack_{p}.loom8").exists()}
+    if lack:
+        print(f"==> Generating the cover packs in {packs_dir} ...", flush=True)
+        build_factory_packs(packs_dir, verify=False, only=lack)
     return packs_dir
 
 
@@ -718,7 +752,7 @@ def open_proj(slot: int) -> bool:
 
 def load_slot_song(slot: int) -> str:
     if not open_proj(slot):
-        open_proj(3 if slot == 2 else 2)
+        open_proj(1 if slot == 2 else 2)     # (not 3: a pack may hold two songs)
         open_proj(slot)
     s = arrange()
     for _ in range(4):
@@ -835,7 +869,9 @@ def record_start(wav_path: Path):
     p = subprocess.Popen(
         # (sox's own buffer holds 5 ms of the 10 channels: under a build's load it loses samples and stops; this one 150 ms,
         # and four of them in its CoreAudio driver)
-        ["sox", "-q", "--buffer", "262144", "-t", driver, REC_DEVICE, "-b", "16", str(wav_path)],
+        # (LOOM_REC_EXACT=1: no dither, the samples as they came: two builds compared to the last bit)
+        ["sox", "-q", *(["-D"] if os.environ.get("LOOM_REC_EXACT") else []), "--buffer", "262144", "-t", driver, REC_DEVICE, "-b", "16",
+         str(wav_path)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
     )
@@ -881,6 +917,38 @@ def record_stop_and_analyze(rec) -> dict:
     }
 
 
+def song_step(song: str, secs: float) -> int:
+    """which entry of the song's line (from 1) plays SECS after PLAY: overload_steps adds a part with each"""
+    lines = _setup_lines(song)
+    bpm = float(next(ln.split()[1] for ln in lines if ln.startswith("bpm ")))
+    bars = [int(x.split(":")[1]) for x in next(ln for ln in lines if ln.startswith("song ")).split()[1:]]
+    at = 0.0
+    for i, n in enumerate(bars, 1):
+        at += n * 240.0 / bpm
+        if secs < at:
+            return i
+    return len(bars)
+
+
+def gave_way(song: str, trace: list) -> dict | None:
+    """the first reading with fewer than 16 voices allowed: {"s": its time, "after": the reading before it (none: 0), "step":
+    [the first, the last step it can fall in]}; None: never. (readings are about a second apart, the first some 8 to 12 s in)"""
+    before = 0.0
+    for r in trace:
+        if r[3] is not None and r[3] < 16:
+            return {"s": r[0], "after": before, "step": [song_step(song, before), song_step(song, r[0])]}
+        before = r[0]
+    return None
+
+
+def gave_way_text(song: str, trace: list) -> str:
+    g = gave_way(song, trace)
+    if not g:
+        return f"16 voices allowed at each of {len(trace)} readings" if trace else "no readings"
+    a, b = g["step"]
+    return f"under 16 voices from {g['after']:.1f}..{g['s']:.1f} s, step {a if a == b else f'{a}..{b}'}"
+
+
 def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
               has_prof: bool = True, record: bool = True) -> dict:
     print(f"  [song] slot {slot}: {name} (~{expected_secs}s)...", flush=True)
@@ -904,6 +972,7 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
     c_0 = {k: (p0 or {}).get(k, 0) for k in counts}
     c_last = dict(c_0)
     min_cap = 99
+    trace = []                                  # (when it gave way: s since PLAY, load %, voices, voices allowed)
     if has_prof:
         try:
             glo("Debug")
@@ -924,6 +993,7 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
                         c_last = {k: dd.get(k, 0) for k in counts}
                         if playing:
                             min_cap = min(min_cap, dd.get("cap", 99))
+                            trace.append([round(time.time() - t0 + 0.3, 1), dd["load"], dd["voices"], dd.get("cap")])
                         max_load = max(max_load, dd["load"])
                         max_voices = max(max_voices, dd["voices"])
                         if playing and (worst is None or dd["worst"]["all"] > worst["all"]):
@@ -955,6 +1025,9 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
             res.update({k: c_last[k] - c_0[k] for k in counts})   # (guard: held notes cut to 8 voices; lite: lighter sound)
             res["min_cap"] = min_cap if min_cap < 99 else None    # (fewer voices allowed than the 16: the guard)
             res["max_load_pct"] = max_load
+            if name.startswith("overload"):
+                res["trace"] = trace
+                res["gave_way"] = gave_way(name, trace)
             res["max_voices"] = max_voices
             st, w = res["stages"], res["worst"]
             print(
@@ -964,6 +1037,8 @@ def play_slot(slot: int, name: str, expected_secs: int, out_dir: Path,
                 f"steals=+{res['steals']}",
                 flush=True,
             )
+            if "trace" in res:
+                print(f"    gives way: {gave_way_text(name, trace)}", flush=True)
     if audio:
         print(
             f"    audio: {audio['seconds']}s rms={audio['rms_db']}dB peak={audio['peak_db']}dB | {audio['scan']}",
@@ -1357,17 +1432,20 @@ def collect_profile(out_json: Path, label: str, pkg: str | None, out_dir: Path,
                     resume: bool, no_restore: bool = False,
                     restorer_arg: str | None = None, no_auto_restorer: bool = False,
                     do_clear_crashes: bool = False, tier: str = "standard") -> dict:
-    packs = _ensure_packs(packs_dir)
+    tier_cfg = TIERS[tier]
+    only = set(only_str.split(",")) if only_str else set(tier_cfg["only"])
+    packs = _ensure_packs(packs_dir, only)
     out_dir.mkdir(parents=True, exist_ok=True)
     if record and not _sox_available():
         print("  note: sox or numpy not found; skipping USB audio recording (pass --no-record to silence)", flush=True)
         record = False
 
-    tier_cfg = TIERS[tier]
-    only = set(only_str.split(",")) if only_str else set(tier_cfg["only"])
     preset_steps = tier_cfg["preset_steps"]
 
     restorer = None
+    if no_restore and len(only & {"stress", "songs", "extra"}) + len(cover_packs(only)) > 1:
+        sys.exit("--no-restore plays the songs that are on the FM-1 now, and only one pack's can be: with more than one pack "
+                 "every song but the last pack's would be another one under its name")
     needs_restore = (not no_restore) or leave_stress or do_backup
     if needs_restore and not no_auto_restorer:
         restorer = ensure_restorer(restorer_arg)
@@ -1440,6 +1518,20 @@ def collect_profile(out_json: Path, label: str, pkg: str | None, out_dir: Path,
                 assert_no_crash(f"song:{name}", base_crashes)
                 save_now()
 
+        for p in cover_packs(only):
+            if all(n in results["songs"] for n in COVER_PACKS[p]):
+                continue
+            if not no_restore:
+                restore_backup(packs / f"pack_{p}.loom8", restorer=restorer, reflash_pkg=pkg)
+            if record:
+                set_usb_full()
+            for slot, name in enumerate(COVER_PACKS[p], 1):
+                if name in results["songs"]:
+                    continue
+                results["songs"][name] = play_slot(slot, name, COVER_SECS.get(name, 15), out_dir, has_prof=True, record=record)
+                assert_no_crash(f"song:{name}", base_crashes)
+                save_now()
+
         if "sweep" in only and not results["sweep"]:
             results["sweep"] = note_on_sweep(SWEEP_ENGINES)
             assert_no_crash("note_on_sweep", base_crashes)
@@ -1492,8 +1584,8 @@ def compare_snapshots(base_path: Path, cand_path: Path,
     print(f"Candidate: {o.get('label', cand_path.name)} ({o.get('identity', '')})\n")
 
     song_deltas, song_worst_deltas = [], []
-    common_songs = [n for n in ("stress", "stress_new", "stress_lace", "techno", "ambient", "weave_demo", "weave_live", "dense_v035")
-                    if n in b.get("songs", {}) and n in o.get("songs", {})]
+    both = [n for n in b.get("songs", {}) if n in o.get("songs", {})]
+    common_songs = [n for n in both if not n.startswith("overload")]   # (those: how far each gets, below; no load to compare)
     if common_songs:
         print("--- 1. Dense Songs (24 MHz Cycle Profiler + USB Audio Glitch Scan) ---")
         print(f"{'Song':<12} {'Base all%':>9} {'Cand all%':>9} {'Delta':>7} | {'Base Wst':>8} {'Cand Wst':>8} | "
@@ -1550,7 +1642,7 @@ def compare_snapshots(base_path: Path, cand_path: Path,
                     )
 
         print("\n--- 2. Stage Breakdown on Worst Stress ---")
-        for name in ("stress", "stress_new"):
+        for name in ("stress", "stress_new", "panel_wave", "panel_plate"):
             if name not in common_songs:
                 continue
             bs, os_ = b["songs"][name]["stages"], o["songs"][name]["stages"]
@@ -1561,6 +1653,14 @@ def compare_snapshots(base_path: Path, cand_path: Path,
             be, oe = b["songs"][name].get("engines", {}), o["songs"][name].get("engines", {})
             if "chunk" in be and "chunk" in oe:
                 print(f"    chunk: {be['chunk']:.2f}% -> {oe['chunk']:.2f}% ({oe['chunk'] - be['chunk']:+.2f}%)")
+
+    over = [n for n in both if n.startswith("overload")]
+    if over:
+        print("\n--- 2b. Past the Limit: does it give way, and where? ---")
+        for name in over:
+            for who, r in (("base", b["songs"][name]), ("cand", o["songs"][name])):
+                print(f"  {name:<15} {who}: guard=+{r.get('guard')} (cap {r.get('min_cap')}) steals=+{r.get('steals')} "
+                      f"drops=+{r.get('drops')} | {gave_way_text(name, r.get('trace', []))}")
 
     sweep_deltas = []
     common_eng = [e for e in b.get("sweep", {}) if e in o.get("sweep", {})]
@@ -1712,6 +1812,7 @@ def main() -> int:
     p_pack.add_argument("--out", type=Path, default=None)
     p_pack.add_argument("--host", type=Path, default=None)
     p_pack.add_argument("--no-verify", action="store_true")
+    p_pack.add_argument("--only", help="Comma subset: stress,songs,extra,cover, panel (or one of their packs: cover_eng1 ..),overload")
 
     p_bu = sub.add_parser("backup-user", help="Snapshot user projects/presets once per QA session")
     p_bu.add_argument("file", nargs="?", type=Path, default=DEFAULT_USER_BACKUP,
@@ -1742,7 +1843,7 @@ def main() -> int:
     p_save.add_argument("--packs", type=Path, default=None)
     p_save.add_argument("--tier", choices=sorted(TIERS), default="standard",
                         help="QA tier when --only is omitted (default: standard)")
-    p_save.add_argument("--only", help="Comma subset: stress,songs,extra,sweep,ui,stacks")
+    p_save.add_argument("--only", help="Comma subset: stress,songs,extra,cover, panel (or one of their packs: cover_eng1 ..),overload,sweep,ui,stacks")
     p_save.add_argument("--no-record", action="store_true")
     p_save.add_argument("--no-mirror", action="store_true")
     p_save.add_argument("--no-backup", action="store_true")
@@ -1764,7 +1865,7 @@ def main() -> int:
     p_cmp.add_argument("--packs", type=Path, default=None)
     p_cmp.add_argument("--tier", choices=sorted(TIERS), default="standard",
                        help="QA tier when --only is omitted (default: standard)")
-    p_cmp.add_argument("--only", help="Comma subset: stress,songs,extra,sweep,ui,stacks")
+    p_cmp.add_argument("--only", help="Comma subset: stress,songs,extra,cover, panel (or one of their packs: cover_eng1 ..),overload,sweep,ui,stacks")
     p_cmp.add_argument("--no-record", action="store_true")
     p_cmp.add_argument("--no-mirror", action="store_true")
     p_cmp.add_argument("--no-backup", action="store_true")
@@ -1798,7 +1899,8 @@ def main() -> int:
         if not (ROOT / "app" / "fm1.toml").exists():
             ap.error(f"--repo {ROOT} does not contain app/fm1.toml")
     if args.cmd == "pack":
-        build_factory_packs(args.out or DEFAULT_PACKS, host_bin=args.host, verify=not args.no_verify)
+        build_factory_packs(args.out or DEFAULT_PACKS, host_bin=args.host, verify=not args.no_verify,
+                            only=set(args.only.split(",")) if args.only else None)
         return 0
     if args.cmd == "backup-user":
         return cmd_backup_user(args)

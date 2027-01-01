@@ -1,0 +1,119 @@
+# LOOM-8 cover song: rayon's ops 3 and 4 (stack, layer), its tine, its bright, and jacquard's tables moved; not music.
+#   T2 clav (stack): sixteenths          T3 growl bass (stack, feedback): eighths   T4 layer pad (layer): a held chord a bar
+#   T5 bell layer (layer), eighths       T6 mellow ep (tine): chords on quarters    T7 jacquard loop scan (a mod envelope on
+#   the scan), a table a beat by locks   T8 jacquard morph pad (two mod envelopes): a held chord a bar
+# Mod envelopes on T5 too. One scene, 8 bars. No random numbers but T4's free LFO: the rest the same samples every run
+master 4096
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 clav rayon
+knob 2 brain no
+preset 3 growl_bass rayon
+knob 3 brain no
+preset 4 layer_pad rayon
+knob 4 brain no
+knob 4 r 40
+preset 5 loop_bell rayon
+knob 5 brain no
+knob 5 r 40
+knob 5 rops layer
+knob 5 rratio 9
+knob 5 rdepth 70
+preset 6 mellow_ep rayon
+knob 6 brain no
+knob 6 r 30
+knob 6 e4 100
+preset 7 loop_scan jacquard
+knob 7 brain no
+knob 7 e3 30
+knob 7 e4 40
+preset 8 morph_pad jacquard
+knob 8 brain no
+knob 8 r 40
+knob 8 send2 30
+
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+
+pat 2 1 16
+notes 2 1 1 1 100 A3
+notes 2 1 2 1 85 C4
+notes 2 1 3 1 100 E4
+notes 2 1 4 1 85 A4
+notes 2 1 5 1 100 G4
+notes 2 1 6 1 85 E4
+notes 2 1 7 1 100 D4
+notes 2 1 8 1 85 C4
+notes 2 1 9 1 100 A3
+notes 2 1 10 1 85 C4
+notes 2 1 11 1 100 E4
+notes 2 1 12 1 85 A4
+notes 2 1 13 1 100 G4
+notes 2 1 14 1 85 E4
+notes 2 1 15 1 100 D4
+notes 2 1 16 1 85 C4
+
+pat 3 1 16
+notes 3 1 1 1.5 100 A1
+notes 3 1 3 1.5 85 A1
+notes 3 1 5 1.5 100 C2
+notes 3 1 7 1.5 85 A1
+notes 3 1 9 1.5 100 G1
+notes 3 1 11 1.5 85 A1
+notes 3 1 13 1.5 100 E2
+notes 3 1 15 1.5 85 D2
+
+pat 4 1 16
+notes 4 1 1 14 100 A3 E4
+
+pat 5 1 16
+notes 5 1 1 1 100 A4
+notes 5 1 3 1 85 E5
+notes 5 1 5 1 100 C5
+notes 5 1 7 1 85 G4
+notes 5 1 9 1 100 D5
+notes 5 1 11 1 85 E5
+notes 5 1 13 1 100 B4
+notes 5 1 15 1 85 G4
+
+pat 6 1 16
+notes 6 1 1 2.5 100 A3 C4
+notes 6 1 5 2.5 85 F3 A3
+notes 6 1 9 2.5 100 D3 F3
+notes 6 1 13 2.5 85 E3 G3
+
+pat 7 1 16
+notes 7 1 1 1.5 100 A2
+notes 7 1 3 1.5 85 C3
+notes 7 1 5 1.5 100 E3
+notes 7 1 7 1.5 85 G3
+notes 7 1 9 1.5 100 A2
+notes 7 1 11 1.5 85 D3
+notes 7 1 13 1.5 100 E3
+notes 7 1 15 1.5 85 B2
+lock 7 1 1 e1 shapes
+lock 7 1 3 e1 nasal
+lock 7 1 5 e1 grit
+lock 7 1 7 e1 vocal
+lock 7 1 9 e1 spiral
+lock 7 1 11 e1 fold
+lock 7 1 13 e1 octaves
+lock 7 1 15 e1 glass
+
+pat 8 1 16
+notes 8 1 1 14 100 A3 E4
+
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+
+tap HOME
+turn SELECT 1
+stats reset
+wav cover_fm.wav
+tap PLAY
+bars 8
+wait 4000
+wavstop
+stats

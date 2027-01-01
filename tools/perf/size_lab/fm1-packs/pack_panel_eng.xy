@@ -1,0 +1,424 @@
+# verify_hw factory pack: panel_eng
+master 4096
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+knob 1 level 70
+knob 1 ftype off
+knob 1 cut 30
+knob 1 res 80
+knob 1 fenv 60
+knob 1 ktrk 100
+knob 1 ctype gate
+knob 1 cmix 90
+knob 1 itype rumble
+knob 1 i1 70
+knob 1 i2 60
+knob 1 s2mix 90
+knob 1 a 10
+knob 1 d 20
+knob 1 s 40
+knob 1 r 80
+preset 2 breath_lead cane
+knob 2 brain no
+knob 2 ltype off
+knob 2 send2 60
+preset 3 bowed cane
+knob 3 brain no
+preset 4 reed_lead cane
+knob 4 brain no
+knob 4 send1 30
+preset 5 temple_bell cane
+knob 5 brain no
+knob 5 send2 40
+preset 6 hand_drum cane
+knob 6 brain no
+preset 7 vosim_bass voile
+knob 7 brain no
+preset 8 whisper_pad voile
+knob 8 brain no
+knob 8 level 88
+knob 8 ctype off
+pat 1 1 16
+hits 1 1 1 x.......x.......
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 4 ..x...x...x...x.
+pat 2 1 16
+notes 2 1 1 1.25 100 C5
+notes 2 1 2 1.25 85 D5
+notes 2 1 3 1.25 100 E5
+notes 2 1 4 1.25 85 G5
+notes 2 1 5 1.25 100 A5
+notes 2 1 6 1.25 85 G5
+notes 2 1 7 1.25 100 E5
+notes 2 1 8 1.25 85 D5
+notes 2 1 9 1.25 100 C5
+notes 2 1 10 1.25 85 E5
+notes 2 1 11 1.25 100 G5
+notes 2 1 12 1.25 85 C6
+notes 2 1 13 1.25 100 B5
+notes 2 1 14 1.25 85 G5
+notes 2 1 15 1.25 100 E5
+notes 2 1 16 1.25 85 D5
+pat 3 1 16
+notes 3 1 1 3.75 96 A2
+notes 3 1 5 3.75 80 C3
+notes 3 1 9 3.75 96 D3
+notes 3 1 13 3.75 80 E3
+pat 4 1 16
+notes 4 1 1 1.5 110 A3
+notes 4 1 3 1.5 80 C4
+notes 4 1 5 1.5 95 E4
+notes 4 1 7 1.5 70 A4
+notes 4 1 9 1.5 110 G4
+notes 4 1 11 1.5 80 E4
+notes 4 1 13 1.5 95 D4
+notes 4 1 15 1.5 70 C4
+pat 5 1 16
+notes 5 1 1 4 100 A4
+notes 5 1 5 4 70 E5
+notes 5 1 9 4 100 C5
+notes 5 1 13 4 70 G4
+lock 5 1 1 e1 bell
+lock 5 1 5 e1 pluck
+lock 5 1 13 e1 bell
+pat 6 1 16
+notes 6 1 1 0.5 110 A2
+notes 6 1 2 0.5 60 A2
+notes 6 1 3 0.5 90 E3
+notes 6 1 4 0.5 70 A2
+notes 6 1 5 0.5 110 C3
+notes 6 1 6 0.5 60 A2
+notes 6 1 7 0.5 90 E3
+notes 6 1 8 0.5 70 G3
+notes 6 1 9 0.5 110 A2
+notes 6 1 10 0.5 60 A2
+notes 6 1 11 0.5 90 E3
+notes 6 1 12 0.5 70 A2
+notes 6 1 13 0.5 110 C3
+notes 6 1 14 0.5 60 A2
+notes 6 1 15 0.5 90 E3
+notes 6 1 16 0.5 70 G3
+pat 7 1 16
+notes 7 1 1 1.5 110 A1
+notes 7 1 3 1.5 80 A1
+notes 7 1 5 1.5 110 C2
+notes 7 1 7 1.5 80 A1
+notes 7 1 9 1.5 110 G1
+notes 7 1 11 1.5 80 A1
+notes 7 1 13 1.5 110 E2
+notes 7 1 15 1.5 80 D2
+pat 8 1 32
+notes 8 1 1 7.5 90 A3 C4 E4
+notes 8 1 9 7.5 90 F3 A3 C4
+notes 8 1 17 7.5 90 A3 C4 E4
+notes 8 1 25 7.5 90 F3 A3 C4
+lock 8 1 9 e1 vowel
+lock 8 1 9 e2 60
+lock 8 1 17 e1 choir
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+projsave 1 panel_cane
+wait 200
+projnew
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 tartan tartan
+knob 2 brain no
+knob 2 ltype off
+knob 2 x2 40
+knob 2 x4 60
+knob 2 send2 20
+knob 2 level 92
+knob 2 r 20
+preset 3 pulse_stab tartan
+knob 3 brain no
+knob 3 r 20
+knob 3 x2 64
+knob 3 x4 0
+knob 3 ltype wave
+knob 3 lspeed 4
+knob 3 lamt 110
+knob 3 ldest synth
+knob 3 lx 1
+preset 4 bowed_wire lace
+knob 4 brain no
+preset 5 air_glass lace
+knob 5 brain no
+knob 5 x4 100
+preset 6 gong lace
+knob 6 brain no
+knob 6 ltype wave
+knob 6 lspeed 3
+knob 6 lamt 100
+knob 6 ldest synth
+knob 6 lx 1
+preset 7 loop_bell rayon
+knob 7 brain no
+knob 7 r 40
+knob 7 rops layer
+knob 7 rratio 9
+knob 7 rdepth 70
+preset 8 loop_scan jacquard
+knob 8 brain no
+knob 8 e3 30
+knob 8 e4 40
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 x.x.x.x.x.x.x.x.
+pat 2 1 32
+notes 2 1 1 1.2 100 A3
+notes 2 1 3 1.2 85 A3
+notes 2 1 5 1.2 100 C4
+notes 2 1 7 1.2 85 A3
+notes 2 1 9 1.2 100 E4
+notes 2 1 11 1.2 85 C4
+notes 2 1 13 1.2 100 A3
+notes 2 1 15 1.2 85 G3
+notes 2 1 17 1.2 100 A3
+notes 2 1 19 1.2 85 A3
+notes 2 1 21 1.2 100 C4
+notes 2 1 23 1.2 85 A3
+notes 2 1 25 1.2 100 E4
+notes 2 1 27 1.2 85 C4
+notes 2 1 29 1.2 100 A3
+notes 2 1 31 1.2 85 G3
+pat 3 1 32
+notes 3 1 1 3 100 A2
+notes 3 1 5 3 85 C3
+notes 3 1 9 3 100 D3
+notes 3 1 13 3 85 E3
+notes 3 1 17 3 100 A2
+notes 3 1 21 3 85 C3
+notes 3 1 25 3 100 D3
+notes 3 1 29 3 85 E3
+lock 2 1 1 x1 saws
+lock 2 1 3 x1 saws
+lock 2 1 5 x1 sines
+lock 2 1 7 x1 sines
+lock 2 1 9 x1 pulses
+lock 2 1 11 x1 pulses
+lock 2 1 13 x1 squares
+lock 2 1 15 x1 squares
+lock 2 1 17 x1 glass
+lock 2 1 19 x1 glass
+lock 2 1 21 x1 harmonic
+lock 2 1 23 x1 harmonic
+lock 2 1 25 x1 saw_sine
+lock 2 1 27 x1 saw_sine
+lock 2 1 29 x1 pls_sine
+lock 2 1 31 x1 pls_sine
+lock 3 1 1 x1 glass
+lock 3 1 1 e1 octaves
+lock 2 1 1 e1 fifth
+lock 3 1 5 x1 harmonic
+lock 3 1 5 e1 minor
+lock 2 1 5 e1 min7
+lock 3 1 9 x1 saw_sine
+lock 3 1 9 e1 min9
+lock 2 1 9 e1 min11
+lock 3 1 13 x1 pls_sine
+lock 3 1 13 e1 major
+lock 2 1 13 e1 maj7
+lock 3 1 17 x1 sine_pls
+lock 3 1 17 e1 maj9
+lock 2 1 17 e1 sus4
+lock 3 1 21 x1 pls_saw
+lock 3 1 21 e1 6/9
+lock 2 1 21 e1 min6
+lock 3 1 25 x1 saw_duo
+lock 3 1 25 e1 10th
+lock 2 1 25 e1 dom7
+lock 3 1 29 x1 mixed
+lock 3 1 29 e1 7b9
+lock 2 1 29 e1 half-dim
+pat 4 1 16
+notes 4 1 1 3.75 100 A2
+notes 4 1 5 3.75 80 E3
+notes 4 1 9 3.75 100 C3
+notes 4 1 13 3.75 80 G2
+pat 5 1 16
+notes 5 1 1 3 100 A4
+notes 5 1 5 3 80 C5
+notes 5 1 9 3 100 E5
+notes 5 1 13 3 80 G5
+pat 6 1 16
+notes 6 1 1 1.5 100 A3
+notes 6 1 3 1.5 85 C4
+notes 6 1 5 1.5 100 E4
+notes 6 1 7 1.5 85 A4
+notes 6 1 9 1.5 100 G4
+notes 6 1 11 1.5 85 E4
+notes 6 1 13 1.5 100 D4
+notes 6 1 15 1.5 85 C4
+pat 7 1 16
+notes 7 1 1 1 100 A4
+notes 7 1 3 1 85 E5
+notes 7 1 5 1 100 C5
+notes 7 1 7 1 85 G4
+notes 7 1 9 1 100 D5
+notes 7 1 11 1 85 E5
+notes 7 1 13 1 100 B4
+notes 7 1 15 1 85 G4
+lock 7 1 1 rops layer
+lock 7 1 5 rops stack
+lock 7 1 9 e4 100
+lock 7 1 13 e4 0
+pat 8 1 16
+notes 8 1 1 1.5 100 A2
+notes 8 1 3 1.5 85 C3
+notes 8 1 5 1.5 100 E3
+notes 8 1 7 1.5 85 G3
+notes 8 1 9 1.5 100 A2
+notes 8 1 11 1.5 85 D3
+notes 8 1 13 1.5 100 E3
+notes 8 1 15 1.5 85 B2
+lock 8 1 1 e1 shapes
+lock 8 1 3 e1 nasal
+lock 8 1 5 e1 grit
+lock 8 1 7 e1 vocal
+lock 8 1 9 e1 spiral
+lock 8 1 11 e1 fold
+lock 8 1 13 e1 octaves
+lock 8 1 15 e1 glass
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+projsave 2 panel_wave
+wait 200
+projnew
+bpm 128
+knob 11 engine delay
+knob 12 engine lush
+preset 2 sync_loop knit
+knob 2 brain no
+knob 2 e2 0
+knob 2 ftype ladder
+knob 2 k1cut 60
+preset 3 cross_growl knit
+knob 3 brain no
+knob 3 x3 60
+preset 4 warm_poly knit
+knob 4 brain no
+knob 4 ftype lp12
+knob 4 e3 4
+preset 5 noise_burst knit
+knob 5 brain no
+knob 5 itype off
+knob 5 lowcut 40
+knob 5 ctype fold
+knob 5 camt 60
+knob 5 ctone 40
+knob 5 cmix 90
+preset 6 strings sample
+knob 6 brain no
+knob 6 e4 ping-pong
+knob 6 r 30
+preset 7 breaks slice
+knob 7 brain no
+knob 7 ctype drive
+knob 7 rdepth 1
+cuts 7 even 8
+cuts 7 add 2
+cuts 7 move 3 -900
+cuts 7 remove 6
+knob 7 e2 custom
+preset 8 backwards tulle
+knob 8 brain no
+knob 8 r 40
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+pat 2 1 16
+notes 2 1 1 2.5 100 A3
+notes 2 1 3 2.5 85 C4
+notes 2 1 5 2.5 100 E4
+notes 2 1 7 2.5 85 A4
+notes 2 1 9 2.5 100 G4
+notes 2 1 11 2.5 85 E4
+notes 2 1 13 2.5 100 D4
+notes 2 1 15 2.5 85 C4
+pat 3 1 16
+notes 3 1 1 1.5 100 A1
+notes 3 1 3 1.5 85 A1
+notes 3 1 5 1.5 100 C2
+notes 3 1 7 1.5 85 A1
+notes 3 1 9 1.5 100 G1
+notes 3 1 11 1.5 85 A1
+notes 3 1 13 1.5 100 E2
+notes 3 1 15 1.5 85 D2
+lock 3 1 1 ftype lp24
+lock 3 1 3 ftype lp12
+lock 3 1 5 ftype bp12
+lock 3 1 7 ftype hp12
+lock 3 1 9 ftype ladder
+lock 3 1 11 ftype off
+lock 3 1 13 ftype lp24
+lock 3 1 15 ftype bp12
+lock 3 1 1 ksub low_square
+lock 3 1 5 ksub square
+lock 3 1 9 ksub sine
+lock 3 1 13 o2wave sine
+lock 3 1 1 o2wave triangle
+pat 4 1 16
+notes 4 1 1 3 100 A3 C4 E4
+notes 4 1 5 3 85 F3 A3 C4
+notes 4 1 9 3 100 D3 F3 A3
+notes 4 1 13 3 85 E3 G3 B3
+pat 5 1 16
+notes 5 1 1 0.5 100 A4
+notes 5 1 2 0.5 50 C5
+notes 5 1 3 0.5 75 A4
+notes 5 1 4 0.5 50 C5
+notes 5 1 5 0.5 100 A4
+notes 5 1 6 0.5 50 C5
+notes 5 1 7 0.5 75 A4
+notes 5 1 8 0.5 50 C5
+notes 5 1 9 0.5 100 A4
+notes 5 1 10 0.5 50 C5
+notes 5 1 11 0.5 75 A4
+notes 5 1 12 0.5 50 C5
+notes 5 1 13 0.5 100 A4
+notes 5 1 14 0.5 50 C5
+notes 5 1 15 0.5 75 A4
+notes 5 1 16 0.5 50 C5
+pat 6 1 64
+notes 6 1 1 15 100 A4 E4
+notes 6 1 17 15 85 F4 C4
+notes 6 1 33 15 100 D3 A3
+notes 6 1 49 15 85 E3 B3
+lock 6 1 1 e4 loop
+lock 6 1 17 e4 ping-pong
+lock 6 1 33 e4 reverse
+lock 6 1 49 e4 one-shot
+pat 7 1 16
+notes 7 1 1 0.75 100 F3
+notes 7 1 2 0.75 85 F#3
+notes 7 1 3 0.75 100 G3
+notes 7 1 4 0.75 85 G#3
+notes 7 1 5 0.75 100 A3
+notes 7 1 6 0.75 85 A#3
+notes 7 1 7 0.75 100 B3
+notes 7 1 8 0.75 85 C4
+notes 7 1 9 0.75 100 F3
+notes 7 1 10 0.75 85 G3
+notes 7 1 11 0.75 100 F#3
+notes 7 1 12 0.75 85 A3
+notes 7 1 13 0.75 100 B3
+notes 7 1 14 0.75 85 G#3
+notes 7 1 15 0.75 100 C4
+notes 7 1 16 0.75 85 A#3
+lock 7 1 9 e3 71
+lock 7 1 13 e3 40
+pat 8 1 16
+notes 8 1 1 7 100 A3
+notes 8 1 9 7 85 E3
+lock 8 1 9 e1 orch_hit
+lock 8 1 9 x1 20
+scenedef 1 1 1 1 1 1 1 1 1
+song 1:8
+songloop 0
+projsave 3 panel_knit
+wait 200
+backup out:pack_panel_eng.loom8

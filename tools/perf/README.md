@@ -40,6 +40,44 @@ must be at the same addresses. It ends with a short summary and exits 0 only if 
 browser build). Without mtools on macOS it makes its own stand-ins. Set `PYTHON` (Pillow) and `AC79_SDK` as for a
 build. A `status.png` shows a measured load: when it differs, the script runs that scenario again alone.
 
+## Does it still sound the same? (`same_sound.sh`)
+
+```sh
+tools/perf/same_sound.sh make /tmp/ref ../fm1-main          # once, from the untouched tree
+tools/perf/same_sound.sh /tmp/ref ../fm1-opt [COMMIT]       # after each change, 2 to 3 minutes
+```
+
+To the bit, in the simulator: 1,603 DSP cases, 19 workflows, the 31 songs of the FM-1 packs, five tours that play every preset,
+every value of every list, each effect in each place, each trick, condition and player (half an hour of sound), and the
+tree's own scenarios. It looks at the committed state, in a copy. The songs, tours and scenarios run 98 % of the lines that
+the CPU work of December 2026 changed; the eight old songs ran 72 %.
+
+## Any play at all (`fuzz_voices/fuzz_voices.sh`)
+
+```sh
+tools/perf/fuzz_voices/fuzz_voices.sh ../fm1-main ../fm1-opt          # all engines, both builds: a minute
+tools/perf/fuzz_voices/fuzz_voices.sh ../fm1-main ../fm1-opt 1000 13  # one engine (EG_*), more of it
+```
+
+The same random calls into the voices of two trees: presets, knobs, locks, chords, throws, steals, block lengths, either core; every
+sample compared. In the CPU work of December 2026 it found three faults after `same_sound.sh` had passed: a choke up to 192
+samples late on the SD Card build, acid above 44 kHz, and a wait of the fork's "notes" chord that a shortcut from main stretched
+(a merge without a conflict there). The sequencer has the same in the tree itself: `tests/host/seq_same.sh [SEEDS] [REF]`.
+
+## The songs (`songs/`, `size_lab/fm1-packs/`)
+
+| Pack (`verify_hw.py save .. --only`) | What for |
+| --- | --- |
+| `stress` | Three dense songs: the load to compare builds by |
+| `panel` (`panel_eng`, `panel_fx`, `panel_songs`) | Every instrument, every kit, every effect, the sequencer's tricks and MOD lanes in seven short songs, and two ordinary songs. Three minutes |
+| `overload` | Two songs past the limit, to play with the guards on: how many voices are left, is sound lost |
+| `songs`, `extra`, `cover` | The older sets; `panel` covers what they do |
+
+A song names in its header which of its tracks sound the same in every run (no random numbers, no free LFO): only those can
+be compared sample by sample between two recordings of an FM-1. When a change touches something that no song plays, add it to
+a panel song in place of something played twice, and plant a small error in the changed line to see that the song notices.
+`songs/tours.py` writes the tours from a tree's presets and lists; `songs/tour_knobs.tsv` has the knobs and their ranges.
+
 ## Where the image goes (`flash_map.py`)
 
 ```sh
