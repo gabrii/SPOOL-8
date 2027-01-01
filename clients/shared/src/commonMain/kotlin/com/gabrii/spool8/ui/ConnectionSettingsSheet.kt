@@ -1338,7 +1338,7 @@ private fun SettingsTabContent(
 
             Row(modifier = Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "SPOOL-8 v0.18.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
+                    text = "SPOOL-8 v0.19.0  ·  Typography: Barlow Semi Condensed (SIL OFL 1.1)",
                     color = palette.faint,
                     fontSize = 11.sp,
                     modifier = Modifier.weight(1f),
