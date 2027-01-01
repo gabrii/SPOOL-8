@@ -471,7 +471,7 @@ const WHY = {
   noreturn: () => "The firmware is written, but the FM-1 didn't come back. Switch it off and on.",
   mismatch: (d) => `The firmware is written, but the FM-1 says it runs ${d}. Press Install to try again.`,
 };
-const NAMES = { std: "LOOM-8", sd: "LOOM-8 SD" }, OURS = { std: "SPOOL-8", sd: "SPOOL-8 SD" };
+const NAMES = { std: "LOOM-8 or SPOOL-8", sd: "LOOM-8 SD or SPOOL-8 SD" }, OURS = { std: "SPOOL-8", sd: "SPOOL-8 SD" };   // (by its USB name: control.js look)
 
 /* what is kept in this browser: an install cut off once the FM-1 is in update mode (which build it was, so that the next
    press finishes it), and the ports the user said are their FM-1. Under the name it had before SPOOL-8: an install may be cut

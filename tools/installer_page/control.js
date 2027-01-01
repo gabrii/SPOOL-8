@@ -26,8 +26,8 @@ const updater = (midi, log, picked = []) => {
 };
 
 // who is on the USB cable. -> { build, version, ours, resume: false } (build null: it has another firmware; ours: its USB name
-// is SPOOL-8's, which 0.47-3 and older don't have), or { build, resume:
-// true } for an FM-1 in update mode (build: what an install from here was writing, left; null when it was another's).
+// is SPOOL-8's. It is LOOM-8's too in 0.47-3 and older, and on a Mac that saw this FM-1 with that name before: macOS keeps the first),
+// or { build, resume: true } for an FM-1 in update mode (build: what an install from here was writing, left; null when it was another's).
 // picked: ports to ask too, whatever they are called. Throws notfound (detail: the ports it didn't ask), foreign (in
 // M-VAVE's own update mode) or open (M-VAVE's Open firmware, which takes only M-VAVE's)
 export async function look(midi, left, log, picked) {
