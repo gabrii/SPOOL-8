@@ -68,7 +68,9 @@ Verify the 4 firmware outputs exist and record their identities (`FM-1_1000XXXX`
 
 ### 3. Build, Sign & Verify the Android Release APK
 
-Follow the `build-android-apk` skill (`clients/android/app/build/outputs/apk/release/app-release.apk`). Before packaging, verify:
+Follow the `build-android-apk` skill (`clients/android/app/build/outputs/apk/release/app-release.apk`). The user types the
+keystore password: start the signing command in a terminal tab **and open that tab for them** (`mcp__terminal__run_in_terminal`, then at once
+`mcp__ccd_view__show_pane` with `pane: "terminal"` and its `tab_id`). Before packaging, verify:
 - File timestamp is newer than the latest Kotlin edits.
 - `apksigner verify --print-certs` succeeds.
 - `shasum -a 256 <apk>` differs from the previous release's APK.

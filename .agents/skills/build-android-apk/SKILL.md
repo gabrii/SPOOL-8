@@ -78,6 +78,13 @@ ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease --console=pla
 
 `clients/android/app/build.gradle.kts` intentionally commits no keystore credentials. Sign `app-release-unsigned.apk` locally with `zipalign` + `apksigner` using your personal release keystore (e.g. `~/Untitled.jks`) — **never commit keystores or passwords**:
 
+**The user signs, and only they know the password. Never print the command for them to find: put it in front of them, in the same message, every time:**
+
+1. Zipalign, then start the signing command with `mcp__terminal__run_in_terminal` (chained with `&& adb -P 5038 -s <serial> install -r <signed apk>` when it goes on their phone).
+2. At once call `mcp__ccd_view__show_pane` with `pane: "terminal"` and that `tab_id`. The tab opens **behind a closed panel** otherwise, and the user sees nothing.
+3. Say in one line that the terminal is open and waits for the keystore password, with the link `[title](#terminal/<tab_id>)`.
+4. Do this before any other work of the turn, and go on with the rest while they type.
+
 ```sh
 UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
 ALIGNED=app/build/outputs/apk/release/app-release-aligned.apk
